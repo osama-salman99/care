@@ -11,8 +11,8 @@ Page: https://care.example.test (behind the example.test sign-in).
   products, the notes and when to see a doctor. Changing the routine means editing that file and pushing.
 - **Today** opens on today's steps, grouped by moment (in the shower, after it, during the day, at bedtime); the moment
   to look at now is marked, and bedtime takes over from nine in the evening. Tapping a step shows how to do it and its
-  product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps marked
-  "if needed" don't count towards the ring. Ticking works up to one day ahead.
+  product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
+  that are optional (the scalp water rinse, the towel check) don't count towards the ring. Ticking works up to one day ahead.
 - **Phone reminders** go to the fleet's ntfy topic, each at most once a day and only within two hours of its time, so a
   restart never sends a stale one:
   - 07:00, only on days with something beyond the everyday steps: that day's list, plus hand advice when it is cold

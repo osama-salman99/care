@@ -307,7 +307,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var sub = el('div', 'sub');
     var area = data.areas[s.area];
     if (area) { sub.appendChild(el('span', 'area', area.name)); }
-    if (s.optional) { sub.appendChild(el('span', 'opt', 'if needed')); }
     grow.appendChild(sub);
     grow.addEventListener('click', function () { open[s.id] = !open[s.id]; render(); });
     row.appendChild(grow);
@@ -407,7 +406,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var m = data.routine.moments.filter(function (x) { return x.id === s.moment; })[0];
       sub.appendChild(el('span', 'area', data.areas[s.area].name));
       if (m) { sub.appendChild(el('span', null, m.name)); }
-      if (s.optional) { sub.appendChild(el('span', 'opt', 'if needed')); }
       card.appendChild(sub);
       every.appendChild(card);
     });
