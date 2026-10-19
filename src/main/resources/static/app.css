@@ -208,7 +208,7 @@ h2 .aside { margin-left: auto; letter-spacing: .08em; text-transform: none; font
 .card.done .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
 .card.done.open { opacity: .9; }
 
-.row { display: flex; align-items: center; gap: 12px; -webkit-user-select: none; user-select: none; }
+.row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
 .title { font-weight: 800; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
 .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; color: var(--soft); font-size: 13px; font-weight: 300; }
