@@ -1,5 +1,5 @@
 {
-  "about": "The scalp, hair and skin routine. Days are 1 = Monday … 7 = Sunday. A step's days are listed per phase; a phase it is missing from, it does not happen in.",
+  "about": "The daily care routine: health, teeth, scalp, hair and skin. Days are 1 = Monday … 7 = Sunday. A step's days are listed per phase; a phase it is missing from, it does not happen in.",
   "phases": [
     {
       "id": "treatment",
@@ -16,6 +16,10 @@
     }
   ],
   "moments": [
+    {
+      "id": "morning",
+      "name": "In the morning"
+    },
     {
       "id": "shower",
       "name": "In the shower"
@@ -58,9 +62,175 @@
       "id": "face",
       "name": "Face",
       "colour": "lime"
+    },
+    {
+      "id": "health",
+      "name": "Health",
+      "colour": "rose"
+    },
+    {
+      "id": "teeth",
+      "name": "Teeth",
+      "colour": "ice"
     }
   ],
   "steps": [
+    {
+      "id": "teeth",
+      "moment": "morning",
+      "area": "teeth",
+      "title": "Brush teeth",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "multivitamin",
+      "moment": "morning",
+      "area": "health",
+      "title": "Multivitamin",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "omega3",
+      "moment": "morning",
+      "area": "health",
+      "title": "Omega-3",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "vitamin",
+      "moment": "morning",
+      "area": "health",
+      "title": "Vitamin",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "lipam",
+      "moment": "morning",
+      "area": "health",
+      "title": "Lip balm",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "lippm",
+      "moment": "bed",
+      "area": "health",
+      "title": "Lip balm",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
     {
       "id": "scrub",
       "moment": "shower",

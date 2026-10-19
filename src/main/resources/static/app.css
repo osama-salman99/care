@@ -273,12 +273,16 @@ a { color: var(--gold-ink); }
 .c-sky    { --c: #4FB6F5; --c-ink: #4FB6F5; }
 .c-teal   { --c: #2ED1B8; --c-ink: #2ED1B8; }
 .c-lime   { --c: #A8E02A; --c-ink: #A8E02A; }
+.c-rose   { --c: #FF7A9C; --c-ink: #FF7A9C; }
+.c-ice    { --c: #B8D4EE; --c-ink: #B8D4EE; }
 @media (prefers-color-scheme: light) {
     .c-amber  { --c-ink: #9A5F00; }
     .c-violet { --c-ink: #5B3BC4; }
     .c-sky    { --c-ink: #1A6FA8; }
     .c-teal   { --c-ink: #0E7D6C; }
     .c-lime   { --c-ink: #4C7A06; }
+    .c-rose   { --c-ink: #B4284F; }
+    .c-ice    { --c-ink: #3E6688; }
 }
 
 /* ── The sections, as a row of tabs ── */
