@@ -12,7 +12,7 @@ Page: https://care.example.test (behind the example.test sign-in).
 - **Today** opens on today's steps, grouped by moment (in the shower, after it, during the day, at bedtime); the moment
   to look at now is marked, and bedtime takes over from nine in the evening. Tapping a step shows how to do it and its
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
-  that are optional (the scalp water rinse, the towel check) don't count towards the ring. Ticking works up to one day ahead.
+  that are optional (the scalp water rinse) don't count towards the ring. Ticking works up to one day ahead.
 - **Phone reminder**: one push, to the fleet's ntfy topic, on Sunday at 19:00 when the week's check-in is still empty;
   sent once, and not at all if the service was down for more than two hours past that time. It can be turned off
   at the foot of Today.

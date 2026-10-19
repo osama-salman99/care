@@ -238,22 +238,6 @@
       "how": "Soap, warm water."
     },
     {
-      "id": "towels",
-      "moment": "day",
-      "area": "body",
-      "title": "Fresh towels?",
-      "optional": true,
-      "days": {
-        "treatment": [
-          7
-        ],
-        "maintenance": [
-          7
-        ]
-      },
-      "how": "Once a week."
-    },
-    {
       "id": "fourweeks",
       "moment": "day",
       "area": "scalp",
@@ -390,7 +374,7 @@
     },
     {
       "area": "body",
-      "text": "Lotion after the shower. Fresh towels."
+      "text": "Lotion after the shower."
     },
     {
       "area": "hands",
