@@ -482,7 +482,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       list.appendChild(card);
     });
     page.appendChild(list);
-    page.appendChild(el('p', 'empty', c.about));
     page.appendChild(el('h2', null, 'Over the weeks'));
     page.appendChild(progress());
   }
