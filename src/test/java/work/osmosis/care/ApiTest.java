@@ -178,39 +178,21 @@ class ApiTest {
     void remindersCanBeTurnedOff() throws Exception {
         mvc.perform(json(put("/api/settings"), "{\"reminders\":false}"))
                 .andExpect(jsonPath("$.reminders").value(false));
-        reminders.runAt(MONDAY.withHour(7).withMinute(1));
+        reminders.runAt(MONDAY.plusDays(6).withHour(19).withMinute(1));
         verify(ntfy, never()).send(anyString(), anyString(), anyString());
         mvc.perform(json(put("/api/settings"), "{\"reminders\":true}"))
                 .andExpect(jsonPath("$.reminders").value(true));
     }
 
     @Test
-    void theMorningPushListsOnlyWhatDiffersAndGoesOnce() {
-        String[] monday = reminders.morning(LocalDate.of(2026, 9, 14));
-        assertThat(monday[1]).contains("In the shower: Scalp scrub (3–5 min), Conditioner (2–3 min).")
-                .contains("Tonight: Night cream.").doesNotContain("Body lotion");
-        // A Wednesday in treatment holds only the everyday steps: no push at all.
-        assertThat(reminders.morning(LocalDate.of(2026, 9, 16))).isNull();
-
-        reminders.runAt(MONDAY.withHour(6).withMinute(59));
-        verify(ntfy, never()).send(anyString(), anyString(), anyString());
-        reminders.runAt(MONDAY.withHour(7).withMinute(0));
-        reminders.runAt(MONDAY.withHour(7).withMinute(5));
-        verify(ntfy, times(1)).send(eq("Care: today"), anyString(), anyString());
-        // Down all morning and back at 11: too late for a morning list.
-        clearInvocations(ntfy);
-        reminders.runAt(MONDAY.plusDays(4).withHour(11).withMinute(0));
-        verify(ntfy, never()).send(eq("Care: today"), anyString(), anyString());
-    }
-
-    @Test
-    void theBedtimePushOnlyComesWhenNightCreamIsStillToDo() throws Exception {
-        assertThat(reminders.bedtime(LocalDate.of(2026, 9, 14))[0]).isEqualTo("Care: Night cream tonight");
-        assertThat(reminders.bedtime(LocalDate.of(2026, 9, 16))).isNull();
-        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"nightcream\",\"done\":true}"))
-                .andExpect(status().isOk());
-        reminders.runAt(MONDAY.withHour(23).withMinute(0));
-        verify(ntfy, never()).send(org.mockito.ArgumentMatchers.contains("Night cream"), anyString(), anyString());
+    void onlyTheSundayCheckInIsPushed() {
+        // A whole Monday (a Night cream night) and a whole Sunday, minute by minute: one push, the check-in.
+        for (int minute = 0; minute < 24 * 60; minute++) {
+            reminders.runAt(MONDAY.withHour(minute / 60).withMinute(minute % 60));
+            reminders.runAt(MONDAY.plusDays(6).withHour(minute / 60).withMinute(minute % 60));
+        }
+        verify(ntfy, times(1)).send(anyString(), anyString(), anyString());
+        verify(ntfy).send(eq("Care: how was this week?"), anyString(), anyString());
     }
 
     @Test

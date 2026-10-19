@@ -44,10 +44,7 @@ care:
   reminders:
     # Pushes go to the fleet's ntfy topic, the one the phone already follows.
     ntfy-url: REDACTED
-    # Amsterdam times. Morning: today's out-of-the-ordinary steps and the weather. Bedtime: Night cream,
-    # only if it is due and not ticked yet. Check-in: Sunday evening, only if the week has no answers.
-    morning: "07:00"
-    bedtime: "23:00"
+    # Amsterdam time on Sundays; sent only if the week has no check-in answers yet.
     checkin: "19:00"
   cart:
     # Cart on the same host; "running low" adds the product to Cart's list named below.

@@ -13,13 +13,9 @@ Page: https://care.example.test (behind the example.test sign-in).
   to look at now is marked, and bedtime takes over from nine in the evening. Tapping a step shows how to do it and its
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
   that are optional (the scalp water rinse, the towel check) don't count towards the ring. Ticking works up to one day ahead.
-- **Phone reminders** go to the fleet's ntfy topic, each at most once a day and only within two hours of its time, so a
-  restart never sends a stale one:
-  - 07:00, only on days with something beyond the everyday steps: that day's list, plus hand advice when it is cold
-    (6 °C or below) or windy (35 km/h or more) where you live, from Open-Meteo.
-  - 23:00, only when a bedtime step (Night cream) is due and not yet ticked.
-  - Sunday 19:00, only when the week's check-in is still empty.
-  They can be turned off at the foot of Today.
+- **Phone reminder**: one push, to the fleet's ntfy topic, on Sunday at 19:00 when the week's check-in is still empty;
+  sent once, and not at all if the service was down for more than two hours past that time. It can be turned off
+  at the foot of Today.
 - **Running low / Add to Cart** puts the product on a "Care" list in Cart (cart.example.test), with the shop link as
   its note. Care signs itself in to Cart with the shared signing key; the list is made if it isn't there.
 - **Check-in**: once a week, five problems (oily scalp, dry hair, dry skin, dry hands, shiny skin) each rated
@@ -31,5 +27,5 @@ Page: https://care.example.test (behind the example.test sign-in).
 ## Running
 
 Java 25, Spring Boot 4, auth-core and version-core as submodules. Ports 8290 (app) and 8291 (health), both on
-localhost. Data in `./data` (H2). Settings under `care:` in `application.yml` (reminder times, Cart's address, the
+localhost. Data in `./data` (H2). Settings under `care:` in `application.yml` (the check-in reminder time, Cart's address, the
 weather location). Build with `./gradlew clean build --parallel`; pushes to `master` are released and deployed.

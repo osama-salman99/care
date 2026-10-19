@@ -9,7 +9,6 @@ public interface TickRepository extends JpaRepository<Tick, Long> {
 
     List<Tick> findByDoneOnGreaterThanEqualOrderByDoneOnAscTickedAtAsc(LocalDate from);
 
-    List<Tick> findByDoneOn(LocalDate doneOn);
 
     Optional<Tick> findByDoneOnAndStepId(LocalDate doneOn, String stepId);
 }

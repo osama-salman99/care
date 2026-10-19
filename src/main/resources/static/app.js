@@ -282,8 +282,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
     var foot = el('div', 'reminders');
     foot.appendChild(el('span', null, data.reminders
-      ? 'Phone reminders are on: the morning list on days that differ, Night cream at bedtime, the Sunday check-in.'
-      : 'Phone reminders are off.'));
+      ? 'Phone reminder is on: Sunday 19:00 if the check-in is still empty.'
+      : 'Phone reminder is off.'));
     foot.appendChild(button('btn small', data.reminders ? 'Turn off' : 'Turn on', null, function () {
       send('PUT', '/api/settings', { reminders: !data.reminders });
     }));

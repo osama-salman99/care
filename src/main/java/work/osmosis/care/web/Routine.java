@@ -15,21 +15,13 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The routine as written in {@code routine.json}, read once at start-up. The page gets it as it is; the
- * server also works out from it which steps fall on which day, so the page and the reminders agree.
+ * server also works out from it which steps fall on which day, so the page and the server agree.
  */
 @Component
 public class Routine {
 
-    /** A step as the reminders need it. */
-    public record Step(String id, String moment, String title, String minutes, boolean optional, boolean everyDay) {
-        /** "Scalp scrub (3–5 min)". */
-        public String label() {
-            return minutes == null ? title : title + " (" + minutes + ")";
-        }
-    }
-
     private final JsonNode plan;
-    private final Map<String, Step> steps = new LinkedHashMap<>();
+    private final Set<String> steps = new LinkedHashSet<>();
     private final Set<String> questions = new LinkedHashSet<>();
     private final int scale;
 
@@ -46,15 +38,9 @@ public class Routine {
         }
         for (JsonNode s : plan.path("steps")) {
             String id = s.path("id").asString();
-            if (id.isEmpty() || steps.containsKey(id)) {
+            if (id.isEmpty() || !steps.add(id)) {
                 throw new IllegalStateException("routine.json: every step needs its own id (" + id + ")");
             }
-            boolean everyDay = !s.has("on");
-            for (JsonNode phase : plan.path("phases")) {
-                everyDay &= s.path("days").path(phase.path("id").asString()).size() == 7;
-            }
-            steps.put(id, new Step(id, s.path("moment").asString(), s.path("title").asString(),
-                    s.has("minutes") ? s.path("minutes").asString() : null, s.path("optional").asBoolean(false), everyDay));
         }
         for (JsonNode q : plan.path("checkin").path("questions")) {
             questions.add(q.path("id").asString());
@@ -64,9 +50,7 @@ public class Routine {
 
     public JsonNode plan() { return plan; }
 
-    public boolean hasStep(String id) { return steps.containsKey(id); }
-
-    public Step step(String id) { return steps.get(id); }
+    public boolean hasStep(String id) { return steps.contains(id); }
 
     public boolean hasQuestion(String id) { return questions.contains(id); }
 
