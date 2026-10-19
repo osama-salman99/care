@@ -31,7 +31,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function csrfToken(force) {
     if (csrf && !force) { return Promise.resolve(csrf); }
     return fetch('/api/csrf', { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out? Reload the page.')); })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out. Reload.')); })
       .then(function (token) { csrf = token; return token; });
   }
 
@@ -167,7 +167,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     line.textContent = '';
     var today = data.dayMap[data.today];
     var p = today && phaseOf(today.phase);
-    if (!p) { line.textContent = 'The routine has not started yet.'; return; }
+    if (!p) { line.textContent = 'Not started yet.'; return; }
     var b = el('b', null, p.name);
     line.appendChild(b);
     line.appendChild(document.createTextNode(' · week ' + isoWeek(data.today)));
@@ -219,7 +219,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (t.id === 'today') { chosen = data.today; }
         setTab(t.id);
       });
-      if (t.id === 'checkin' && needsCheckin()) { b.textContent = t.name + ' ·'; b.title = 'This week has no check-in yet'; }
+      if (t.id === 'checkin' && needsCheckin()) { b.textContent = t.name + ' ·'; b.title = 'Check-in not done'; }
       nav.appendChild(b);
     });
   }
@@ -261,9 +261,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var w = el('div', 'notice calm', data.weather);
       page.appendChild(w);
     }
-    if (!day) { page.appendChild(el('p', 'empty', 'Nothing on this day.')); return; }
+    if (!day) { page.appendChild(el('p', 'empty', 'Nothing.')); return; }
     if (chosen > addDays(data.today, 1)) {
-      page.appendChild(el('p', 'empty', 'Still to come: a look ahead. Ticking opens on the day.'));
+      page.appendChild(el('p', 'empty', 'Upcoming.'));
     }
 
     var now = nowMoment(day);
@@ -282,8 +282,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
     var foot = el('div', 'reminders');
     foot.appendChild(el('span', null, data.reminders
-      ? 'Phone reminder is on: Sunday 19:00 if the check-in is still empty.'
-      : 'Phone reminder is off.'));
+      ? 'Check-in reminder: Sun 19:00'
+      : 'Check-in reminder: off'));
     foot.appendChild(button('btn small', data.reminders ? 'Turn off' : 'Turn on', null, function () {
       send('PUT', '/api/settings', { reminders: !data.reminders });
     }));
@@ -385,7 +385,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       card.appendChild(el('div', 'dname', LONG_DAYS[i]));
       var items = el('div', 'items');
       var real = steps.filter(function (s) { return !s.optional; });
-      if (!real.length) { items.textContent = 'Nothing extra: the everyday steps only.'; }
+      if (!real.length) { items.textContent = 'Everyday steps only.'; }
       real.forEach(function (s, k) {
         if (k) { items.appendChild(document.createTextNode(' · ')); }
         items.appendChild(el('b', null, s.title));
@@ -451,7 +451,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function renderCheckin(page) {
     var c = data.routine.checkin;
     var week = monday(data.today);
-    page.appendChild(el('h2', null, 'This week · from ' + dayMonth(week)));
+    page.appendChild(el('h2', null, 'Week of ' + dayMonth(week)));
     var list = el('div', 'list');
     c.questions.forEach(function (q) {
       var card = el('div', 'card ' + areaClass(q.area));
@@ -477,7 +477,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     data.ratings.forEach(function (r) { if (weeks.indexOf(r.week) < 0) { weeks.push(r.week); } });
     weeks.sort();
     var box = el('div', 'trend');
-    if (!weeks.length) { box.appendChild(el('p', 'empty', 'No check-ins yet. The first one is this week.')); return box; }
+    if (!weeks.length) { box.appendChild(el('p', 'empty', 'No check-ins yet.')); return box; }
     var c = data.routine.checkin;
     var top = c.scale.length - 1;
     c.questions.forEach(function (q) {
@@ -514,7 +514,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       notes.forEach(function (n) { ul.appendChild(el('li', null, n.text)); });
       page.appendChild(ul);
     });
-    page.appendChild(el('h2', null, 'When to see a doctor'));
+    page.appendChild(el('h2', null, 'See a doctor if'));
     var ul = el('ul', 'notes');
     data.routine.doctor.forEach(function (t) { ul.appendChild(el('li', null, t)); });
     page.appendChild(ul);

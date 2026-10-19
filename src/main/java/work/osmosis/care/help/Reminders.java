@@ -89,7 +89,7 @@ public class Reminders {
             return null;
         }
         return new String[] {"Care: how was this week?",
-                "Five quick taps: scalp, hair, skin, hands and face. It shows whether the routine is working.",
+                "Five taps.",
                 SITE + "#checkin"};
     }
 }

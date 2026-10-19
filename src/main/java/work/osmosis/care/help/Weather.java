@@ -35,8 +35,7 @@ public class Weather {
                 return null;
             }
             String what = cold && windy ? "Cold and windy" : cold ? "Cold" : "Windy";
-            return String.format("%s today (%d–%d °C, wind up to %d km/h): hand cream before going out, and gloves.",
-                    what, Math.round(minC), Math.round(maxC), Math.round(windKmh));
+            return String.format("%s, %d–%d °C: hand cream and gloves.", what, Math.round(minC), Math.round(maxC));
         }
     }
 

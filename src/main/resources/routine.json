@@ -6,13 +6,13 @@
       "name": "Getting started",
       "from": "2026-09-07",
       "until": "2026-10-04",
-      "about": "Weeks 1–4: scalp scrub twice a week and hair mask once."
+      "about": "Scalp scrub 2×, hair mask 1× a week."
     },
     {
       "id": "maintenance",
       "name": "Keeping it up",
       "from": "2026-10-05",
-      "about": "Scalp scrub on Mondays only. Hair mask only when needed. Night cream once a week."
+      "about": "Scalp scrub Mondays. Hair mask when needed. Night cream 1× a week."
     }
   ],
   "moments": [
@@ -77,7 +77,7 @@
           1
         ]
       },
-      "how": "On the scalp only, rubbed in gently, then rinsed well. Never on the same day as the hair mask."
+      "how": "Scalp only. Rub in gently, rinse well. Not with the hair mask."
     },
     {
       "id": "mask",
@@ -91,7 +91,7 @@
           2
         ]
       },
-      "how": "On the hair only. Leave it on and wash your body meanwhile, then rinse well. Never on the same day as the scalp scrub."
+      "how": "Hair only. Leave on, rinse well. Not with the scalp scrub."
     },
     {
       "id": "water",
@@ -115,7 +115,7 @@
           7
         ]
       },
-      "how": "No shampoo today. If needed, the mild shampoo is fine for an in-between wash."
+      "how": "No shampoo. Mild shampoo if needed."
     },
     {
       "id": "conditioner",
@@ -136,7 +136,7 @@
           4
         ]
       },
-      "how": "Hair only. Rinse until soft."
+      "how": "Hair only. Rinse well."
     },
     {
       "id": "leavein",
@@ -192,7 +192,7 @@
           7
         ]
       },
-      "how": "All over the body, after the shower."
+      "how": "All over, after the shower."
     },
     {
       "id": "handcream",
@@ -220,7 +220,7 @@
           7
         ]
       },
-      "how": "After washing your hands and before going out. Gloves in cold or windy weather."
+      "how": "After washing, before going out."
     },
     {
       "id": "hairbrush",
@@ -235,7 +235,7 @@
           7
         ]
       },
-      "how": "Soap and warm water, once a week."
+      "how": "Soap, warm water."
     },
     {
       "id": "towels",
@@ -320,7 +320,7 @@
       "name": "Body wash",
       "detail": "300 ml",
       "area": "body",
-      "use": "Body, every shower",
+      "use": "Body",
       "shop": "Online shop"
     },
     {
@@ -328,7 +328,7 @@
       "name": "Body lotion",
       "detail": "150 ml",
       "area": "body",
-      "use": "Body, after showering",
+      "use": "Body",
       "shop": "Online shop"
     },
     {
@@ -351,7 +351,7 @@
       "name": "Microfiber hair towel",
       "detail": "Any cheap one",
       "area": "hair",
-      "use": "After showers",
+      "use": "Hair",
       "shop": "Corner shop"
     },
     {
@@ -359,18 +359,18 @@
       "name": "Mild shampoo",
       "detail": "Spare bottle",
       "area": "scalp",
-      "use": "Spare: an in-between wash if needed",
+      "use": "Spare",
       "have": true
     }
   ],
   "notes": [
     {
       "area": "scalp",
-      "text": "The scrub goes on the scalp only, rubbed in gently, then rinsed well."
+      "text": "Scrub: scalp only, rub in gently, rinse."
     },
     {
       "area": "scalp",
-      "text": "Never the scalp scrub and the hair mask on the same day."
+      "text": "Never the scalp scrub and the hair mask on one day."
     },
     {
       "area": "hair",
@@ -386,19 +386,19 @@
     },
     {
       "area": "body",
-      "text": "Lukewarm water and short showers."
+      "text": "Short, lukewarm showers."
     },
     {
       "area": "body",
-      "text": "Lotion after the shower. Fresh towels every week."
+      "text": "Lotion after the shower. Fresh towels."
     },
     {
       "area": "hands",
-      "text": "Hand cream after washing hands and before going out; gloves in cold or windy weather."
+      "text": "Hand cream after washing. Gloves when cold."
     },
     {
       "area": "face",
-      "text": "Night cream at bedtime on clean, dry skin."
+      "text": "Night cream: bedtime, clean dry skin."
     }
   ],
   "doctor": [

@@ -12,9 +12,9 @@ class HelpersTest {
     @Test
     void onlyAColdOrWindyDayGetsHandAdvice() {
         assertThat(new Weather.Today(DAY, 9, 15, 20).advice()).isNull();
-        assertThat(new Weather.Today(DAY, 4, 9, 20).advice()).startsWith("Cold today (4–9 °C").contains("gloves");
-        assertThat(new Weather.Today(DAY, 10, 14, 48).advice()).startsWith("Windy today");
-        assertThat(new Weather.Today(DAY, 2, 6, 50).advice()).startsWith("Cold and windy");
+        assertThat(new Weather.Today(DAY, 4, 9, 20).advice()).isEqualTo("Cold, 4–9 °C: hand cream and gloves.");
+        assertThat(new Weather.Today(DAY, 10, 14, 48).advice()).startsWith("Windy, 10–14 °C");
+        assertThat(new Weather.Today(DAY, 2, 6, 50).advice()).startsWith("Cold and windy, 2–6 °C");
     }
 
     @Test
