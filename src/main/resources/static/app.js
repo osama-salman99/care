@@ -382,11 +382,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var items = el('div', 'items');
       var real = steps.filter(function (s) { return !s.optional; });
       if (!real.length) { items.textContent = 'Everyday steps only.'; }
-      real.forEach(function (s, k) {
-        if (k) { items.appendChild(document.createTextNode(' · ')); }
-        items.appendChild(el('b', null, s.title));
-        if (s.minutes) { items.appendChild(document.createTextNode(' (' + s.minutes + ')')); }
-      });
+      // Each step a small chip in its body part's colour.
+      real.forEach(function (s) { items.appendChild(el('span', 'chip ' + areaClass(s.area), s.title)); });
       card.appendChild(items);
       list.appendChild(card);
     });

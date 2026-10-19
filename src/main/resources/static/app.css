@@ -344,8 +344,15 @@ a { color: var(--gold-ink); }
 .plan .card { padding: 11px 14px; }
 .plan .card.now { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
 .plan .dname { font-weight: 800; font-size: 15px; }
-.plan .items { color: var(--soft); font-size: 14px; font-weight: 300; margin-top: 2px; }
-.plan .items b { color: var(--text); font-weight: 500; }
+.plan .items { display: flex; flex-wrap: wrap; gap: 6px; color: var(--soft); font-size: 14px; font-weight: 300; margin-top: 8px; }
+.plan .chip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+    color: var(--text);
+    font-weight: 500;
+}
 .switch { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 
 /* ── Products ── */
