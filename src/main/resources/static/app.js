@@ -267,18 +267,32 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
 
     var now = nowMoment(day);
+    var groups = [];
     data.routine.moments.forEach(function (m) {
       var ids = day.due.filter(function (id) { return data.steps[id].moment === m.id; });
       if (!ids.length) { return; }
-      var h = el('h2', null, m.name);
       var left = ids.filter(function (id) { return !data.steps[id].optional && !data.done[chosen + '|' + id]; }).length;
-      if (m.id === now) { h.appendChild(el('span', 'aside', 'now')); }
-      else if (!left) { h.appendChild(el('span', 'aside', 'all done')); }
-      page.appendChild(h);
+      groups.push({ m: m, ids: ids, left: left });
+    });
+    // A group with everything done goes below the ones still to do.
+    var sorted = groups.filter(function (g) { return g.left; }).concat(groups.filter(function (g) { return !g.left; }));
+    var heldGroups = held && held.groups;
+    if (heldGroups && heldGroups.length === groups.length
+        && groups.every(function (g) { return heldGroups.indexOf(g.m.id) >= 0; })) {
+      sorted = heldGroups.map(function (id) { return groups.filter(function (g) { return g.m.id === id; })[0]; });
+    }
+    sorted.forEach(function (g) {
+      var section = el('section', 'moment');
+      section.dataset.group = g.m.id;
+      var h = el('h2', null, g.m.name);
+      if (g.m.id === now) { h.appendChild(el('span', 'aside', 'now')); }
+      else if (!g.left) { h.appendChild(el('span', 'aside', 'all done')); }
+      section.appendChild(h);
       var list = el('div', 'list');
-      list.dataset.moment = m.id;
-      ordered(m.id, ids).forEach(function (id) { list.appendChild(stepCard(data.steps[id])); });
-      page.appendChild(list);
+      list.dataset.moment = g.m.id;
+      ordered(g.m.id, g.ids).forEach(function (id) { list.appendChild(stepCard(data.steps[id])); });
+      section.appendChild(list);
+      page.appendChild(section);
     });
 
     var foot = el('div', 'reminders');
@@ -307,22 +321,33 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       document.querySelectorAll('#page .list[data-moment]').forEach(function (l) {
         held[l.dataset.moment] = Array.prototype.map.call(l.children, function (c) { return c.dataset.step; });
       });
+      held.groups = Array.prototype.map.call(document.querySelectorAll('#page section[data-group]'), function (x) { return x.dataset.group; });
     }
     clearTimeout(holdTimer);
     holdTimer = setTimeout(function () {
+      // Groups slide to their new places, and cards to theirs within the group.
+      var top = function (x) { return x.getBoundingClientRect().top; };
       var from = {};
-      document.querySelectorAll('#page .card[data-step]').forEach(function (c) { from[c.dataset.step] = c.getBoundingClientRect().top; });
+      document.querySelectorAll('#page section[data-group]').forEach(function (g) {
+        from['g:' + g.dataset.group] = top(g);
+        g.querySelectorAll('.card[data-step]').forEach(function (c) { from[c.dataset.step] = top(c) - top(g); });
+      });
       held = null;
       render();
-      document.querySelectorAll('#page .card[data-step]').forEach(function (c) {
-        var dy = from[c.dataset.step] - c.getBoundingClientRect().top;
+      var slide = function (x, dy) {
         if (!dy || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
-        c.style.transition = 'none';
-        c.style.transform = 'translateY(' + dy + 'px)';
+        x.style.transition = 'none';
+        x.style.transform = 'translateY(' + dy + 'px)';
         requestAnimationFrame(function () { requestAnimationFrame(function () {
-          c.style.transition = 'transform .35s cubic-bezier(.22,.61,.36,1)';
-          c.style.transform = '';
+          x.style.transition = 'transform .35s cubic-bezier(.22,.61,.36,1)';
+          x.style.transform = '';
         }); });
+      };
+      document.querySelectorAll('#page section[data-group]').forEach(function (g) {
+        if (from['g:' + g.dataset.group] !== undefined) { slide(g, from['g:' + g.dataset.group] - top(g)); }
+        g.querySelectorAll('.card[data-step]').forEach(function (c) {
+          if (from[c.dataset.step] !== undefined) { slide(c, from[c.dataset.step] - (top(c) - top(g))); }
+        });
       });
     }, 1200);
   }
