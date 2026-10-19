@@ -237,7 +237,13 @@ h2 .aside { margin-left: auto; letter-spacing: .08em; text-transform: none; font
 
 .detail { margin: 10px 0 2px 38px; display: grid; gap: 8px; font-size: 14px; font-weight: 300; line-height: 1.55; }
 .detail p { margin: 0; }
-.detail .product { color: var(--soft); }
+.detail .product {
+    display: flex; align-items: center; gap: 12px; margin-top: 2px; padding: 10px 10px 10px 12px;
+    border-radius: 14px; background: rgba(var(--lift), .04); border: 1px solid rgba(var(--lift), .07);
+}
+.pwhat { flex: 1; min-width: 0; }
+.pnm { font-weight: 500; line-height: 1.35; }
+.pmore { color: var(--soft); font-size: 13px; line-height: 1.4; }
 
 .empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
 
@@ -322,7 +328,6 @@ a { color: var(--gold-ink); }
 /* ── Products ── */
 .pname { font-weight: 800; font-size: 16px; line-height: 1.35; }
 .pmeta { color: var(--soft); font-size: 13px; font-weight: 300; margin-top: 2px; }
-.have { color: var(--gold-ink); font-weight: 500; }
 
 /* ── Notes ── */
 .notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
@@ -331,8 +336,23 @@ a { color: var(--gold-ink); }
 
 
 /* ── Products: what to buy and a way to say one is running low ── */
-.ptools { margin-top: 10px; }
-.detail .product .btn { margin-left: 4px; vertical-align: middle; }
+.pcard { display: flex; align-items: center; gap: 14px; }
+
+/* Running low / Add to Cart: a pill tinted in Care's colour, with Cart's trolley. */
+.cartbtn {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
+    padding: 7px 12px 7px 10px; border-radius: 999px;
+    color: var(--gold-ink);
+    background: color-mix(in srgb, var(--gold) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+    cursor: pointer; touch-action: manipulation;
+    transition: background 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+}
+.cartbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.cartbtn svg circle { fill: currentColor; stroke: none; }
+.cartbtn:disabled { opacity: .6; cursor: default; }
+.cartbtn.done { cursor: default; background: transparent; border-color: transparent; color: var(--amber); padding-right: 4px; }
 .btn:disabled { opacity: .55; cursor: default; }
 
 /* ── Phone reminders, at the foot of Today ── */
@@ -384,7 +404,9 @@ a { color: var(--gold-ink); }
     .day:hover { background: rgba(var(--lift), .06); }
     .nav:not(:disabled):hover { color: var(--text); background: rgba(var(--lift), .06); }
     .segbtn:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
+    .cartbtn:not(:disabled):not(.done):hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
 }
+.cartbtn:not(:disabled):not(.done):active { background: color-mix(in srgb, var(--gold) 24%, transparent); transform: scale(.97); transition-duration: 60ms; }
 .btn:active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
 .card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
 .tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); transition-duration: 60ms; }

@@ -323,27 +323,35 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return card;
   }
 
+  // The product a step uses, as its own row: what it is on the left, the Cart button on the right.
   function productLine(p) {
     var line = el('div', 'product');
-    var text = p.name + (p.detail ? ' · ' + p.detail : '');
-    line.appendChild(document.createTextNode(text + (p.shop ? ' · ' + p.shop : '')));
-    line.appendChild(document.createTextNode(' '));
+    var what = el('div', 'pwhat');
+    what.appendChild(el('div', 'pnm', p.name));
+    var more = [p.detail, p.shop].filter(Boolean).join(' · ');
+    if (more) { what.appendChild(el('div', 'pmore', more)); }
+    line.appendChild(what);
     line.appendChild(cartButton(p));
     return line;
   }
 
+  var CART_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L20.6 8H6.4"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
+
+  // A pill in Care's colour: "Running low" for what is at home, "Add to Cart" for what is still to buy.
   function cartButton(p) {
-    if (carted[p.id]) { return el('span', 'have', 'On Cart’s ' + data.cartList + ' list ✓'); }
-    return button('btn small', p.have ? 'Running low' : 'Add to Cart',
-      'Put it on Cart’s ' + data.cartList + ' list', function (e) {
-        var b = e.currentTarget;
+    if (carted[p.id]) { return el('span', 'cartbtn done', '✓ In Cart'); }
+    var b = button('cartbtn', null, 'Put it on Cart’s ' + data.cartList + ' list', function () {
         b.disabled = true;
-        b.textContent = 'Adding…';
+        label.textContent = 'Adding…';
         send('POST', '/api/cart', { product: p.id }).then(function (answer) {
           if (answer && answer.added) { carted[p.id] = true; }
           render();
         });
       });
+    b.innerHTML = CART_ICON;
+    var label = el('span', null, p.have ? 'Running low' : 'Add to Cart');
+    b.appendChild(label);
+    return b;
   }
 
   // ── Plan: the week, in either phase ──
@@ -413,14 +421,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       page.appendChild(el('h2', null, group[0]));
       var list = el('div', 'list');
       group[1].forEach(function (p) {
-        var card = el('div', 'card ' + areaClass(p.area));
-        card.appendChild(el('div', 'pname', p.name));
-        var meta = el('div', 'pmeta');
-        meta.appendChild(document.createTextNode([p.use, p.detail, p.shop].filter(Boolean).join(' · ')));
-        card.appendChild(meta);
-        var tools = el('div', 'ptools');
-        tools.appendChild(cartButton(p));
-        card.appendChild(tools);
+        var card = el('div', 'card pcard ' + areaClass(p.area));
+        var what = el('div', 'pwhat');
+        what.appendChild(el('div', 'pname', p.name));
+        what.appendChild(el('div', 'pmeta', [p.use, p.detail, p.shop].filter(Boolean).join(' · ')));
+        card.appendChild(what);
+        card.appendChild(cartButton(p));
         list.appendChild(card);
       });
       page.appendChild(list);
