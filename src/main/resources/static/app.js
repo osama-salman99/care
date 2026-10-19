@@ -95,6 +95,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function weekday(s) { return (parse(s).getUTCDay() + 6) % 7; }   // 0 = Monday
   function monday(s) { return addDays(s, -weekday(s)); }
   function short(s) { var d = parse(s); return DAY_NAMES[weekday(s)] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
+  // The week of the year as calendars number it: weeks start on Monday, and week 1 holds the first Thursday.
+  function isoWeek(s) {
+    var thursday = parse(addDays(s, 3 - weekday(s)));
+    var jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+    return Math.floor((thursday - jan1) / 86400000 / 7) + 1;
+  }
   function dayMonth(s) { var d = parse(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
 
   // ── helpers ──
@@ -164,13 +170,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!p) { line.textContent = 'The routine has not started yet.'; return; }
     var b = el('b', null, p.name);
     line.appendChild(b);
-    if (p.until) {
-      var week = Math.floor((parse(data.today) - parse(p.from)) / 86400000 / 7) + 1;
-      var weeks = Math.round((parse(p.until) - parse(p.from)) / 86400000 / 7);
-      line.appendChild(document.createTextNode(' · week ' + week + ' of ' + weeks + ' · until ' + dayMonth(p.until)));
-    } else {
-      line.appendChild(document.createTextNode(' · since ' + dayMonth(p.from)));
-    }
+    line.appendChild(document.createTextNode(' · week ' + isoWeek(data.today)));
   }
 
   // Seven days, Monday to Sunday, each with a ring that fills as its steps are ticked.
@@ -363,7 +363,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!planPhase) { planPhase = today ? today.phase : data.routine.phases[0].id; }
     var sw = el('div', 'switch');
     data.routine.phases.forEach(function (p) {
-      sw.appendChild(button('tab' + (p.id === planPhase ? ' on' : ''), p.name + (p.until ? ' · until ' + dayMonth(p.until) : ' · from ' + dayMonth(p.from)), null,
+      sw.appendChild(button('tab' + (p.id === planPhase ? ' on' : ''), p.name, null,
         function () { planPhase = p.id; render(); }));
     });
     page.appendChild(sw);
