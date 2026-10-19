@@ -111,7 +111,8 @@ body {
     overscroll-behavior: contain;
     /* Full window width, so the scroll bar runs along the screen's edge rather than the column's. */
     margin: 0 calc(50% - 50vw);
-    padding: 0 calc(50vw - 50%) calc(80px + env(safe-area-inset-bottom));
+    /* The top padding is as tall as the fade below, so nothing sits half-faded before you scroll. */
+    padding: 14px calc(50vw - 50%) calc(80px + env(safe-area-inset-bottom));
     /* Steps fade out under the bar instead of being cut off at a hard line. */
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
     mask-image: linear-gradient(to bottom, transparent, #000 14px);
