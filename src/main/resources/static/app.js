@@ -466,8 +466,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       card.appendChild(el('div', 'title', s.title));
       var sub = el('div', 'sub');
       var m = data.routine.moments.filter(function (x) { return x.id === s.moment; })[0];
-      sub.appendChild(el('span', 'area', data.areas[s.area].name));
-      if (m) { sub.appendChild(el('span', null, m.name)); }
+      // Just when; the colour already says which body part.
+      if (m) { sub.appendChild(el('span', 'area', m.name)); }
       card.appendChild(sub);
       every.appendChild(card);
     });
