@@ -362,11 +362,6 @@ a { color: var(--gold-ink); }
 .pname { font-weight: 800; font-size: 16px; line-height: 1.35; }
 .pmeta { color: var(--soft); font-size: 13px; font-weight: 300; margin-top: 2px; }
 
-/* ── Notes ── */
-.notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.notes li { position: relative; padding-left: 16px; font-size: 15px; font-weight: 300; line-height: 1.55; }
-.notes li::before { content: ''; position: absolute; left: 2px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: var(--c, var(--gold)); }
-
 
 /* ── Products: what to buy and a way to say one is running low ── */
 .pcard { display: flex; align-items: center; gap: 14px; }

@@ -7,8 +7,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     { id: 'today', name: 'Today' },
     { id: 'plan', name: 'Plan' },
     { id: 'products', name: 'Products' },
-    { id: 'checkin', name: 'Check-in' },
-    { id: 'notes', name: 'Notes' }
+    { id: 'checkin', name: 'Check-in' }
   ];
   var DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var LONG_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -147,7 +146,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function tabFromHash() {
     var h = location.hash.replace('#', '');
-    return ['today', 'plan', 'products', 'checkin', 'notes'].indexOf(h) >= 0 ? h : 'today';
+    return ['today', 'plan', 'products', 'checkin'].indexOf(h) >= 0 ? h : 'today';
   }
 
   // ── drawing ──
@@ -163,7 +162,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (tab === 'plan') { renderPlan(page); }
     if (tab === 'products') { renderProducts(page); }
     if (tab === 'checkin') { renderCheckin(page); }
-    if (tab === 'notes') { renderNotes(page); }
   }
 
   function renderPhase() {
@@ -564,23 +562,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       box.appendChild(row);
     });
     return box;
-  }
-
-  // ── Notes ──
-
-  function renderNotes(page) {
-    data.routine.areas.forEach(function (a) {
-      var notes = data.routine.notes.filter(function (n) { return n.area === a.id; });
-      if (!notes.length) { return; }
-      page.appendChild(el('h2', null, a.name));
-      var ul = el('ul', 'notes c-' + a.colour);
-      notes.forEach(function (n) { ul.appendChild(el('li', null, n.text)); });
-      page.appendChild(ul);
-    });
-    page.appendChild(el('h2', null, 'See a doctor if'));
-    var ul = el('ul', 'notes');
-    data.routine.doctor.forEach(function (t) { ul.appendChild(el('li', null, t)); });
-    page.appendChild(ul);
   }
 
   window.addEventListener('hashchange', function () { tab = tabFromHash(); render(); });

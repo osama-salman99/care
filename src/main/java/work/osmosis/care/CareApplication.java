@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * care.example.test — taking care of yourself: the daily routine for health, teeth, hair and skin.
  *
- * <p>The routine itself (steps, products, notes) lives in {@code routine.json}. The database keeps what was
+ * <p>The routine itself (steps, products) lives in {@code routine.json}. The database keeps what was
  * done on which day and the weekly check-ins. Care also reaches out: pushes to the phone on the days that
  * differ, gloves on a cold day, and a product running low goes straight onto Cart's list.
  */
