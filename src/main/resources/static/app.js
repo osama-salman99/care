@@ -214,7 +214,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var nav = $('tabs');
     nav.textContent = '';
     TABS.forEach(function (t) {
-      var b = button('tab' + (t.id === tab ? ' on' : ''), t.name, null, function () { setTab(t.id); });
+      var b = button('tab' + (t.id === tab ? ' on' : ''), t.name, null, function () {
+        // The Today tab always means today, whichever day the week strip was on.
+        if (t.id === 'today') { chosen = data.today; }
+        setTab(t.id);
+      });
       if (t.id === 'checkin' && needsCheckin()) { b.textContent = t.name + ' ·'; b.title = 'This week has no check-in yet'; }
       nav.appendChild(b);
     });
