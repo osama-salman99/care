@@ -62,8 +62,22 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function load() {
     return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the routine (' + r.status + ').')); })
-      .then(function (answer) { problem(null); take(answer); render(); })
+      .then(function (answer) { problem(null); take(answer); render(); lookInCart(); })
       .catch(function (e) { problem(e.message); });
+  }
+
+  // What is still to buy in Cart, so a product added there (from here or in Cart itself) shows as added.
+  // Quietly keeps what it knew when Cart can't be reached.
+  function lookInCart() {
+    fetch('/api/cart', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (answer) {
+        if (!answer) { return; }
+        carted = {};
+        answer.inCart.forEach(function (id) { carted[id] = true; });
+        if (tab === 'products') { render(); }
+      })
+      .catch(function () {});
   }
 
   function take(answer) {
@@ -215,6 +229,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var b = button('tab' + (t.id === tab ? ' on' : ''), t.name, null, function () {
         // The Today tab always means today, whichever day the week strip was on.
         if (t.id === 'today') { chosen = data.today; }
+        if (t.id === 'products') { lookInCart(); }
         setTab(t.id);
       });
       if (t.id === 'checkin' && needsCheckin()) { b.textContent = t.name + ' ·'; b.title = 'Check-in not done'; }

@@ -172,6 +172,7 @@ class ApiTest {
                 .andExpect(status().isBadGateway());
         mvc.perform(json(post("/api/cart"), "{\"product\":\"unicorn-tears\"}"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/cart").cookie(SIGNED_IN)).andExpect(status().isBadGateway());
     }
 
     @Test

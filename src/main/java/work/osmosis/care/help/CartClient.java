@@ -6,7 +6,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -62,6 +64,18 @@ public class CartClient {
         Map<String, Object> item = note == null ? Map.of("title", title, "categoryId", list)
                 : Map.of("title", title, "categoryId", list, "note", note);
         send(post("/api/items", cookie, header, token, item), "the item");
+    }
+
+    /** The names of everything still to buy in Cart, on any list, lower-cased; throws when Cart can't be reached. */
+    public Set<String> stillToBuy() throws Exception {
+        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, "owner", System.currentTimeMillis() / 1000 + 600);
+        Set<String> out = new HashSet<>();
+        for (JsonNode i : json.readTree(send(get("/api/cart", cookie), "the lists").body()).path("items")) {
+            if (i.path("checkedAt").isNull() || i.path("checkedAt").isMissingNode()) {
+                out.add(i.path("title").asString().toLowerCase());
+            }
+        }
+        return out;
     }
 
     private Long find(JsonNode cart) {

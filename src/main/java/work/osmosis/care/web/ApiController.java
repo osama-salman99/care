@@ -142,6 +142,25 @@ public class ApiController {
         return everything();
     }
 
+    /** {inCart: [product ids]}: the products still to buy in Cart, so the page shows them as already added. */
+    @GetMapping("/api/cart")
+    public Map<String, Object> inCart() {
+        java.util.Set<String> open;
+        try {
+            open = cart.stillToBuy();
+        } catch (Exception e) {
+            log.warn("Could not read Cart: {}", e.toString());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Cart could not be reached.");
+        }
+        List<String> ids = new ArrayList<>();
+        for (JsonNode p : routine.plan().path("products")) {
+            if (open.contains(p.path("name").asString().toLowerCase())) {
+                ids.add(p.path("id").asString());
+            }
+        }
+        return Map.of("inCart", ids);
+    }
+
     /** {product}: it is running low, so it goes on Cart's list, with the shop as the note. */
     @PostMapping("/api/cart")
     public Map<String, Object> toCart(@RequestBody Map<String, Object> body) {
