@@ -1,0 +1,534 @@
+{
+  "about": "The scalp, hair and skin routine. Days are 1 = Monday … 7 = Sunday. A step's days are listed per phase; a phase it is missing from, it does not happen in.",
+  "phases": [
+    {
+      "id": "treatment",
+      "name": "Getting started",
+      "from": "2026-09-07",
+      "until": "2026-10-04",
+      "about": "Weeks 1–4: scalp scrub twice a week and hair mask once."
+    },
+    {
+      "id": "maintenance",
+      "name": "Keeping it up",
+      "from": "2026-10-05",
+      "about": "Scalp scrub on Mondays only. Hair mask only when needed. Night cream once a week."
+    }
+  ],
+  "moments": [
+    {
+      "id": "shower",
+      "name": "In the shower"
+    },
+    {
+      "id": "after",
+      "name": "After the shower"
+    },
+    {
+      "id": "day",
+      "name": "During the day"
+    },
+    {
+      "id": "bed",
+      "name": "At bedtime"
+    }
+  ],
+  "areas": [
+    {
+      "id": "scalp",
+      "name": "Scalp",
+      "colour": "amber"
+    },
+    {
+      "id": "hair",
+      "name": "Hair",
+      "colour": "violet"
+    },
+    {
+      "id": "body",
+      "name": "Body",
+      "colour": "sky"
+    },
+    {
+      "id": "hands",
+      "name": "Hands",
+      "colour": "teal"
+    },
+    {
+      "id": "face",
+      "name": "Face",
+      "colour": "lime"
+    }
+  ],
+  "steps": [
+    {
+      "id": "scrub",
+      "moment": "shower",
+      "area": "scalp",
+      "title": "Scalp scrub",
+      "minutes": "3–5 min",
+      "product": "scrub",
+      "days": {
+        "treatment": [
+          1,
+          4
+        ],
+        "maintenance": [
+          1
+        ]
+      },
+      "how": "On the scalp only, rubbed in gently, then rinsed well. Never on the same day as the hair mask."
+    },
+    {
+      "id": "mask",
+      "moment": "shower",
+      "area": "scalp",
+      "title": "Hair mask",
+      "minutes": "5 min",
+      "product": "mask",
+      "days": {
+        "treatment": [
+          2
+        ]
+      },
+      "how": "On the hair only. Leave it on and wash your body meanwhile, then rinse well. Never on the same day as the scalp scrub."
+    },
+    {
+      "id": "water",
+      "moment": "shower",
+      "area": "scalp",
+      "title": "Scalp: water only, or skip",
+      "optional": true,
+      "days": {
+        "treatment": [
+          3,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "how": "No shampoo today. If needed, the mild shampoo is fine for an in-between wash."
+    },
+    {
+      "id": "conditioner",
+      "moment": "shower",
+      "area": "hair",
+      "title": "Conditioner",
+      "minutes": "2–3 min",
+      "product": "conditioner",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          4
+        ],
+        "maintenance": [
+          1,
+          2,
+          4
+        ]
+      },
+      "how": "Hair only. Rinse until soft."
+    },
+    {
+      "id": "washgel",
+      "moment": "shower",
+      "area": "body",
+      "title": "Body wash gel",
+      "product": "washgel",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "how": "Lukewarm water, short shower. Use the shower puff gently, hang it to dry, and replace it every 1–2 months."
+    },
+    {
+      "id": "towel",
+      "moment": "after",
+      "area": "hair",
+      "title": "Towel: pat, don't rub",
+      "product": "towel",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "how": "Pat the hair dry with the microfiber towel. Rubbing roughens dry hair."
+    },
+    {
+      "id": "dryer",
+      "moment": "after",
+      "area": "scalp",
+      "title": "Dryer on low",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "how": "Low or warm heat, a hand's length away."
+    },
+    {
+      "id": "leavein",
+      "moment": "after",
+      "area": "hair",
+      "title": "Leave-in, a small amount",
+      "product": "leavein",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "how": "Hair only. On damp hair is fine."
+    },
+    {
+      "id": "lotion",
+      "moment": "after",
+      "area": "body",
+      "title": "Body lotion",
+      "product": "lotion",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "how": "All over the body, after the shower."
+    },
+    {
+      "id": "handcream",
+      "moment": "day",
+      "area": "hands",
+      "title": "Hand cream",
+      "product": "handcream",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "maintenance": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "how": "After washing your hands and before going out. Gloves in cold or windy weather."
+    },
+    {
+      "id": "hairbrush",
+      "moment": "day",
+      "area": "hair",
+      "title": "Wash the hairbrush",
+      "days": {
+        "treatment": [
+          7
+        ],
+        "maintenance": [
+          7
+        ]
+      },
+      "how": "Soap and warm water, once a week."
+    },
+    {
+      "id": "towels",
+      "moment": "day",
+      "area": "body",
+      "title": "Fresh towels?",
+      "optional": true,
+      "days": {
+        "treatment": [
+          7
+        ],
+        "maintenance": [
+          7
+        ]
+      },
+      "how": "Once a week."
+    },
+    {
+      "id": "fourweeks",
+      "moment": "day",
+      "area": "scalp",
+      "title": "Four-week check",
+      "on": [
+        "2026-10-05"
+      ],
+      "how": "Is it helping? If not, change it."
+    },
+    {
+      "id": "nightcream",
+      "moment": "bed",
+      "area": "face",
+      "title": "Night cream",
+      "product": "nightcream",
+      "days": {
+        "treatment": [
+          1,
+          2,
+          4
+        ],
+        "maintenance": [
+          1
+        ]
+      },
+      "how": "On clean, dry skin."
+    }
+  ],
+  "products": [
+    {
+      "id": "scrub",
+      "name": "Scalp scrub",
+      "detail": "200 ml",
+      "area": "scalp",
+      "use": "Scalp",
+      "have": true
+    },
+    {
+      "id": "mask",
+      "name": "Hair mask",
+      "area": "scalp",
+      "use": "Scalp",
+      "have": true
+    },
+    {
+      "id": "conditioner",
+      "name": "Conditioner",
+      "detail": "500 ml",
+      "area": "hair",
+      "use": "Hair only",
+      "shop": "Pharmacy",
+      "url": "https://shop.example/conditioner"
+    },
+    {
+      "id": "leavein",
+      "name": "Leave-in conditioner",
+      "detail": "150 ml",
+      "area": "hair",
+      "use": "Hair only",
+      "have": true,
+      "shop": "Drugstore",
+      "url": "https://shop.example/leavein"
+    },
+    {
+      "id": "washgel",
+      "name": "Body wash",
+      "detail": "300 ml",
+      "area": "body",
+      "use": "Body, every shower",
+      "shop": "Online shop",
+      "url": "https://shop.example/washgel"
+    },
+    {
+      "id": "lotion",
+      "name": "Body lotion",
+      "detail": "150 ml",
+      "area": "body",
+      "use": "Body, after showering",
+      "shop": "Online shop",
+      "url": "https://shop.example/lotion"
+    },
+    {
+      "id": "handcream",
+      "name": "Hand cream",
+      "detail": "50 ml",
+      "area": "hands",
+      "use": "Hands",
+      "shop": "Pharmacy",
+      "url": "https://shop.example/handcream"
+    },
+    {
+      "id": "nightcream",
+      "name": "Night cream",
+      "area": "face",
+      "use": "Face",
+      "shop": "Drugstore",
+      "url": "https://shop.example/nightcream"
+    },
+    {
+      "id": "towel",
+      "name": "Microfiber hair towel",
+      "detail": "Any cheap one",
+      "area": "hair",
+      "use": "After showers",
+      "shop": "Corner shop"
+    },
+    {
+      "id": "mildshampoo",
+      "name": "Mild shampoo",
+      "detail": "Spare bottle",
+      "area": "scalp",
+      "use": "Spare: an in-between wash if needed",
+      "have": true
+    }
+  ],
+  "notes": [
+    {
+      "area": "scalp",
+      "text": "The scrub goes on the scalp only, rubbed in gently, then rinsed well."
+    },
+    {
+      "area": "scalp",
+      "text": "Never the scalp scrub and the hair mask on the same day."
+    },
+    {
+      "area": "hair",
+      "text": "Conditioner and leave-in go on the hair only, rubbed between the palms and glided over the top."
+    },
+    {
+      "area": "hair",
+      "text": "If the hair gets heavy after starting the conditioner, drop the conditioner and keep only the leave-in."
+    },
+    {
+      "area": "hair",
+      "text": "Easiest order after a shower: towel, dryer, then leave-in."
+    },
+    {
+      "area": "body",
+      "text": "Lukewarm water and short showers."
+    },
+    {
+      "area": "body",
+      "text": "Lotion after the shower. Fresh towels every week."
+    },
+    {
+      "area": "hands",
+      "text": "Hand cream after washing hands and before going out; gloves in cold or windy weather."
+    },
+    {
+      "area": "face",
+      "text": "Night cream at bedtime on clean, dry skin."
+    }
+  ],
+  "doctor": [
+    "It gets worse instead of better.",
+    "You are not sure what to do."
+  ],
+  "shopping": "Check the label before buying.",
+  "checkin": {
+    "about": "Once a week, how the problems were that week. The four-week check compares the first weeks with the latest.",
+    "scale": [
+      "None",
+      "A little",
+      "Some",
+      "A lot"
+    ],
+    "questions": [
+      {
+        "id": "oily",
+        "name": "Oily scalp",
+        "area": "scalp"
+      },
+      {
+        "id": "dryhair",
+        "name": "Dry hair",
+        "area": "hair"
+      },
+      {
+        "id": "dryskin",
+        "name": "Dry skin",
+        "area": "body"
+      },
+      {
+        "id": "dryhands",
+        "name": "Dry hands",
+        "area": "hands"
+      },
+      {
+        "id": "shine",
+        "name": "Shiny skin",
+        "area": "face"
+      }
+    ]
+  }
+}

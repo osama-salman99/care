@@ -1,0 +1,92 @@
+package work.osmosis.care.help;
+
+import eu.osmosis.auth.core.SsoCookie;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Puts a product that is running low on Cart's shopping list, on the list named in
+ * {@code care.cart.list} (made the first time). Cart sits behind the same login wall, so this signs in
+ * the way the wall itself does: a ten-minute login cookie made with the shared signing key, then Cart's
+ * own CSRF token, which belongs to the session the first request opens.
+ */
+@Component
+public class CartClient {
+
+    private final String base;
+    private final String listName;
+    private final String key;
+    private final ObjectMapper json = new ObjectMapper();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+
+    public CartClient(@Value("${care.cart.url}") String base,
+                      @Value("${care.cart.list}") String listName,
+                      @Value("${SSO_SIGNING_KEY:}") String key) {
+        this.base = base;
+        this.listName = listName;
+        this.key = key;
+    }
+
+    public String listName() { return listName; }
+
+    /** Adds {title, note} to Cart's list; throws when Cart can't be reached or refuses. */
+    public void add(String title, String note) throws Exception {
+        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, "owner", System.currentTimeMillis() / 1000 + 600);
+        HttpResponse<String> csrfRes = send(HttpRequest.newBuilder(URI.create(base + "/api/csrf")).header("Cookie", cookie).GET(), "the token");
+        String session = csrfRes.headers().allValues("Set-Cookie").stream()
+                .map(c -> c.split(";", 2)[0]).filter(c -> c.startsWith("JSESSIONID=")).findFirst().orElse(null);
+        if (session != null) {
+            cookie += "; " + session;
+        }
+        JsonNode csrf = json.readTree(csrfRes.body());
+        String header = csrf.path("headerName").asString();
+        String token = csrf.path("token").asString();
+
+        JsonNode cart = json.readTree(send(get("/api/cart", cookie), "the lists").body());
+        Long list = find(cart);
+        if (list == null) {
+            cart = json.readTree(send(post("/api/categories", cookie, header, token, Map.of("name", listName)), "a new list").body());
+            list = find(cart);
+            if (list == null) {
+                throw new IllegalStateException("Cart did not make the " + listName + " list");
+            }
+        }
+        Map<String, Object> item = note == null ? Map.of("title", title, "categoryId", list)
+                : Map.of("title", title, "categoryId", list, "note", note);
+        send(post("/api/items", cookie, header, token, item), "the item");
+    }
+
+    private Long find(JsonNode cart) {
+        for (JsonNode c : cart.path("categories")) {
+            if (c.path("name").asString().equalsIgnoreCase(listName)) {
+                return c.path("id").asLong();
+            }
+        }
+        return null;
+    }
+
+    private HttpRequest.Builder get(String path, String cookie) {
+        return HttpRequest.newBuilder(URI.create(base + path)).header("Cookie", cookie).GET();
+    }
+
+    private HttpRequest.Builder post(String path, String cookie, String header, String token, Object body) {
+        return HttpRequest.newBuilder(URI.create(base + path)).header("Cookie", cookie).header(header, token)
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder req, String what) throws Exception {
+        HttpResponse<String> res = http.send(req.timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 200) {
+            throw new IllegalStateException("Cart answered " + res.statusCode() + " for " + what);
+        }
+        return res;
+    }
+}

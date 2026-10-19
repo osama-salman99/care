@@ -1,0 +1,431 @@
+/* ── Atmosphere ─────────────────────────────────────────────────────────────
+   The same room as example.test, the sign-in page and the other services: Manrope,
+   a field of drifting light, and glass floating on it. The light is this service's
+   own: Care's aqua, with sea green, sky and a pale aqua beside it so the field reads
+   as light rather than a flat wash. It follows the phone: night when the system is
+   dark, a pale morning when it is light, with the same glass and the same light. */
+:root {
+    color-scheme: light dark;
+    --night: #0B1214;
+    --text: #E6F4F6;
+    --soft: #93A9AD;
+    --gold: #33C9E6;   /* Care's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --amber: #2ED1A0;  /* sea green */
+    --sun: #B5F4FF;    /* pale aqua */
+    --flame: #4F9BF5;  /* sky */
+    --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
+    --glass: rgba(255, 255, 255, .045);
+    --glass-edge: rgba(255, 255, 255, .10);
+    /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
+    --lift: 255, 255, 255;
+    --glass-hi: rgba(255, 255, 255, .065);
+    --glass-touch: rgba(16, 26, 30, .42);
+    --shadow: rgba(0, 0, 0, .45);
+    --field-opacity: .5;
+    --gold-ink: var(--gold);   /* the colour as text: links */
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --night: #EEF6F7;
+        --text: #10202A;
+        --soft: #52666C;
+        --glass: rgba(255, 255, 255, .58);
+        --glass-edge: rgba(15, 70, 85, .10);
+        --lift: 15, 50, 60;
+        --glass-hi: rgba(255, 255, 255, .78);
+        --glass-touch: rgba(255, 255, 255, .66);
+        --shadow: rgba(15, 70, 85, .18);
+        --field-opacity: .34;
+        --gold-ink: #0B7389;
+    }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--night);
+    color: var(--text);
+    font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+.field {
+    position: fixed;
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(28% 32% at 24% 22%, color-mix(in srgb, var(--gold)  46%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 20%, color-mix(in srgb, var(--flame) 40%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 16% 52%, color-mix(in srgb, var(--amber) 40%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 50% 50%, color-mix(in srgb, var(--sun)   26%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--gold)  40%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--flame) 38%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--amber) 40%, transparent) 0%, transparent 70%);
+    filter: blur(46px) saturate(125%);
+    opacity: var(--field-opacity);
+    will-change: transform;
+    animation: drift 48s ease-in-out infinite alternate;
+}
+/* When something goes wrong the whole room says so before you read the line. */
+.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; --flame: #FF7A46; opacity: .56; }
+@keyframes drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+    to   { transform: translate3d(3%, 2%, 0) scale(1.1); }
+}
+
+.wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding:
+        0
+        calc(16px + env(safe-area-inset-right))
+        calc(80px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+}
+
+h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
+/* Care's logo sits before the name at the height of its capitals: just the leaf, no tile, in Care's
+   colour as text so it follows the phone's light or dark setting. */
+h1 { display: flex; align-items: center; gap: .3em; }
+h1 .logo { height: .85em; width: auto; flex: none; fill: currentColor; color: var(--gold-ink); }
+.phase { margin: 4px 0 0; color: var(--soft); font-size: 14px; font-weight: 300; }
+.phase b { color: var(--text); font-weight: 500; }
+
+/* ── The bar ── pinned to the top, as in Orders and Cart: the name, the days and the sections never
+   scroll away. Frosted glass with no line under it; it runs the full width of the window. */
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 calc(50% - 50vw) 8px;
+    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) calc(50vw - 50%) 14px;
+    background: color-mix(in srgb, var(--night) 45%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    /* The glass thins out over its last few pixels, so the bar has no edge of its own. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+}
+
+/* Section names read like the launcher's tile labels: small capitals with a lit pip. */
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin: 28px 0 12px;
+}
+h2::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+}
+h2 .aside { margin-left: auto; letter-spacing: .08em; text-transform: none; font-size: 12px; }
+
+/* ── buttons ── glass, except the one you are most likely to want. */
+.btn {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 9px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+}
+.btn:active { transform: scale(.985); transition-duration: 90ms; }
+.btn.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+.btn[hidden] { display: none; }
+.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.notice {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent);
+    border-left: 3px solid var(--ember);
+    background: color-mix(in srgb, var(--ember) 14%, transparent);
+    color: color-mix(in srgb, var(--ember) 65%, var(--text));
+    font-size: 14px;
+}
+.notice.calm {
+    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
+    border-left-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    color: var(--text);
+}
+.notice[hidden] { display: none; }
+
+/* ── cards: the fleet's glass tile, lit from below by the body part's own colour ── */
+.list { display: grid; gap: 10px; }
+.card {
+    --c: var(--soft);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    transition: border-color 220ms ease, background 220ms ease, opacity 300ms ease;
+}
+.card::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -40%;
+    background: radial-gradient(45% 45% at 12% 105%, var(--c) 0%, transparent 70%);
+    opacity: .22;
+    pointer-events: none;
+}
+.card.open { border-color: rgba(var(--lift), .16); }
+/* Done steps stay where they are, so the order of the routine never shifts under the finger. */
+.card.done { opacity: .55; }
+.card.done .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
+.card.done.open { opacity: .9; }
+
+.row { display: flex; align-items: center; gap: 12px; -webkit-user-select: none; user-select: none; }
+.grow { flex: 1; min-width: 0; cursor: pointer; }
+.title { font-weight: 800; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; color: var(--soft); font-size: 13px; font-weight: 300; }
+.area { color: var(--c-ink); font-weight: 500; }
+.mins { flex: none; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+.opt { font-style: italic; }
+
+/* The round tick that marks a step done. */
+.tick {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--c) 60%, rgba(var(--lift), .3));
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
+.tick.on { background: var(--c); border-color: var(--c); }
+.tick.on::after { border-color: #0B1A1E; }
+
+.detail { margin: 10px 0 2px 38px; display: grid; gap: 8px; font-size: 14px; font-weight: 300; line-height: 1.55; }
+.detail p { margin: 0; }
+.detail .product { color: var(--soft); }
+
+.empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
+
+a { color: var(--gold-ink); }
+
+/* Each body part has a colour of its own: its tick and its card's glow. */
+.c-amber  { --c: #FFB43A; --c-ink: #FFB43A; }
+.c-violet { --c: #A07CFF; --c-ink: #A07CFF; }
+.c-sky    { --c: #4FB6F5; --c-ink: #4FB6F5; }
+.c-teal   { --c: #2ED1B8; --c-ink: #2ED1B8; }
+.c-lime   { --c: #A8E02A; --c-ink: #A8E02A; }
+@media (prefers-color-scheme: light) {
+    .c-amber  { --c-ink: #9A5F00; }
+    .c-violet { --c-ink: #5B3BC4; }
+    .c-sky    { --c-ink: #1A6FA8; }
+    .c-teal   { --c-ink: #0E7D6C; }
+    .c-lime   { --c-ink: #4C7A06; }
+}
+
+/* ── The sections, as a row of tabs ── */
+.tabs { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+    flex: 1 1 auto;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--lift), .12);
+    background: rgba(var(--lift), .05);
+    color: var(--soft);
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.tab.on { color: var(--text); background: color-mix(in srgb, var(--gold) 20%, transparent); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── The week strip: seven days, each with a ring that fills as its steps are ticked ── */
+.week { display: grid; grid-template-columns: auto repeat(7, 1fr) auto; align-items: center; gap: 2px; margin-top: 12px; }
+.day {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 4px 0 5px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: none;
+    color: var(--soft);
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.day .dn { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.day .ring { --p: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--gold) calc(var(--p) * 1turn), rgba(var(--lift), .12) 0);
+    font-size: 13px; font-weight: 800; color: var(--text); }
+.day .ring span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--night); }
+.day.full .ring span { background: color-mix(in srgb, var(--gold) 26%, var(--night)); }
+.day.today .dn { color: var(--gold-ink); font-weight: 800; }
+.day.on { border-color: rgba(var(--lift), .16); background: rgba(var(--lift), .06); color: var(--text); }
+.day.later { opacity: .45; }
+.day:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.nav { width: 30px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; padding: 0; }
+.nav:disabled { opacity: .25; cursor: default; }
+
+.dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 0; }
+.dayhead .when { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.dayhead .count { color: var(--soft); font-size: 14px; font-weight: 300; white-space: nowrap; }
+
+/* ── Week table ── */
+.plan { display: grid; gap: 8px; }
+.plan .card { padding: 11px 14px; }
+.plan .card.now { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.plan .dname { font-weight: 800; font-size: 15px; }
+.plan .items { color: var(--soft); font-size: 14px; font-weight: 300; margin-top: 2px; }
+.plan .items b { color: var(--text); font-weight: 500; }
+.switch { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+
+/* ── Products ── */
+.pname { font-weight: 800; font-size: 16px; line-height: 1.35; }
+.pmeta { color: var(--soft); font-size: 13px; font-weight: 300; margin-top: 2px; }
+.pmeta a { font-weight: 500; }
+.have { color: var(--gold-ink); font-weight: 500; }
+
+/* ── Notes ── */
+.notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.notes li { position: relative; padding-left: 16px; font-size: 15px; font-weight: 300; line-height: 1.55; }
+.notes li::before { content: ''; position: absolute; left: 2px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: var(--c, var(--gold)); }
+
+
+/* ── Products: what to buy and a way to say one is running low ── */
+.ptools { margin-top: 10px; }
+.detail .product .btn { margin-left: 4px; vertical-align: middle; }
+.btn:disabled { opacity: .55; cursor: default; }
+
+/* ── Phone reminders, at the foot of Today ── */
+.reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; color: var(--soft); font-size: 13px; font-weight: 300; }
+.reminders .btn { flex: none; }
+
+/* ── Check-in: four answers in a row, the chosen one lit in the problem's colour ── */
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.segbtn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--lift), .12);
+    background: rgba(var(--lift), .05);
+    color: var(--soft);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.segbtn.on { color: var(--text); background: color-mix(in srgb, var(--c) 24%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.segbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── The weeks as dots: the fuller the dot, the worse that week was ── */
+.trend { display: grid; gap: 10px; }
+.trow { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.tname { color: var(--text); overflow-wrap: anywhere; }
+.dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.dot { --s: 0; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c);
+    background: color-mix(in srgb, var(--c) calc(var(--s) * 100%), transparent); }
+.dot.none { border-style: dashed; opacity: .4; }
+.tsay { color: var(--soft); font-size: 12px; font-weight: 500; }
+
+/* Touch: backdrop blur over an animating field is the one expensive thing here;
+   a phone gets tinted glass instead, as on the launcher. */
+@media (hover: none) {
+    .card { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
+    .card::before { opacity: .26; }
+}
+
+/* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
+   elsewhere, so there the same look comes from :active instead: only while the finger is down. */
+@media (hover: hover) and (pointer: fine) {
+    .btn:not(:disabled):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
+    .card:has(.grow):hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
+    .tick:hover { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
+    .tab:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
+    .day:hover { background: rgba(var(--lift), .06); }
+    .nav:not(:disabled):hover { color: var(--text); background: rgba(var(--lift), .06); }
+    .segbtn:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
+}
+.btn:active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+.card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
+.tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); transition-duration: 60ms; }
+.tab:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+.day:active { background: rgba(var(--lift), .06); transition-duration: 60ms; }
+.nav:not(:disabled):active { color: var(--text); background: rgba(var(--lift), .06); }
+.segbtn:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    .field { animation: none; }
+    .btn, .btn:active { transition: none; transform: none; }
+}
+
+/* The fleet's build chip: same look on every example.test page. */
+#osmosis-ver {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    z-index: 2147483000;
+    padding: 2px 5px;
+    border-top-right-radius: 4px;
+    background: #161b22;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    font: 600 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.02em;
+    color: #3fb950;
+    opacity: 0.85;
+    pointer-events: auto;
+    user-select: all;
+}
+
+#osmosis-ver.stale {
+    color: #f87171;
+}
+
+/* Opened from the home screen, the page runs into the phone's rounded corners and under the
+   home bar, which would clip the text of a tab pinned to the corner. There the tab stays in
+   the corner but grows into it, so the screen's curve rounds it off and the text sits clear. */
+/* In a browser tab the tag follows the phone: white on a light page, dark on a dark one. */
+#osmosis-ver{background:#fff;border-top-color:rgba(0,0,0,.12);border-right-color:rgba(0,0,0,.12);box-shadow:0 -1px 3px rgba(0,0,0,.06);color:#1a7f37}#osmosis-ver.stale{color:#d1242f}@media (prefers-color-scheme:dark){#osmosis-ver{background:#161B22;border-top-color:rgba(255,255,255,.14);border-right-color:rgba(255,255,255,.14);box-shadow:none;color:#3fb950}#osmosis-ver.stale{color:#f87171}}
+@media (display-mode:standalone),(hover:hover) and (pointer:fine){#osmosis-ver{--vb:rgba(255,255,255,.9);--vl:rgba(0,0,0,.12);left:24px;bottom:24px;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;opacity:1;font-size:11px;line-height:1;color:#1a7f37;transform:translate(-50%,50%) rotate(45deg)}#osmosis-ver.stale{color:#cf222e}#osmosis-ver::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150px;height:150px;margin:-129px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,transparent 45.5px,var(--vl) 46.5px,var(--vb) 47.5px);-webkit-mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg);mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg)}@media (prefers-color-scheme:dark){#osmosis-ver{--vb:rgba(22,27,34,.92);--vl:rgba(255,255,255,.16);color:#3fb950}#osmosis-ver.stale{color:#f87171}}}@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}

@@ -1,0 +1,208 @@
+package work.osmosis.care.web;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.JsonNode;
+import work.osmosis.care.domain.Rating;
+import work.osmosis.care.domain.RatingRepository;
+import work.osmosis.care.domain.Setting;
+import work.osmosis.care.domain.SettingRepository;
+import work.osmosis.care.domain.Tick;
+import work.osmosis.care.domain.TickRepository;
+import work.osmosis.care.help.CartClient;
+import work.osmosis.care.help.Reminders;
+import work.osmosis.care.help.Weather;
+
+/**
+ * What the page reads and changes. A change answers with everything, so the page redraws from what the
+ * server now holds. Which steps fall on which day is worked out here, from the same rules the reminders
+ * use, so the page and the pushes can never disagree.
+ */
+@RestController
+@Transactional
+public class ApiController {
+
+    /** How far back the page is sent days and ticks: the week strip, the history and the four-week check. */
+    static final int DAYS_BACK = 120;
+    /** How far ahead: next week, to see what is coming. */
+    static final int DAYS_AHEAD = 14;
+
+    private static final Logger log = LoggerFactory.getLogger(ApiController.class);
+
+    private final Routine routine;
+    private final TickRepository ticks;
+    private final RatingRepository ratings;
+    private final SettingRepository settings;
+    private final Weather weather;
+    private final CartClient cart;
+    private Clock clock = Clock.systemUTC();
+
+    @Autowired
+    public ApiController(Routine routine, TickRepository ticks, RatingRepository ratings, SettingRepository settings,
+                         Weather weather, CartClient cart) {
+        this.routine = routine;
+        this.ticks = ticks;
+        this.ratings = ratings;
+        this.settings = settings;
+        this.weather = weather;
+        this.cart = cart;
+    }
+
+    /** For tests: pretend it is another day. */
+    public void useClock(Clock clock) { this.clock = clock; }
+
+    private LocalDate today() { return LocalDate.now(clock.withZone(Reminders.HOME)); }
+
+    @GetMapping("/api/care")
+    @Transactional(readOnly = true)
+    public Map<String, Object> everything() {
+        ticks.flush();
+        ratings.flush();
+        LocalDate today = today();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("today", today.toString());
+        out.put("routine", routine.plan());
+        List<Map<String, Object>> days = new ArrayList<>();
+        for (LocalDate d = today.minusDays(DAYS_BACK); !d.isAfter(today.plusDays(DAYS_AHEAD)); d = d.plusDays(1)) {
+            String phase = routine.phase(d);
+            if (phase != null) {
+                days.add(Map.of("date", d.toString(), "phase", phase, "due", routine.due(d)));
+            }
+        }
+        out.put("days", days);
+        out.put("ticks", ticks.findByDoneOnGreaterThanEqualOrderByDoneOnAscTickedAtAsc(today.minusDays(DAYS_BACK)).stream()
+                .map(t -> Map.of("date", t.getDoneOn().toString(), "step", t.getStepId()))
+                .toList());
+        out.put("ratings", ratings.findAllByOrderByWeekOfAsc().stream()
+                .map(r -> Map.of("week", r.getWeekOf().toString(), "question", r.getQuestion(), "score", r.getScore()))
+                .toList());
+        Weather.Today w = weather.known(today);
+        out.put("weather", w == null || w.advice() == null ? null : w.advice());
+        out.put("reminders", !settings.existsById(Reminders.SETTING_OFF));
+        out.put("cartList", cart.listName());
+        return out;
+    }
+
+    /** {date, step, done}: done true marks the step done that day, false takes it back. */
+    @PutMapping("/api/ticks")
+    public Map<String, Object> tick(@RequestBody Map<String, Object> body) {
+        LocalDate date = day(body.get("date"));
+        if (!(body.get("step") instanceof String id) || !routine.hasStep(id)) {
+            throw bad("There is no such step in the routine.");
+        }
+        boolean done = !Boolean.FALSE.equals(body.get("done"));
+        var existing = ticks.findByDoneOnAndStepId(date, id);
+        if (done && existing.isEmpty()) {
+            ticks.save(new Tick(date, id, Instant.now(clock)));
+        } else if (!done) {
+            existing.ifPresent(ticks::delete);
+        }
+        return everything();
+    }
+
+    /** {week (a Monday), question, score}: how bad a problem was that week; a null score clears the answer. */
+    @PutMapping("/api/ratings")
+    public Map<String, Object> rate(@RequestBody Map<String, Object> body) {
+        LocalDate week = day(body.get("week"));
+        if (week.getDayOfWeek() != DayOfWeek.MONDAY) {
+            throw bad("A week is given by its Monday.");
+        }
+        if (!(body.get("question") instanceof String q) || !routine.hasQuestion(q)) {
+            throw bad("There is no such question in the check-in.");
+        }
+        var existing = ratings.findByWeekOfAndQuestion(week, q);
+        Object raw = body.get("score");
+        if (raw == null) {
+            existing.ifPresent(ratings::delete);
+            return everything();
+        }
+        if (!(raw instanceof Number n) || n.intValue() != n.doubleValue() || n.intValue() < 0 || n.intValue() >= routine.scale()) {
+            throw bad("An answer runs from 0 to " + (routine.scale() - 1) + ".");
+        }
+        existing.ifPresentOrElse(r -> r.setScore(n.intValue()), () -> ratings.save(new Rating(week, q, n.intValue())));
+        return everything();
+    }
+
+    /** {product}: it is running low, so it goes on Cart's list, with where to buy it as the note. */
+    @PostMapping("/api/cart")
+    public Map<String, Object> toCart(@RequestBody Map<String, Object> body) {
+        JsonNode product = null;
+        for (JsonNode p : routine.plan().path("products")) {
+            if (p.path("id").asString().equals(body.get("product"))) {
+                product = p;
+            }
+        }
+        if (product == null) {
+            throw bad("There is no such product.");
+        }
+        String note = product.has("url") ? product.path("shop").asString() + ": " + product.path("url").asString()
+                : product.has("shop") ? product.path("shop").asString() : null;
+        try {
+            cart.add(product.path("name").asString(), note);
+        } catch (Exception e) {
+            log.warn("Could not add {} to Cart: {}", product.path("id").asString(), e.toString());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Cart could not be reached. Try again in a minute.");
+        }
+        return Map.of("added", product.path("name").asString(), "list", cart.listName());
+    }
+
+    /** {reminders: true/false}: the phone pushes on or off. */
+    @PutMapping("/api/settings")
+    public Map<String, Object> settings(@RequestBody Map<String, Object> body) {
+        if (body.get("reminders") instanceof Boolean on) {
+            if (on) {
+                settings.deleteById(Reminders.SETTING_OFF);
+            } else {
+                settings.save(new Setting(Reminders.SETTING_OFF, "true"));
+            }
+        }
+        return everything();
+    }
+
+    /** The token the page needs before it may change anything, as on the fleet's other pages. */
+    @GetMapping("/api/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
+    }
+
+    /** A day that can be changed: not in the future (a day ahead is allowed for a phone a little ahead), not long gone. */
+    private LocalDate day(Object raw) {
+        LocalDate today = today();
+        LocalDate d;
+        try {
+            d = LocalDate.parse(String.valueOf(raw));
+        } catch (DateTimeParseException e) {
+            throw bad("A day is needed, as 2026-09-14.");
+        }
+        if (d.isAfter(today.plusDays(1))) {
+            throw bad("That day has not come yet.");
+        }
+        if (d.isBefore(today.minusDays(DAYS_BACK))) {
+            throw bad("That day is too long ago to change.");
+        }
+        return d;
+    }
+
+    private static ResponseStatusException bad(String why) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, why);
+    }
+}

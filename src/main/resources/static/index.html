@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Care</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EEF6F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1214" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Care">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="field" id="field"></div>
+<div class="wrap">
+  <!-- Pinned to the top, as in Orders and Cart: the name, the week and the sections never scroll away. -->
+  <header class="bar" id="topbar">
+    <h1><svg class="logo" viewBox="14 12 74 74" aria-hidden="true"><mask id="leafcut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M40 62L64 38" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/></mask><path mask="url(#leafcut)" d="M28 74C16 40 44 14 84 16C86 56 62 86 28 74Z"/><path d="M20 82L30 72" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>Care</h1>
+    <p class="phase" id="phase"></p>
+    <div class="week" id="week"></div>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <div id="problem" class="notice" hidden></div>
+  </header>
+  <main id="page"></main>
+</div>
+
+<div id="osmosis-ver">@OSMOSIS_VERSION@</div>
+<script src="https://example.test/osmosis-badge.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

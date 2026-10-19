@@ -1,0 +1,232 @@
+package work.osmosis.care;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import eu.osmosis.auth.core.SsoCookie;
+import jakarta.servlet.http.Cookie;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import work.osmosis.care.help.Ntfy;
+import work.osmosis.care.help.Reminders;
+import work.osmosis.care.web.ApiController;
+import work.osmosis.care.web.Routine;
+
+@SpringBootTest(properties = {
+        "SSO_SIGNING_KEY=test-signing-key",
+        "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
+        "management.server.port=0",
+        // No scheduler, no weather and no Cart during tests: nothing leaves the machine.
+        "care.reminders.enabled=false",
+        "care.weather.enabled=false",
+        "care.cart.url=http://127.0.0.1:1"
+})
+@AutoConfigureMockMvc
+class ApiTest {
+
+    /** Monday of week 2 of the treatment phase, mid-morning in Amsterdam. */
+    static final ZonedDateTime MONDAY = ZonedDateTime.of(2026, 9, 14, 10, 0, 0, 0, Reminders.HOME);
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ApiController api;
+
+    @Autowired
+    Routine routine;
+
+    @Autowired
+    Reminders reminders;
+
+    @MockitoBean
+    Ntfy ntfy;
+
+    /** Every test starts on an empty database, on the Monday above. */
+    @BeforeEach
+    void freshDatabase() {
+        for (String table : jdbc.queryForList("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"
+                + " WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_TYPE = 'BASE TABLE'", String.class)) {
+            jdbc.execute("TRUNCATE TABLE \"" + table + "\" RESTART IDENTITY");
+        }
+        api.useClock(Clock.fixed(MONDAY.toInstant(), Reminders.HOME));
+        when(ntfy.send(anyString(), anyString(), anyString())).thenReturn(true);
+    }
+
+    private static final Cookie SIGNED_IN = new Cookie(SsoCookie.NAME,
+            SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
+
+    private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder b, String body) {
+        return b.cookie(SIGNED_IN).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    @Test
+    void theRoutineIsBehindTheLogin() throws Exception {
+        mvc.perform(get("/api/care"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", startsWith("https://auth.example.test/")));
+    }
+
+    @Test
+    void eachDayGetsItsOwnSteps() {
+        // Getting started: scalp scrub Monday and Thursday, hair mask Tuesday, never both on one day.
+        assertThat(routine.due(LocalDate.of(2026, 9, 14))).contains("scrub", "conditioner", "nightcream").doesNotContain("mask");
+        assertThat(routine.due(LocalDate.of(2026, 9, 15))).contains("mask").doesNotContain("scrub");
+        assertThat(routine.due(LocalDate.of(2026, 9, 16))).doesNotContain("scrub", "mask", "nightcream");
+        // Keeping it up starts by itself on 5 October, with the four-week check that day only.
+        assertThat(routine.phase(LocalDate.of(2026, 10, 4))).isEqualTo("treatment");
+        assertThat(routine.phase(LocalDate.of(2026, 10, 5))).isEqualTo("maintenance");
+        assertThat(routine.due(LocalDate.of(2026, 10, 5))).contains("scrub", "fourweeks", "nightcream");
+        assertThat(routine.due(LocalDate.of(2026, 10, 8))).doesNotContain("scrub", "nightcream", "fourweeks");
+        assertThat(routine.due(LocalDate.of(2026, 10, 26))).doesNotContain("fourweeks");
+        assertThat(routine.phase(LocalDate.of(2026, 9, 6))).isNull();
+    }
+
+    @Test
+    void thePageGetsTodayAndItsSteps() throws Exception {
+        mvc.perform(get("/api/care").cookie(SIGNED_IN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.today").value("2026-09-14"))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].phase").value(contains("treatment")))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", hasItem("scrub")))
+                .andExpect(jsonPath("$.reminders").value(true));
+    }
+
+    @Test
+    void aStepIsTickedAndUnticked() throws Exception {
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"lotion\",\"done\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticks", hasSize(1)))
+                .andExpect(jsonPath("$.ticks[0].step").value("lotion"));
+        // Ticking twice keeps one tick.
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"lotion\",\"done\":true}"))
+                .andExpect(jsonPath("$.ticks", hasSize(1)));
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"lotion\",\"done\":false}"))
+                .andExpect(jsonPath("$.ticks", hasSize(0)));
+    }
+
+    @Test
+    void nonsenseTicksAreRefused() throws Exception {
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"moisturise-the-cat\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-20\",\"step\":\"lotion\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"yesterday\",\"step\":\"lotion\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theWeeklyCheckInIsAnsweredChangedAndCleared() throws Exception {
+        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"oily\",\"score\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ratings", hasSize(1)))
+                .andExpect(jsonPath("$.ratings[0].score").value(2));
+        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"oily\",\"score\":1}"))
+                .andExpect(jsonPath("$.ratings", hasSize(1)))
+                .andExpect(jsonPath("$.ratings[0].score").value(1));
+        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"oily\",\"score\":null}"))
+                .andExpect(jsonPath("$.ratings", hasSize(0)));
+        // A week is its Monday; answers run 0-3; questions come from the routine.
+        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-16\",\"question\":\"oily\",\"score\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"oily\",\"score\":4}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"mood\",\"score\":1}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cartBeingDownIsSaidPlainly() throws Exception {
+        mvc.perform(json(post("/api/cart"), "{\"product\":\"lotion\"}"))
+                .andExpect(status().isBadGateway());
+        mvc.perform(json(post("/api/cart"), "{\"product\":\"unicorn-tears\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void remindersCanBeTurnedOff() throws Exception {
+        mvc.perform(json(put("/api/settings"), "{\"reminders\":false}"))
+                .andExpect(jsonPath("$.reminders").value(false));
+        reminders.runAt(MONDAY.withHour(7).withMinute(1));
+        verify(ntfy, never()).send(anyString(), anyString(), anyString());
+        mvc.perform(json(put("/api/settings"), "{\"reminders\":true}"))
+                .andExpect(jsonPath("$.reminders").value(true));
+    }
+
+    @Test
+    void theMorningPushListsOnlyWhatDiffersAndGoesOnce() {
+        String[] monday = reminders.morning(LocalDate.of(2026, 9, 14));
+        assertThat(monday[1]).contains("In the shower: Scalp scrub (3–5 min), Conditioner (2–3 min).")
+                .contains("Tonight: Night cream.").doesNotContain("Body lotion");
+        // A Wednesday in treatment holds only the everyday steps: no push at all.
+        assertThat(reminders.morning(LocalDate.of(2026, 9, 16))).isNull();
+
+        reminders.runAt(MONDAY.withHour(6).withMinute(59));
+        verify(ntfy, never()).send(anyString(), anyString(), anyString());
+        reminders.runAt(MONDAY.withHour(7).withMinute(0));
+        reminders.runAt(MONDAY.withHour(7).withMinute(5));
+        verify(ntfy, times(1)).send(eq("Care: today"), anyString(), anyString());
+        // Down all morning and back at 11: too late for a morning list.
+        clearInvocations(ntfy);
+        reminders.runAt(MONDAY.plusDays(4).withHour(11).withMinute(0));
+        verify(ntfy, never()).send(eq("Care: today"), anyString(), anyString());
+    }
+
+    @Test
+    void theBedtimePushOnlyComesWhenNightCreamIsStillToDo() throws Exception {
+        assertThat(reminders.bedtime(LocalDate.of(2026, 9, 14))[0]).isEqualTo("Care: Night cream tonight");
+        assertThat(reminders.bedtime(LocalDate.of(2026, 9, 16))).isNull();
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"nightcream\",\"done\":true}"))
+                .andExpect(status().isOk());
+        reminders.runAt(MONDAY.withHour(23).withMinute(0));
+        verify(ntfy, never()).send(org.mockito.ArgumentMatchers.contains("Night cream"), anyString(), anyString());
+    }
+
+    @Test
+    void theSundayCheckInPushStopsOnceAnswered() throws Exception {
+        LocalDate sunday = LocalDate.of(2026, 9, 20);
+        assertThat(reminders.checkin(sunday)).isNotNull();
+        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"shine\",\"score\":3}"))
+                .andExpect(status().isOk());
+        assertThat(reminders.checkin(sunday)).isNull();
+        reminders.runAt(MONDAY.plusDays(6).withHour(19).withMinute(0));
+        verify(ntfy, never()).send(org.mockito.ArgumentMatchers.contains("week"), anyString(), anyString());
+    }
+
+    @Test
+    void daysBeforeTheRoutineBeganAreNotSent() throws Exception {
+        mvc.perform(get("/api/care").cookie(SIGNED_IN))
+                .andExpect(jsonPath("$.days[0].date").value("2026-09-07"));
+    }
+}
