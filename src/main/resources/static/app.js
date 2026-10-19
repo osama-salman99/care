@@ -164,13 +164,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function renderPhase() {
     var line = $('phase');
+    // Just the week of the year: the phases belong to some steps, not to the whole routine.
     line.textContent = '';
-    var today = data.dayMap[data.today];
-    var p = today && phaseOf(today.phase);
-    if (!p) { line.textContent = 'Not started yet.'; return; }
-    var b = el('b', null, p.name);
-    line.appendChild(b);
-    line.appendChild(document.createTextNode(' · week ' + isoWeek(data.today)));
+    line.appendChild(el('b', null, 'Week ' + isoWeek(data.today)));
   }
 
   // Seven days, Monday to Sunday, each with a ring that fills as its steps are ticked.
