@@ -21,6 +21,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var tab = tabFromHash();
   var chosen = null;
   var open = {};
+  // Done steps sink to the bottom of their group, but not under the finger: the order is held for a
+  // moment after each tick, then the cards slide to their new places.
+  var held = null;        // moment id -> step ids in the order shown, while the order is held
+  var holdTimer = null;
   var planPhase = null;
   var carted = {};
 
@@ -272,7 +276,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       else if (!left) { h.appendChild(el('span', 'aside', 'all done')); }
       page.appendChild(h);
       var list = el('div', 'list');
-      ids.forEach(function (id) { list.appendChild(stepCard(data.steps[id])); });
+      list.dataset.moment = m.id;
+      ordered(m.id, ids).forEach(function (id) { list.appendChild(stepCard(data.steps[id])); });
       page.appendChild(list);
     });
 
@@ -286,12 +291,50 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     page.appendChild(foot);
   }
 
+  function ordered(moment, ids) {
+    var sorted = ids.filter(function (id) { return !data.done[chosen + '|' + id]; })
+      .concat(ids.filter(function (id) { return data.done[chosen + '|' + id]; }));
+    var before = held && held[moment];
+    if (!before || before.length !== ids.length || ids.some(function (id) { return before.indexOf(id) < 0; })) {
+      return sorted;
+    }
+    return before;
+  }
+
+  function holdOrder() {
+    if (!held) {
+      held = {};
+      document.querySelectorAll('#page .list[data-moment]').forEach(function (l) {
+        held[l.dataset.moment] = Array.prototype.map.call(l.children, function (c) { return c.dataset.step; });
+      });
+    }
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () {
+      var from = {};
+      document.querySelectorAll('#page .card[data-step]').forEach(function (c) { from[c.dataset.step] = c.getBoundingClientRect().top; });
+      held = null;
+      render();
+      document.querySelectorAll('#page .card[data-step]').forEach(function (c) {
+        var dy = from[c.dataset.step] - c.getBoundingClientRect().top;
+        if (!dy || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+        c.style.transition = 'none';
+        c.style.transform = 'translateY(' + dy + 'px)';
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          c.style.transition = 'transform .35s cubic-bezier(.22,.61,.36,1)';
+          c.style.transform = '';
+        }); });
+      });
+    }, 1200);
+  }
+
   function stepCard(s) {
     var key = chosen + '|' + s.id;
     var done = !!data.done[key];
     var card = el('div', 'card ' + areaClass(s.area) + (done ? ' done' : '') + (open[s.id] ? ' open' : ''));
+    card.dataset.step = s.id;
     var row = el('div', 'row');
     var tick = button('tick' + (done ? ' on' : ''), null, done ? 'Not done' : 'Done', function () {
+      holdOrder();
       data.done[key] = !done;   // shows at once; the answer from the server confirms it
       render();
       send('PUT', '/api/ticks', { date: chosen, step: s.id, done: !done });
