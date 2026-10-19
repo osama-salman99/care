@@ -46,8 +46,9 @@ html { -webkit-text-size-adjust: 100%; background: var(--night); }
 
 body {
     margin: 0;
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     background: var(--night);
     color: var(--text);
     font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -85,11 +86,30 @@ body {
     z-index: 1;
     max-width: 760px;
     margin: 0 auto;
-    padding:
-        0
-        calc(16px + env(safe-area-inset-right))
-        calc(80px + env(safe-area-inset-bottom))
-        calc(16px + env(safe-area-inset-left));
+    padding: 0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+    /* The window itself never scrolls: the bar stays put and only the page under it moves. */
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+/* A home-screen app on iOS reports a window 62pt short of the screen; 100vh is the real height there
+   (the same fix as Transport's). */
+@media (display-mode: standalone) {
+    html { overflow: hidden; }
+    .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
+}
+#page {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Full window width, so the scroll bar runs along the screen's edge rather than the column's. */
+    margin: 0 calc(50% - 50vw);
+    padding: 0 calc(50vw - 50%) calc(80px + env(safe-area-inset-bottom));
+    /* Steps fade out under the bar instead of being cut off at a hard line. */
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
+    mask-image: linear-gradient(to bottom, transparent, #000 14px);
 }
 
 h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
@@ -100,20 +120,13 @@ h1 .logo { height: .85em; width: auto; flex: none; fill: currentColor; color: va
 .phase { margin: 4px 0 0; color: var(--soft); font-size: 14px; font-weight: 300; }
 .phase b { color: var(--text); font-weight: 500; }
 
-/* ── The bar ── pinned to the top, as in Orders and Cart: the name, the days and the sections never
-   scroll away. Frosted glass with no line under it; it runs the full width of the window. */
+/* ── The bar ── the name, the days and the sections. It sits above the page rather than over it:
+   only the page below scrolls. */
 .bar {
-    position: sticky;
-    top: 0;
+    flex: none;
+    position: relative;
     z-index: 20;
-    margin: 0 calc(50% - 50vw) 8px;
-    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) calc(50vw - 50%) 14px;
-    background: color-mix(in srgb, var(--night) 45%, transparent);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
-    backdrop-filter: blur(22px) saturate(170%);
-    /* The glass thins out over its last few pixels, so the bar has no edge of its own. */
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) 0 6px;
 }
 
 /* Section names read like the launcher's tile labels: small capitals with a lit pip. */

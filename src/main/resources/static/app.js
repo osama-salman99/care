@@ -228,7 +228,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     tab = id;
     history.replaceState(null, '', id === 'today' ? location.pathname : '#' + id);
     render();
-    window.scrollTo(0, 0);
+    $('page').scrollTop = 0;
   }
 
   // ── Today ──
