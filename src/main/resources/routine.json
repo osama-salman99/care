@@ -97,7 +97,7 @@
       "id": "water",
       "moment": "shower",
       "area": "scalp",
-      "title": "Scalp: water only, or skip",
+      "title": "Water only, or skip",
       "optional": true,
       "days": {
         "treatment": [
