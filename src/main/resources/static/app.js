@@ -326,16 +326,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function productLine(p) {
     var line = el('div', 'product');
     var text = p.name + (p.detail ? ' · ' + p.detail : '');
-    if (p.url) {
-      var a = el('a', null, text);
-      a.href = p.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      line.appendChild(a);
-      if (p.shop) { line.appendChild(document.createTextNode(' · ' + p.shop)); }
-    } else {
-      line.appendChild(document.createTextNode(text + (p.shop ? ' · ' + p.shop : '')));
-    }
+    line.appendChild(document.createTextNode(text + (p.shop ? ' · ' + p.shop : '')));
     line.appendChild(document.createTextNode(' '));
     line.appendChild(cartButton(p));
     return line;
@@ -425,17 +416,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var card = el('div', 'card ' + areaClass(p.area));
         card.appendChild(el('div', 'pname', p.name));
         var meta = el('div', 'pmeta');
-        meta.appendChild(document.createTextNode([p.use, p.detail].filter(Boolean).join(' · ')));
-        if (p.url) {
-          meta.appendChild(document.createTextNode(' · '));
-          var a = el('a', null, p.shop || 'Shop');
-          a.href = p.url;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          meta.appendChild(a);
-        } else if (p.shop) {
-          meta.appendChild(document.createTextNode(' · ' + p.shop));
-        }
+        meta.appendChild(document.createTextNode([p.use, p.detail, p.shop].filter(Boolean).join(' · ')));
         card.appendChild(meta);
         var tools = el('div', 'ptools');
         tools.appendChild(cartButton(p));

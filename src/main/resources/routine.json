@@ -304,8 +304,7 @@
       "detail": "500 ml",
       "area": "hair",
       "use": "Hair only",
-      "shop": "Pharmacy",
-      "url": "https://shop.example/conditioner"
+      "shop": "Pharmacy"
     },
     {
       "id": "leavein",
@@ -314,8 +313,7 @@
       "area": "hair",
       "use": "Hair only",
       "have": true,
-      "shop": "Drugstore",
-      "url": "https://shop.example/leavein"
+      "shop": "Drugstore"
     },
     {
       "id": "washgel",
@@ -323,8 +321,7 @@
       "detail": "300 ml",
       "area": "body",
       "use": "Body, every shower",
-      "shop": "Online shop",
-      "url": "https://shop.example/washgel"
+      "shop": "Online shop"
     },
     {
       "id": "lotion",
@@ -332,8 +329,7 @@
       "detail": "150 ml",
       "area": "body",
       "use": "Body, after showering",
-      "shop": "Online shop",
-      "url": "https://shop.example/lotion"
+      "shop": "Online shop"
     },
     {
       "id": "handcream",
@@ -341,16 +337,14 @@
       "detail": "50 ml",
       "area": "hands",
       "use": "Hands",
-      "shop": "Pharmacy",
-      "url": "https://shop.example/handcream"
+      "shop": "Pharmacy"
     },
     {
       "id": "nightcream",
       "name": "Night cream",
       "area": "face",
       "use": "Face",
-      "shop": "Drugstore",
-      "url": "https://shop.example/nightcream"
+      "shop": "Drugstore"
     },
     {
       "id": "towel",

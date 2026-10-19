@@ -16,7 +16,7 @@ Page: https://care.example.test (behind the example.test sign-in).
 - **Phone reminder**: one push, to the fleet's ntfy topic, on Sunday at 19:00 when the week's check-in is still empty;
   sent once, and not at all if the service was down for more than two hours past that time. It can be turned off
   at the foot of Today.
-- **Running low / Add to Cart** puts the product on a "Care" list in Cart (cart.example.test), with the shop link as
+- **Running low / Add to Cart** puts the product on a "Care" list in Cart (cart.example.test), with the shop name as
   its note. Care signs itself in to Cart with the shared signing key; the list is made if it isn't there.
 - **Check-in**: once a week, five problems (oily scalp, dry hair, dry skin, dry hands, shiny skin) each rated
   None / A little / Some / A lot. Below it, every week as a row of dots per problem, and whether the latest week is

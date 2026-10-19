@@ -142,7 +142,7 @@ public class ApiController {
         return everything();
     }
 
-    /** {product}: it is running low, so it goes on Cart's list, with where to buy it as the note. */
+    /** {product}: it is running low, so it goes on Cart's list, with the shop as the note. */
     @PostMapping("/api/cart")
     public Map<String, Object> toCart(@RequestBody Map<String, Object> body) {
         JsonNode product = null;
@@ -154,8 +154,7 @@ public class ApiController {
         if (product == null) {
             throw bad("There is no such product.");
         }
-        String note = product.has("url") ? product.path("shop").asString() + ": " + product.path("url").asString()
-                : product.has("shop") ? product.path("shop").asString() : null;
+        String note = product.has("shop") ? product.path("shop").asString() : null;
         try {
             cart.add(product.path("name").asString(), note);
         } catch (Exception e) {
