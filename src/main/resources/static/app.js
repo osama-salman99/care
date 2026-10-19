@@ -373,21 +373,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       days.forEach(function (d) { byDay[d - 1].push(s); });
     });
 
-    page.appendChild(el('h2', null, 'Days that differ'));
+    // Only the days with something on top of the everyday steps.
     var list = el('div', 'plan');
     var isNow = today && today.phase === planPhase;
     byDay.forEach(function (steps, i) {
+      var real = steps.filter(function (s) { return !s.optional; });
+      if (!real.length) { return; }
       var card = el('div', 'card' + (isNow && weekday(data.today) === i ? ' now' : ''));
       card.appendChild(el('div', 'dname', LONG_DAYS[i]));
       var items = el('div', 'items');
-      var real = steps.filter(function (s) { return !s.optional; });
-      if (!real.length) { items.textContent = 'Everyday steps only.'; }
       // Each step a small chip in its body part's colour.
       real.forEach(function (s) { items.appendChild(el('span', 'chip ' + areaClass(s.area), s.title)); });
       card.appendChild(items);
       list.appendChild(card);
     });
-    page.appendChild(list);
+    if (list.children.length) {
+      page.appendChild(el('h2', null, 'On some days'));
+      page.appendChild(list);
+    }
 
     page.appendChild(el('h2', null, 'Every day'));
     var every = el('div', 'list');
