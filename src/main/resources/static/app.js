@@ -286,7 +286,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       section.dataset.group = g.m.id;
       var h = el('h2', null, g.m.name);
       if (g.m.id === now) { h.appendChild(el('span', 'aside', 'now')); }
-      else if (!g.left) { h.appendChild(el('span', 'aside', 'all done')); }
       section.appendChild(h);
       var list = el('div', 'list');
       list.dataset.moment = g.m.id;
