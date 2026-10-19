@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * care.example.test — taking care of yourself: the daily routine for scalp, hair, skin and the rest.
+ * care.example.test — taking care of yourself: the daily routine for health, teeth, hair and skin.
  *
  * <p>The routine itself (steps, products, notes) lives in {@code routine.json}. The database keeps what was
  * done on which day and the weekly check-ins. Care also reaches out: pushes to the phone on the days that

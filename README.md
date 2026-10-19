@@ -1,6 +1,6 @@
 # care
 
-The scalp, hair and skin routine, day by day: what to do, when, with what, and whether it is working.
+Taking care of yourself, day by day: medicine and vitamins, teeth, scalp, hair and skin. What to do, when, with what, and whether it is working.
 
 Page: https://care.example.test (behind the example.test sign-in).
 
@@ -9,7 +9,7 @@ Page: https://care.example.test (behind the example.test sign-in).
 - **The routine** lives in `src/main/resources/routine.json`: the phases (treatment 7 Sep – 4 Oct 2026, then
   maintenance from 5 Oct, which starts by itself), the steps and the weekdays each is due on in each phase, the
   products, the notes and when to see a doctor. Changing the routine means editing that file and pushing.
-- **Today** opens on today's steps, grouped by moment (in the shower, after it, during the day, at bedtime); the moment
+- **Today** opens on today's steps, grouped by moment (in the morning, in the shower, after it, during the day, at bedtime); the moment
   to look at now is marked, and bedtime takes over from nine in the evening. Tapping a step shows how to do it and its
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
   that are optional (the scalp water rinse) don't count towards the ring. Ticking works up to one day ahead.
