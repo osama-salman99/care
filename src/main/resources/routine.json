@@ -80,6 +80,7 @@
       "moment": "morning",
       "area": "teeth",
       "title": "Brush teeth",
+      "product": "toothpaste",
       "days": {
         "treatment": [
           1,
@@ -106,6 +107,7 @@
       "moment": "morning",
       "area": "health",
       "title": "Multivitamin",
+      "product": "multivitamin",
       "days": {
         "treatment": [
           1,
@@ -132,6 +134,7 @@
       "moment": "morning",
       "area": "health",
       "title": "Omega-3",
+      "product": "omega3",
       "days": {
         "treatment": [
           1,
@@ -158,6 +161,7 @@
       "moment": "morning",
       "area": "health",
       "title": "Vitamin",
+      "product": "vitamin",
       "days": {
         "treatment": [
           1,
@@ -184,6 +188,7 @@
       "moment": "morning",
       "area": "health",
       "title": "Lip balm",
+      "product": "lipbalm",
       "days": {
         "treatment": [
           1,
@@ -210,6 +215,7 @@
       "moment": "bed",
       "area": "health",
       "title": "Lip balm",
+      "product": "lipbalm",
       "days": {
         "treatment": [
           1,
@@ -437,6 +443,41 @@
     }
   ],
   "products": [
+    {
+      "id": "multivitamin",
+      "name": "Multivitamin",
+      "area": "health",
+      "use": "Morning",
+      "have": true
+    },
+    {
+      "id": "omega3",
+      "name": "Omega-3",
+      "area": "health",
+      "use": "Morning",
+      "have": true
+    },
+    {
+      "id": "vitamin",
+      "name": "Vitamin",
+      "area": "health",
+      "use": "Morning",
+      "have": true
+    },
+    {
+      "id": "lipbalm",
+      "name": "Lip balm",
+      "area": "health",
+      "use": "Morning and bedtime",
+      "have": true
+    },
+    {
+      "id": "toothpaste",
+      "name": "Toothpaste",
+      "area": "teeth",
+      "use": "Morning",
+      "have": true
+    },
     {
       "id": "scrub",
       "name": "Scalp scrub",
