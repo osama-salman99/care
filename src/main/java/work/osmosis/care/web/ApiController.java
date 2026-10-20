@@ -26,6 +26,8 @@ import work.osmosis.care.domain.Rating;
 import work.osmosis.care.domain.RatingRepository;
 import work.osmosis.care.domain.Setting;
 import work.osmosis.care.domain.SettingRepository;
+import work.osmosis.care.domain.Skip;
+import work.osmosis.care.domain.SkipRepository;
 import work.osmosis.care.domain.Tick;
 import work.osmosis.care.domain.TickRepository;
 import work.osmosis.care.help.CartClient;
@@ -50,6 +52,7 @@ public class ApiController {
 
     private final Routine routine;
     private final TickRepository ticks;
+    private final SkipRepository skips;
     private final RatingRepository ratings;
     private final SettingRepository settings;
     private final Weather weather;
@@ -57,10 +60,11 @@ public class ApiController {
     private Clock clock = Clock.systemUTC();
 
     @Autowired
-    public ApiController(Routine routine, TickRepository ticks, RatingRepository ratings, SettingRepository settings,
+    public ApiController(Routine routine, TickRepository ticks, SkipRepository skips, RatingRepository ratings, SettingRepository settings,
                          Weather weather, CartClient cart) {
         this.routine = routine;
         this.ticks = ticks;
+        this.skips = skips;
         this.ratings = ratings;
         this.settings = settings;
         this.weather = weather;
@@ -76,6 +80,7 @@ public class ApiController {
     @Transactional(readOnly = true)
     public Map<String, Object> everything() {
         ticks.flush();
+        skips.flush();
         ratings.flush();
         LocalDate today = today();
         Map<String, Object> out = new LinkedHashMap<>();
@@ -91,6 +96,9 @@ public class ApiController {
         out.put("days", days);
         out.put("ticks", ticks.findByDoneOnGreaterThanEqualOrderByDoneOnAscTickedAtAsc(today.minusDays(DAYS_BACK)).stream()
                 .map(t -> Map.of("date", t.getDoneOn().toString(), "step", t.getStepId()))
+                .toList());
+        out.put("skips", skips.findBySkippedOnGreaterThanEqual(today.minusDays(DAYS_BACK)).stream()
+                .map(k -> Map.of("date", k.getSkippedOn().toString(), "step", k.getStepId()))
                 .toList());
         out.put("ratings", ratings.findAllByOrderByWeekOfAsc().stream()
                 .map(r -> Map.of("week", r.getWeekOf().toString(), "question", r.getQuestion(), "score", r.getScore()))
@@ -113,8 +121,27 @@ public class ApiController {
         var existing = ticks.findByDoneOnAndStepId(date, id);
         if (done && existing.isEmpty()) {
             ticks.save(new Tick(date, id, Instant.now(clock)));
+            skips.findBySkippedOnAndStepId(date, id).ifPresent(skips::delete);   // done after all
         } else if (!done) {
             existing.ifPresent(ticks::delete);
+        }
+        return everything();
+    }
+
+    /** {date, step, skipped}: skipped true leaves the step out that day (and clears a tick), false puts it back to do. */
+    @PutMapping("/api/skips")
+    public Map<String, Object> skip(@RequestBody Map<String, Object> body) {
+        LocalDate date = day(body.get("date"));
+        if (!(body.get("step") instanceof String id) || !routine.hasStep(id)) {
+            throw bad("There is no such step in the routine.");
+        }
+        boolean skipped = !Boolean.FALSE.equals(body.get("skipped"));
+        var existing = skips.findBySkippedOnAndStepId(date, id);
+        if (skipped && existing.isEmpty()) {
+            skips.save(new Skip(date, id));
+            ticks.findByDoneOnAndStepId(date, id).ifPresent(ticks::delete);
+        } else if (!skipped) {
+            existing.ifPresent(skips::delete);
         }
         return everything();
     }

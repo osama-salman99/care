@@ -229,6 +229,11 @@ h2 .aside { margin-left: auto; letter-spacing: .08em; text-transform: none; font
 .card.done { opacity: .55; }
 .card.done .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
 .card.done.open { opacity: .9; }
+.card.skipped { opacity: .55; }
+.card.skipped.open { opacity: .9; }
+.card.skipped .tick { border-style: dashed; }
+.skip-tag { color: var(--soft); font-style: italic; }
+.detail .actions { display: flex; justify-content: flex-end; }
 
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; min-width: 0; cursor: pointer; }

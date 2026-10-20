@@ -87,6 +87,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     data.days.forEach(function (d) { data.dayMap[d.date] = d; });
     data.done = {};
     data.ticks.forEach(function (t) { data.done[t.date + '|' + t.step] = true; });
+    data.skipped = {};
+    data.skips.forEach(function (k) { data.skipped[k.date + '|' + k.step] = true; });
     data.steps = {};
     data.routine.steps.forEach(function (s) { data.steps[s.id] = s; });
     data.areas = {};
@@ -149,8 +151,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return null;
   }
 
+  // What the day's ring counts: not the optional steps, nor the ones skipped that day.
   function required(day) {
-    return day ? day.due.filter(function (id) { return !data.steps[id].optional; }) : [];
+    return day ? day.due.filter(function (id) { return !data.steps[id].optional && !data.skipped[day.date + '|' + id]; }) : [];
   }
 
   function doneCount(date) {
@@ -252,7 +255,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (new Date().getHours() >= 21) { return 'bed'; }
     for (var i = 0; i < data.routine.moments.length; i++) {
       var m = data.routine.moments[i].id;
-      var left = day.due.some(function (id) { return data.steps[id].moment === m && !data.steps[id].optional && !data.done[chosen + '|' + id]; });
+      var left = day.due.some(function (id) { return data.steps[id].moment === m && !data.steps[id].optional && !data.done[chosen + '|' + id]
+        && !data.skipped[chosen + '|' + id]; });
       if (left) { return m; }
     }
     return null;
@@ -313,7 +317,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var todo = [], done = [];
     data.routine.moments.forEach(function (m) {
       var ids = day.due.filter(function (id) { return data.steps[id].moment === m.id; });
-      var isDone = function (id) { return !!data.done[chosen + '|' + id]; };
+      // Skipped steps are out of the way too, so they sit with the done ones.
+      var isDone = function (id) { return !!data.done[chosen + '|' + id] || !!data.skipped[chosen + '|' + id]; };
       var open = ids.filter(function (id) { return !isDone(id); });
       var shut = ids.filter(isDone);
       if (open.length) { todo.push({ key: m.id, moment: m.id, ids: open }); }
@@ -357,12 +362,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function stepCard(s) {
     var key = chosen + '|' + s.id;
     var done = !!data.done[key];
-    var card = el('div', 'card ' + areaClass(s.area) + (done ? ' done' : '') + (open[s.id] ? ' open' : ''));
+    var skipped = !done && !!data.skipped[key];
+    var card = el('div', 'card ' + areaClass(s.area) + (done ? ' done' : '') + (skipped ? ' skipped' : '')
+      + (open[s.id] ? ' open' : ''));
     card.dataset.step = s.id;
     var row = el('div', 'row');
     var tick = button('tick' + (done ? ' on' : ''), null, done ? 'Not done' : 'Done', function () {
       holdOrder();
       data.done[key] = !done;   // shows at once; the answer from the server confirms it
+      if (!done) { delete data.skipped[key]; }
       render();
       send('PUT', '/api/ticks', { date: chosen, step: s.id, done: !done });
     });
@@ -372,7 +380,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     grow.appendChild(el('div', 'title', s.title));
     var sub = el('div', 'sub');
     var area = data.areas[s.area];
-    if (area) { sub.appendChild(el('span', 'area', area.name)); }
+    if (skipped) { sub.appendChild(el('span', 'skip-tag', 'Skipped')); }
+    else if (area) { sub.appendChild(el('span', 'area', area.name)); }
     grow.appendChild(sub);
     grow.addEventListener('click', function () { open[s.id] = !open[s.id]; render(); });
     row.appendChild(grow);
@@ -384,6 +393,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (s.id === 'fourweeks') { detail.appendChild(progress()); }
       var p = s.product && data.products[s.product];
       if (p) { detail.appendChild(productLine(p)); }
+      // Skip: left out on purpose today (no product, or just not today). A done step is unticked first.
+      if (!done && !tick.disabled) {
+        var actions = el('div', 'actions');
+        actions.appendChild(button('btn small', skipped ? 'Undo skip' : 'Skip', null, function () {
+          holdOrder();
+          if (skipped) { delete data.skipped[key]; } else { data.skipped[key] = true; }
+          render();
+          send('PUT', '/api/skips', { date: chosen, step: s.id, skipped: !skipped });
+        }));
+        detail.appendChild(actions);
+      }
       card.appendChild(detail);
     }
     return card;

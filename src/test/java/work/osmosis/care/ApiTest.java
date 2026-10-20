@@ -137,6 +137,27 @@ class ApiTest {
     }
 
     @Test
+    void aStepIsSkippedUnskippedAndDoneAfterAll() throws Exception {
+        String lotion = "{\"date\":\"2026-09-14\",\"step\":\"lotion\"";
+        mvc.perform(json(put("/api/ticks"), lotion + ",\"done\":true}"));
+        // Skipping a done step takes its tick away; a step is either done or skipped, never both.
+        mvc.perform(json(put("/api/skips"), lotion + ",\"skipped\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skips", hasSize(1)))
+                .andExpect(jsonPath("$.skips[0].step").value("lotion"))
+                .andExpect(jsonPath("$.ticks", hasSize(0)));
+        mvc.perform(json(put("/api/skips"), lotion + ",\"skipped\":false}"))
+                .andExpect(jsonPath("$.skips", hasSize(0)));
+        // Ticking a skipped step means it got done after all.
+        mvc.perform(json(put("/api/skips"), lotion + ",\"skipped\":true}"));
+        mvc.perform(json(put("/api/ticks"), lotion + ",\"done\":true}"))
+                .andExpect(jsonPath("$.skips", hasSize(0)))
+                .andExpect(jsonPath("$.ticks", hasSize(1)));
+        mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"moisturise-the-cat\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void nonsenseTicksAreRefused() throws Exception {
         mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"moisturise-the-cat\"}"))
                 .andExpect(status().isBadRequest());
