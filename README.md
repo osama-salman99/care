@@ -14,7 +14,8 @@ Page: https://care.example.test (behind the example.test sign-in).
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
   that are optional (the scalp water rinse) don't count towards the ring. Ticking works up to one day ahead.
   A step can also be skipped for the day (no product, or not today): it moves down with the done ones and
-  leaves the ring; "Undo skip" puts it back, and ticking it marks it done after all.
+  leaves the ring; "Undo skip" puts it back, and ticking it marks it done after all. Once a day is over,
+  whatever was left unticked shows as skipped too, but still counts as missed in that day's ring.
 - **Phone reminder**: one push, to the fleet's ntfy topic, on Sunday at 19:00 when the week's check-in is still empty;
   sent once, and not at all if the service was down for more than two hours past that time. It can be turned off
   at the foot of Today.

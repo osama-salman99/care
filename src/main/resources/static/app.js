@@ -156,6 +156,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return day ? day.due.filter(function (id) { return !data.steps[id].optional && !data.skipped[day.date + '|' + id]; }) : [];
   }
 
+  // Skipped on purpose, or a past day's step that was never ticked: once a day is over, what is left is skipped.
+  // The automatic kind still counts as missed in the ring; only a deliberate skip leaves it.
+  function isSkipped(date, id) {
+    return !!data.skipped[date + '|' + id] || (date < data.today && !data.done[date + '|' + id]);
+  }
+
   function doneCount(date) {
     var day = data.dayMap[date];
     return required(day).filter(function (id) { return data.done[date + '|' + id]; }).length;
@@ -318,7 +324,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     data.routine.moments.forEach(function (m) {
       var ids = day.due.filter(function (id) { return data.steps[id].moment === m.id; });
       // Skipped steps are out of the way too, so they sit with the done ones.
-      var isDone = function (id) { return !!data.done[chosen + '|' + id] || !!data.skipped[chosen + '|' + id]; };
+      var isDone = function (id) { return !!data.done[chosen + '|' + id] || isSkipped(chosen, id); };
       var open = ids.filter(function (id) { return !isDone(id); });
       var shut = ids.filter(isDone);
       if (open.length) { todo.push({ key: m.id, moment: m.id, ids: open }); }
@@ -362,7 +368,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function stepCard(s) {
     var key = chosen + '|' + s.id;
     var done = !!data.done[key];
-    var skipped = !done && !!data.skipped[key];
+    var skipped = !done && isSkipped(chosen, s.id);
+    var autoSkipped = skipped && !data.skipped[key];
     var card = el('div', 'card ' + areaClass(s.area) + (done ? ' done' : '') + (skipped ? ' skipped' : '')
       + (open[s.id] ? ' open' : ''));
     card.dataset.step = s.id;
@@ -394,7 +401,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var p = s.product && data.products[s.product];
       if (p) { detail.appendChild(productLine(p)); }
       // Skip: left out on purpose today (no product, or just not today). A done step is unticked first.
-      if (!done && !tick.disabled) {
+      if (!done && !autoSkipped && !tick.disabled) {
         var actions = el('div', 'actions');
         actions.appendChild(button('btn small', skipped ? 'Undo skip' : 'Skip', null, function () {
           holdOrder();
