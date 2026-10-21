@@ -151,13 +151,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return null;
   }
 
-  // What the day's ring counts: not the optional steps, nor the ones skipped that day.
+  // What the day's ring counts: every step but the optional ones. A skipped step counts as missed.
   function required(day) {
-    return day ? day.due.filter(function (id) { return !data.steps[id].optional && !data.skipped[day.date + '|' + id]; }) : [];
+    return day ? day.due.filter(function (id) { return !data.steps[id].optional; }) : [];
   }
 
   // Skipped on purpose, or a past day's step that was never ticked: once a day is over, what is left is skipped.
-  // The automatic kind still counts as missed in the ring; only a deliberate skip leaves it.
+  // Either way it counts as missed in the ring.
   function isSkipped(date, id) {
     return !!data.skipped[date + '|' + id] || (date < data.today && !data.done[date + '|' + id]);
   }
