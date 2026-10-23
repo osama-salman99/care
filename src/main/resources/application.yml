@@ -38,7 +38,7 @@ logging:
 
 osmosis:
   auth:
-    public-paths: /favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/splash-light.png,/splash-dark.png
+    public-paths: /favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
 
 care:
   reminders:
