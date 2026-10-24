@@ -605,9 +605,28 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   }
 
+  var pushReg = null;
+
+  // Opening the app can clear its notifications from the panel. So on the way out, today's reminders that are
+  // still to do go back in (by tag, so none shows twice), and those whose steps are now done or skipped go.
+  function putBackReminders() {
+    if (!pushReg || !data || !data.waiting || Notification.permission !== 'granted' || !pushReg.getNotifications) { return; }
+    pushReg.getNotifications().then(function (shown) {
+      data.waiting.forEach(function (w) {
+        var left = w.steps.some(function (id) { return !data.done[data.today + '|' + id] && !data.skipped[data.today + '|' + id]; });
+        var there = shown.filter(function (n) { return n.tag === w.tag; });
+        if (!left) { there.forEach(function (n) { n.close(); }); return; }
+        if (!there.length) {
+          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url } });
+        }
+      });
+    }).catch(function () {});
+  }
+
   function setUpPush() {
     if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
     navigator.serviceWorker.register('/sw.js').then(function (reg) {
+      pushReg = reg;
       if (Notification.permission === 'granted') { subscribe(reg); return; }
       askForPush(reg, Notification.permission === 'denied');
     }).catch(function () {});
@@ -663,7 +682,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   window.addEventListener('hashchange', function () { tab = tabFromHash(); render(); });
   // Back on the page after a while (the phone's app switcher): fetch again, the day may have moved on.
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { putBackReminders(); } else { load(); } });
   load();
   setUpPush();
 })();

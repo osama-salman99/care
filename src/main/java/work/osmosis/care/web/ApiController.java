@@ -57,11 +57,12 @@ public class ApiController {
     private final SettingRepository settings;
     private final Weather weather;
     private final CartClient cart;
+    private final Reminders reminders;
     private Clock clock = Clock.systemUTC();
 
     @Autowired
     public ApiController(Routine routine, TickRepository ticks, SkipRepository skips, RatingRepository ratings, SettingRepository settings,
-                         Weather weather, CartClient cart) {
+                         Weather weather, CartClient cart, Reminders reminders) {
         this.routine = routine;
         this.ticks = ticks;
         this.skips = skips;
@@ -69,6 +70,7 @@ public class ApiController {
         this.settings = settings;
         this.weather = weather;
         this.cart = cart;
+        this.reminders = reminders;
     }
 
     /** For tests: pretend it is another day. */
@@ -106,6 +108,7 @@ public class ApiController {
         Weather.Today w = weather.known(today);
         out.put("weather", w == null || w.advice() == null ? null : w.advice());
         out.put("reminders", !settings.existsById(Reminders.SETTING_OFF));
+        out.put("waiting", reminders.waiting(today));
         out.put("cartList", cart.listName());
         return out;
     }

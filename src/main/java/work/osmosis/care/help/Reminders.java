@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -85,13 +86,40 @@ public class Reminders {
         if (settings.existsById(SETTING_OFF)) {
             return;
         }
-        maybe("multivitamin", morning, now, () -> step(today, "Care: multivitamin", "Time for your multivitamin.", "multivitamin"));
-        maybe("vitamins", morning, now, () -> step(today, "Care: Omega-3 and vitamin", "Time for your vitamins.", "omega3", "vitamin"));
-        maybe("lipam", morning, now, () -> step(today, "Care: lip balm", "Morning lip balm.", "lipam"));
-        maybe("lippm", bedtime, now, () -> step(today, "Care: lip balm", "Lip balm before bed.", "lippm"));
+        for (Daily d : daily()) {
+            maybe(d.which(), d.at(), now, () -> step(today, d.title(), d.body(), d.steps()));
+        }
         if (today.getDayOfWeek() == DayOfWeek.SUNDAY) {
             maybe("checkin", checkin, now, () -> checkin(today));
         }
+    }
+
+    /** One of the daily reminders: its tag, its time, its words, and the steps it waits on. */
+    record Daily(String which, LocalTime at, String title, String body, String... steps) {}
+
+    private List<Daily> daily() {
+        return List.of(
+                new Daily("multivitamin", morning, "Care: multivitamin", "Time for your multivitamin.", "multivitamin"),
+                new Daily("vitamins", morning, "Care: Omega-3 and vitamin", "Time for your vitamins.", "omega3", "vitamin"),
+                new Daily("lipam", morning, "Care: lip balm", "Morning lip balm.", "lipam"),
+                new Daily("lippm", bedtime, "Care: lip balm", "Lip balm before bed.", "lippm"));
+    }
+
+    /**
+     * Today's daily reminders that went out and whose steps are not all ticked or skipped yet, as {tag, title, body,
+     * url, steps}. The home-screen app puts these back in the notifications panel when it closes, since opening
+     * it can clear them there.
+     */
+    public List<Map<String, Object>> waiting(LocalDate today) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Daily d : daily()) {
+            boolean sent = settings.findById("reminder-" + d.which()).map(Setting::getValue).filter(today.toString()::equals).isPresent();
+            String[] m = sent ? step(today, d.title(), d.body(), d.steps()) : null;
+            if (m != null) {
+                out.add(Map.of("tag", d.which(), "title", m[0], "body", m[1], "url", m[2], "steps", List.of(d.steps())));
+            }
+        }
+        return out;
     }
 
     private void maybe(String which, LocalTime at, ZonedDateTime now, java.util.function.Supplier<String[]> message) {

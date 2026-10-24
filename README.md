@@ -19,7 +19,8 @@ Page: https://care.example.test (behind the example.test sign-in).
 - **Phone reminders**: every day at 07:00 the multivitamin, the vitamins (omega-3 and vitamin) and the morning lip balm, and at
   23:00 the bedtime lip balm, each only while its step is still neither ticked nor skipped; on Sunday at 19:00 the
   week's check-in when it is still empty. Each is sent once a day, and not at all if the service was down for more
-  than two hours past its time. It can be turned off at the foot of Today.
+  than two hours past its time. Opening the app can clear its notifications, so when it closes it puts back today's
+  daily reminders that are still to do, and takes away those that are done or skipped. It can be turned off at the foot of Today.
 - **Notifications** go straight to the home-screen app (standard Web Push, through Apple's push service, encrypted
   so only the phone can read them), with no sound or vibration. Each time the home-screen app opens it checks: if
   they are on, it makes sure the phone is still signed up; if not, it shows a "Turn on" banner (iOS only shows its
