@@ -16,8 +16,10 @@ Page: https://care.example.test (behind the example.test sign-in).
   A step can also be skipped for the day (no product, or not today): it moves down with the done ones;
   "Undo skip" puts it back, and ticking it marks it done after all. Once a day is over, whatever was left
   unticked shows as skipped too. Skipped steps, either kind, count as missed in the day's ring.
-- **Phone reminder**: one notification, on Sunday at 19:00 when the week's check-in is still empty; sent once, and
-  not at all if the service was down for more than two hours past that time. It can be turned off at the foot of Today.
+- **Phone reminders**: every day at 07:00 the multivitamin, the vitamins (omega-3 and vitamin) and the morning lip balm, and at
+  23:00 the bedtime lip balm, each only while its step is still neither ticked nor skipped; on Sunday at 19:00 the
+  week's check-in when it is still empty. Each is sent once a day, and not at all if the service was down for more
+  than two hours past its time. It can be turned off at the foot of Today.
 - **Notifications** go straight to the home-screen app (standard Web Push, through Apple's push service, encrypted
   so only the phone can read them), with no sound or vibration. Each time the home-screen app opens it checks: if
   they are on, it makes sure the phone is still signed up; if not, it shows a "Turn on" banner (iOS only shows its
@@ -35,5 +37,5 @@ Page: https://care.example.test (behind the example.test sign-in).
 ## Running
 
 Java 25, Spring Boot 4, auth-core and version-core as submodules. Ports 8290 (app) and 8291 (health), both on
-localhost. Data in `./data` (H2). Settings under `care:` in `application.yml` (the check-in reminder time, Cart's address, the
+localhost. Data in `./data` (H2). Settings under `care:` in `application.yml` (the reminder times, Cart's address, the
 weather location). Build with `./gradlew clean build --parallel`; pushes to `master` are released and deployed.
