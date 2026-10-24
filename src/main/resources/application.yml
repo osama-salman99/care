@@ -38,11 +38,12 @@ logging:
 
 osmosis:
   auth:
-    public-paths: /favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
+    public-paths: /sw.js,/favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
 
 care:
   reminders:
-    # Pushes go to the fleet's ntfy topic, the one the phone already follows.
+    # Notifications go straight to the home-screen app once it has signed up; until then, to the
+    # fleet's ntfy topic, the one the phone already follows.
     ntfy-url: REDACTED
     # Amsterdam time on Sundays; sent only if the week has no check-in answers yet.
     checkin: "19:00"

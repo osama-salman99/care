@@ -16,9 +16,15 @@ Page: https://care.example.test (behind the example.test sign-in).
   A step can also be skipped for the day (no product, or not today): it moves down with the done ones;
   "Undo skip" puts it back, and ticking it marks it done after all. Once a day is over, whatever was left
   unticked shows as skipped too. Skipped steps, either kind, count as missed in the day's ring.
-- **Phone reminder**: one push, to the fleet's ntfy topic, on Sunday at 19:00 when the week's check-in is still empty;
-  sent once, and not at all if the service was down for more than two hours past that time. It can be turned off
-  at the foot of Today.
+- **Phone reminder**: one notification, on Sunday at 19:00 when the week's check-in is still empty; sent once, and
+  not at all if the service was down for more than two hours past that time. It can be turned off at the foot of Today.
+- **Notifications** go straight to the home-screen app (standard Web Push, through Apple's push service, encrypted
+  so only the phone can read them), with no sound or vibration. Each time the home-screen app opens it checks: if
+  they are on, it makes sure the phone is still signed up; if not, it shows a "Turn on" banner (iOS only shows its
+  permission prompt after a tap). A new sign-up gets a first notification at once. Until a phone has signed up,
+  the reminder goes to the fleet's ntfy topic instead. A browser tab never asks: on iOS only the home-screen app
+  can get notifications. Whether the text shows on the lock screen is the phone's setting (Settings › Notifications
+  › Care › Show Previews › When Unlocked).
 - **Running low / Add to Cart** puts the product on a "Care" list in Cart (cart.example.test), with the shop name as
   its note. Care signs itself in to Cart with the shared signing key; the list is made if it isn't there.
 - **Check-in**: once a week, five problems (oily scalp, dry hair, dry skin, dry hands, shiny skin) each rated

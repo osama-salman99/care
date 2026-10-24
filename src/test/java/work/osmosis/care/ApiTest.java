@@ -5,9 +5,11 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -20,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
@@ -33,10 +36,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import work.osmosis.care.help.Ntfy;
 import work.osmosis.care.help.Reminders;
+import work.osmosis.care.help.WebPush;
 import work.osmosis.care.web.ApiController;
 import work.osmosis.care.web.Routine;
 
@@ -73,6 +78,10 @@ class ApiTest {
     @MockitoBean
     Ntfy ntfy;
 
+    // Real keys and storage, but nothing is posted to a push service during tests.
+    @MockitoSpyBean
+    WebPush push;
+
     /** Every test starts on an empty database, on the Monday above. */
     @BeforeEach
     void freshDatabase() {
@@ -82,6 +91,8 @@ class ApiTest {
         }
         api.useClock(Clock.fixed(MONDAY.toInstant(), Reminders.HOME));
         when(ntfy.send(anyString(), anyString(), anyString())).thenReturn(true);
+        clearInvocations(push);
+        doReturn(true).when(push).sendTo(any(), anyString(), anyString(), anyString(), anyString());
     }
 
     private static final Cookie SIGNED_IN = new Cookie(SsoCookie.NAME,
@@ -215,6 +226,34 @@ class ApiTest {
         }
         verify(ntfy, times(1)).send(anyString(), anyString(), anyString());
         verify(ntfy).send(eq("Care: how was this week?"), anyString(), anyString());
+    }
+
+    static final String PHONE = "{\"endpoint\":\"https://web.push.apple.com/QGuQyavXutnMsQGRwDnaCo\","
+            + "\"keys\":{\"p256dh\":\"BOr1aqyHB1rXHv7xKoaXQ8Ei\",\"auth\":\"sZpXO5Ywkb6pWOkRcVv7vQ\"}}";
+
+    @Test
+    void thePhoneSignsUpForNotificationsOnce() throws Exception {
+        mvc.perform(put("/api/push/subscription").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(PHONE))
+                .andExpect(status().is3xxRedirection());
+        String key = JsonPath.read(mvc.perform(get("/api/push/key").cookie(SIGNED_IN)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.key");
+        assertThat(key).hasSize(87);
+        mvc.perform(get("/api/push/key").cookie(SIGNED_IN)).andExpect(jsonPath("$.key").value(key));
+
+        mvc.perform(json(put("/api/push/subscription"), PHONE.replace("https://web.push.apple.com", "https://127.0.0.1:8280")))
+                .andExpect(status().isBadRequest());
+        // The first sign-up gets a notification at once; the same phone opening the app again does not.
+        mvc.perform(json(put("/api/push/subscription"), PHONE)).andExpect(jsonPath("$.sent").value(true));
+        mvc.perform(json(put("/api/push/subscription"), PHONE)).andExpect(jsonPath("$.sent").value(false));
+        verify(push, times(1)).sendTo(any(), anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void theCheckInGoesToTheAppOnceItHasSignedUp() {
+        doReturn(true).when(push).send(anyString(), anyString(), anyString(), anyString());
+        reminders.runAt(MONDAY.plusDays(6).withHour(19).withMinute(1));
+        verify(push).send(eq("Care: how was this week?"), anyString(), anyString(), eq("checkin"));
+        verify(ntfy, never()).send(anyString(), anyString(), anyString());
     }
 
     @Test

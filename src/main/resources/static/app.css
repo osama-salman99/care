@@ -199,6 +199,9 @@ h2 .aside { margin-left: auto; letter-spacing: .08em; text-transform: none; font
     color: var(--text);
 }
 .notice[hidden] { display: none; }
+.notice.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.notice.ask[hidden] { display: none; }
+.askbtns { display: flex; gap: 8px; }
 
 /* ── cards: the fleet's glass tile, lit from below by the body part's own colour ── */
 .list { display: grid; gap: 10px; }

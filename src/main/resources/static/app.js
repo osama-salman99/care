@@ -596,8 +596,74 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return box;
   }
 
+  // ── notifications, straight to the home-screen app ──
+  // On every open: if they are on, make sure this phone is still signed up (iOS sometimes drops it quietly)
+  // and tell the server; if not, ask. iOS only shows its permission prompt after a tap, so the asking is a
+  // button. A browser tab never asks: on iOS only the home-screen app can get notifications.
+
+  function standalone() {
+    return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  }
+
+  function setUpPush() {
+    if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
+    navigator.serviceWorker.register('/sw.js').then(function (reg) {
+      if (Notification.permission === 'granted') { subscribe(reg); return; }
+      askForPush(reg, Notification.permission === 'denied');
+    }).catch(function () {});
+  }
+
+  function askForPush(reg, denied) {
+    var box = $('pushask');
+    $('pushsay').textContent = denied
+      ? 'Notifications are off for Care. Turn them on in Settings › Notifications › Care.'
+      : "Get Care's reminders as quiet notifications.";
+    $('pushon').hidden = denied;
+    box.hidden = false;
+    $('pushlater').onclick = function () { box.hidden = true; };
+    $('pushon').onclick = function () {
+      // Straight from the tap, or iOS refuses to ask.
+      Notification.requestPermission().then(function (p) {
+        if (p === 'granted') { box.hidden = true; subscribe(reg); } else { askForPush(reg, p === 'denied'); }
+      });
+    };
+  }
+
+  function subscribe(reg) {
+    return fetch('/api/push/key', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('no key')); })
+      .then(function (answer) {
+        var key = bytes(answer.key);
+        return reg.pushManager.getSubscription().then(function (sub) {
+          // Signed up with another key (the server's was replaced): sign up again, or nothing arrives.
+          if (sub && sub.options.applicationServerKey && !same(new Uint8Array(sub.options.applicationServerKey), key)) {
+            return sub.unsubscribe().then(function () { return null; });
+          }
+          return sub;
+        }).then(function (sub) {
+          return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        });
+      })
+      .then(function (sub) { return send('PUT', '/api/push/subscription', sub.toJSON()); })
+      .catch(function () {});
+  }
+
+  function bytes(b64url) {
+    var s = atob(b64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64url.length + 3) % 4));
+    var out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) { out[i] = s.charCodeAt(i); }
+    return out;
+  }
+
+  function same(a, b) {
+    if (a.length !== b.length) { return false; }
+    for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) { return false; } }
+    return true;
+  }
+
   window.addEventListener('hashchange', function () { tab = tabFromHash(); render(); });
   // Back on the page after a while (the phone's app switcher): fetch again, the day may have moved on.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); } });
   load();
+  setUpPush();
 })();

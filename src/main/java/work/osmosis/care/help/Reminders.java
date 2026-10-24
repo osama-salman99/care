@@ -16,7 +16,7 @@ import work.osmosis.care.domain.Setting;
 import work.osmosis.care.domain.SettingRepository;
 
 /**
- * The one push Care sends: on Sunday evening, the weekly check-in, if this week has no answers yet.
+ * The one notification Care sends: on Sunday evening, the weekly check-in, if this week has no answers yet.
  * It is sent once, remembered in the settings so a restart doesn't send it twice, and not at all if the
  * service was down for more than two hours past its time. The scheduler also keeps today's weather fresh
  * for the page.
@@ -31,18 +31,20 @@ public class Reminders {
     private final RatingRepository ratings;
     private final SettingRepository settings;
     private final Weather weather;
+    private final WebPush push;
     private final Ntfy ntfy;
     private final boolean enabled;
     private final LocalTime checkin;
     private final Clock clock = Clock.systemUTC();
 
     @Autowired
-    public Reminders(RatingRepository ratings, SettingRepository settings, Weather weather, Ntfy ntfy,
+    public Reminders(RatingRepository ratings, SettingRepository settings, Weather weather, WebPush push, Ntfy ntfy,
                      @Value("${care.reminders.enabled:true}") boolean enabled,
                      @Value("${care.reminders.checkin}") String checkin) {
         this.ratings = ratings;
         this.settings = settings;
         this.weather = weather;
+        this.push = push;
         this.ntfy = ntfy;
         this.enabled = enabled;
         this.checkin = LocalTime.parse(checkin);
@@ -77,9 +79,17 @@ public class Reminders {
             return;
         }
         String[] m = message.get();
-        if (m == null || ntfy.send(m[0], m[1], m[2])) {
+        if (m == null || notify(which, m)) {
             settings.save(new Setting(key, today));
         }
+    }
+
+    /**
+     * Straight to the home-screen app when the phone has signed up there; through ntfy only until it has, so no
+     * reminder is lost in between.
+     */
+    private boolean notify(String which, String[] m) {
+        return push.send(m[0], m[1], m[2], which) || ntfy.send(m[0], m[1], m[2]);
     }
 
     /** {title, body, click} for the weekly check-in, or null when this week is already answered. */
