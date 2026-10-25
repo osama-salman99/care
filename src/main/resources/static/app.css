@@ -125,7 +125,11 @@ h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035e
 /* Care's logo sits before the name at the height of its capitals: just the leaf, no tile, in Care's
    colour as text so it follows the phone's light or dark setting. */
 h1 { display: flex; align-items: center; gap: .3em; }
-h1 .logo { height: .85em; width: auto; flex: none; fill: currentColor; color: var(--gold-ink); }
+/* The logo's shape is the app's own favicon, used as a stencil, so a redrawn favicon
+   redraws the header too; the colour stays the page's gold. The favicon leaves 1/8 of
+   its box as margin, hence the slightly larger box. */
+h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.85em * -4 / 56); flex: none;
+  background: var(--gold-ink); -webkit-mask: url(/favicon.svg) center / contain no-repeat; mask: url(/favicon.svg) center / contain no-repeat; }
 .phase { margin: 4px 0 0; color: var(--soft); font-size: 14px; font-weight: 300; }
 .phase b { color: var(--text); font-weight: 500; }
 
