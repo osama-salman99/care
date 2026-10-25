@@ -62,7 +62,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function load() {
     return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the routine (' + r.status + ').')); })
-      .then(function (answer) { problem(null); take(answer); render(); lookInCart(); })
+      .then(function (answer) { problem(null); take(answer); render(); lookInCart(); refreshPanel(); })
       .catch(function (e) { problem(e.message); });
   }
 
@@ -641,7 +641,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     try { var t = asked(); t[tag] = text; localStorage.setItem('care-asked', JSON.stringify({ day: data.today, texts: t })); } catch (e) {}
   }
 
-  // Which notifications are in the panel; draws again only when that changed, so the bells match.
+  // Which notifications are in the panel; draws again only when that changed, so the bells match. Runs after every
+  // load too: the first look can come before the routine is there, and is then skipped.
   function refreshPanel() {
     if (!pushReg || !pushReg.getNotifications || !data) { return; }
     pushReg.getNotifications().then(function (shown) {
@@ -743,7 +744,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   window.addEventListener('hashchange', function () { tab = tabFromHash(); render(); });
   // Back on the page after a while (the phone's app switcher): fetch again, the day may have moved on.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { putBackReminders(); } else { load(); refreshPanel(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { putBackReminders(); } else { load(); } });
+  // A reminder can arrive, or be swiped away, while the app is open: look at the panel again now and then.
+  setInterval(function () { if (!document.hidden) { refreshPanel(); } }, 20000);
   load();
   setUpPush();
 })();
