@@ -1,42 +1,42 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
    The same room as example.test, the sign-in page and the other services: Manrope,
    a field of drifting light, and glass floating on it. The light is this service's
-   own: Care's aqua, with sea green, sky and a pale aqua beside it so the field reads
+   own: Care's green, for care and life, with mint, sunflower and a pale lime beside it so the field reads
    as light rather than a flat wash. It follows the phone: night when the system is
-   dark, a pale morning when it is light, with the same glass and the same light. */
+   dark, a pale green morning when it is light, with the same glass and the same light. */
 :root {
     color-scheme: light dark;
-    --night: #0B1214;
-    --text: #E6F4F6;
-    --soft: #93A9AD;
-    --gold: #33C9E6;   /* Care's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
-    --amber: #2ED1A0;  /* sea green */
-    --sun: #B5F4FF;    /* pale aqua */
-    --flame: #4F9BF5;  /* sky */
+    --night: #0F120C;
+    --text: #EEF3E6;
+    --soft: #A0AA92;
+    --gold: #A8E02A;   /* Care's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --amber: #3FD08A;  /* mint */
+    --sun: #DDF59A;    /* pale lime */
+    --flame: #F2D33A;  /* sunflower */
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     --glass: rgba(255, 255, 255, .045);
     --glass-edge: rgba(255, 255, 255, .10);
     /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
     --lift: 255, 255, 255;
     --glass-hi: rgba(255, 255, 255, .065);
-    --glass-touch: rgba(16, 26, 30, .42);
+    --glass-touch: rgba(22, 28, 18, .42);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
     --gold-ink: var(--gold);   /* the colour as text: links */
 }
 @media (prefers-color-scheme: light) {
     :root {
-        --night: #EEF6F7;
-        --text: #10202A;
-        --soft: #52666C;
+        --night: #F3F6EC;
+        --text: #1A2112;
+        --soft: #5D6851;
         --glass: rgba(255, 255, 255, .58);
-        --glass-edge: rgba(15, 70, 85, .10);
-        --lift: 15, 50, 60;
+        --glass-edge: rgba(40, 70, 20, .10);
+        --lift: 35, 55, 20;
         --glass-hi: rgba(255, 255, 255, .78);
         --glass-touch: rgba(255, 255, 255, .66);
-        --shadow: rgba(15, 70, 85, .18);
+        --shadow: rgba(40, 70, 20, .18);
         --field-opacity: .34;
-        --gold-ink: #0B7389;
+        --gold-ink: #4C7A06;
     }
 }
 
