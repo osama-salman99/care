@@ -173,23 +173,30 @@ public class ApiController {
         return everything();
     }
 
-    /** {inCart: [product ids]}: the products still to buy in Cart, so the page shows them as already added. */
+    /**
+     * {inCart: [product ids], bought: [product ids]}: the products still to buy in Cart, so the page shows them
+     * as already added, and the ones ticked off there, so the page counts them as at home.
+     */
     @GetMapping("/api/cart")
     public Map<String, Object> inCart() {
-        java.util.Set<String> open;
+        CartClient.Shopping shop;
         try {
-            open = cart.stillToBuy();
+            shop = cart.shopping();
         } catch (Exception e) {
             log.warn("Could not read Cart: {}", e.toString());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Cart could not be reached.");
         }
         List<String> ids = new ArrayList<>();
+        List<String> bought = new ArrayList<>();
         for (JsonNode p : routine.plan().path("products")) {
-            if (open.contains(p.path("name").asString().toLowerCase())) {
+            String name = p.path("name").asString().toLowerCase();
+            if (shop.open().contains(name)) {
                 ids.add(p.path("id").asString());
+            } else if (shop.bought().contains(name)) {
+                bought.add(p.path("id").asString());
             }
         }
-        return Map.of("inCart", ids);
+        return Map.of("inCart", ids, "bought", bought);
     }
 
     /** {product}: it is running low, so it goes on Cart's list, with the shop as the note. */

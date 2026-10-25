@@ -66,16 +66,24 @@ public class CartClient {
         send(post("/api/items", cookie, header, token, item), "the item");
     }
 
-    /** The names of everything still to buy in Cart, on any list, lower-cased; throws when Cart can't be reached. */
-    public Set<String> stillToBuy() throws Exception {
+    /** Item names in Cart, lower-cased: what is still to buy, and what was bought and isn't on a list again. */
+    public record Shopping(Set<String> open, Set<String> bought) {}
+
+    /** What Cart holds, on any list; throws when Cart can't be reached. */
+    public Shopping shopping() throws Exception {
         String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, "owner", System.currentTimeMillis() / 1000 + 600);
-        Set<String> out = new HashSet<>();
+        Set<String> open = new HashSet<>();
+        Set<String> bought = new HashSet<>();
         for (JsonNode i : json.readTree(send(get("/api/cart", cookie), "the lists").body()).path("items")) {
+            String title = i.path("title").asString().toLowerCase();
             if (i.path("checkedAt").isNull() || i.path("checkedAt").isMissingNode()) {
-                out.add(i.path("title").asString().toLowerCase());
+                open.add(title);
+            } else {
+                bought.add(title);
             }
         }
-        return out;
+        bought.removeAll(open);
+        return new Shopping(open, bought);
     }
 
     private Long find(JsonNode cart) {

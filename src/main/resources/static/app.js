@@ -26,6 +26,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var holdTimer = null;
   var planPhase = null;
   var carted = {};
+  var bought = {};
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -66,7 +67,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .catch(function (e) { problem(e.message); });
   }
 
-  // What is still to buy in Cart, so a product added there (from here or in Cart itself) shows as added.
+  // What is still to buy in Cart, so a product added there (from here or in Cart itself) shows as added,
+  // and what was ticked off there, so it counts as at home.
   // Quietly keeps what it knew when Cart can't be reached.
   function lookInCart() {
     fetch('/api/cart', { credentials: 'same-origin', cache: 'no-store' })
@@ -75,6 +77,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (!answer) { return; }
         carted = {};
         answer.inCart.forEach(function (id) { carted[id] = true; });
+        bought = {};
+        (answer.bought || []).forEach(function (id) { bought[id] = true; });
         if (tab === 'products') { render(); }
       })
       .catch(function () {});
@@ -430,6 +434,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return line;
   }
 
+  function have(p) { return p.have || bought[p.id]; }
+
   var CART_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L20.6 8H6.4"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
 
   // A pill in Care's colour: "Running low" for what is at home, "Add to Cart" for what is still to buy.
@@ -444,7 +450,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         });
       });
     b.innerHTML = CART_ICON;
-    var label = el('span', null, p.have ? 'Running low' : 'Add to Cart');
+    var label = el('span', null, have(p) ? 'Running low' : 'Add to Cart');
     b.appendChild(label);
     return b;
   }
@@ -509,8 +515,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // ── Products ──
 
   function renderProducts(page) {
-    var mine = data.routine.products.filter(function (p) { return p.have; });
-    var toGet = data.routine.products.filter(function (p) { return !p.have; });
+    var mine = data.routine.products.filter(have);
+    var toGet = data.routine.products.filter(function (p) { return !have(p); });
     [['To buy', toGet], ['Have', mine]].forEach(function (group) {
       if (!group[1].length) { return; }
       page.appendChild(el('h2', null, group[0]));

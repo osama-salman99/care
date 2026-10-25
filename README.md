@@ -35,7 +35,7 @@ Page: https://care.example.test (behind the example.test sign-in).
 - **Check-in**: once a week, five problems (oily scalp, dry hair, dry skin, dry hands, shiny skin) each rated
   None / A little / Some / A lot. Below it, every week as a row of dots per problem, and whether the latest week is
   better or worse than the first; the four-week check on 5 Oct shows the same.
-- **Plan** shows a whole week of either phase; **Products** what to buy and what is at home.
+- **Plan** shows a whole week of either phase; **Products** what to buy and what is at home; a product ticked off in Cart counts as at home.
 
 ## Running
 
