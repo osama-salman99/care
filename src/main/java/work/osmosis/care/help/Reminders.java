@@ -89,30 +89,33 @@ public class Reminders {
             return;
         }
         for (Daily d : daily()) {
-            maybe(d.which(), d.at(), now, () -> step(today, d.body(), d.steps()));
+            maybe(d.which(), d.at(), now, () -> step(today, d.title(), d.hint(), d.steps()));
         }
         if (today.getDayOfWeek() == DayOfWeek.SUNDAY) {
             maybe("checkin", checkin, now, () -> checkin(today));
         }
     }
 
-    /** One of the daily reminders: its tag (the step's id, which the page uses to clear it when ticked), its time, what it says under "Care", and the steps it waits on. */
-    record Daily(String which, LocalTime at, String body, String... steps) {}
+    /**
+     * One of the daily reminders: its tag (the step's id, which the page uses to clear it when ticked), its time, the
+     * item as its title (iOS already adds "from Care" under it), when in the day it is for, and the steps it waits on.
+     */
+    record Daily(String which, LocalTime at, String title, String hint, String... steps) {}
 
     private List<Daily> daily() {
         return List.of(
-                new Daily("multivitamin", morning, "Multivitamin", "multivitamin"),
-                new Daily("omega3", morning, "Omega-3", "omega3"),
-                new Daily("vitamin", morning, "Vitamin", "vitamin"),
-                new Daily("lipam", morning, "Lip balm", "lipam"),
-                new Daily("lippm", night, "Lip balm", "lippm"));
+                new Daily("multivitamin", morning, "Multivitamin", "Morning", "multivitamin"),
+                new Daily("omega3", morning, "Omega-3", "Morning", "omega3"),
+                new Daily("vitamin", morning, "Vitamin", "Morning", "vitamin"),
+                new Daily("lipam", morning, "Lip balm", "Morning", "lipam"),
+                new Daily("lippm", night, "Lip balm", "Before bed", "lippm"));
     }
 
-    /** What each daily reminder says, by its tag (the step's id): the page's bell sends it again from these. */
-    public Map<String, String> dailyBodies() {
-        Map<String, String> out = new LinkedHashMap<>();
+    /** What each daily reminder says, {title, body} by its tag (the step's id): the page's bell sends it again from these. */
+    public Map<String, Map<String, String>> dailyTexts() {
+        Map<String, Map<String, String>> out = new LinkedHashMap<>();
         for (Daily d : daily()) {
-            out.put(d.which(), d.body());
+            out.put(d.which(), Map.of("title", d.title(), "body", d.hint()));
         }
         return out;
     }
@@ -126,7 +129,7 @@ public class Reminders {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Daily d : daily()) {
             boolean sent = settings.findById("reminder-" + d.which()).map(Setting::getValue).filter(today.toString()::equals).isPresent();
-            String[] m = sent ? step(today, d.body(), d.steps()) : null;
+            String[] m = sent ? step(today, d.title(), d.hint(), d.steps()) : null;
             if (m != null) {
                 out.add(Map.of("tag", d.which(), "title", m[0], "body", m[1], "url", m[2], "steps", List.of(d.steps())));
             }
@@ -160,12 +163,12 @@ public class Reminders {
      * {title, body, click} for a daily step reminder, or null when none of its steps falls on that day or all of
      * them are already ticked or skipped.
      */
-    public String[] step(LocalDate day, String body, String... stepIds) {
+    public String[] step(LocalDate day, String title, String hint, String... stepIds) {
         List<String> due = routine.due(day);
         for (String id : stepIds) {
             if (due.contains(id) && ticks.findByDoneOnAndStepId(day, id).isEmpty()
                     && skips.findBySkippedOnAndStepId(day, id).isEmpty()) {
-                return new String[] {"Care", body, SITE};
+                return new String[] {title, hint, SITE};
             }
         }
         return null;

@@ -227,27 +227,28 @@ class ApiTest {
             }
         }
         verify(ntfy, times(11)).send(anyString(), anyString(), anyString());
-        verify(ntfy, times(2)).send(eq("Care"), eq("Multivitamin"), anyString());
-        verify(ntfy, times(2)).send(eq("Care"), eq("Omega-3"), anyString());
-        verify(ntfy, times(2)).send(eq("Care"), eq("Vitamin"), anyString());
-        verify(ntfy, times(4)).send(eq("Care"), eq("Lip balm"), anyString());
+        verify(ntfy, times(2)).send(eq("Multivitamin"), eq("Morning"), anyString());
+        verify(ntfy, times(2)).send(eq("Omega-3"), eq("Morning"), anyString());
+        verify(ntfy, times(2)).send(eq("Vitamin"), eq("Morning"), anyString());
+        verify(ntfy, times(2)).send(eq("Lip balm"), eq("Morning"), anyString());
+        verify(ntfy, times(2)).send(eq("Lip balm"), eq("Before bed"), anyString());
         verify(ntfy).send(eq("Care: how was this week?"), anyString(), anyString());
     }
 
     @Test
     void aDailyReminderWaitsOnlyForWhatIsStillToDo() throws Exception {
         LocalDate monday = MONDAY.toLocalDate();
-        assertThat(reminders.step(monday, "Omega-3", "omega3")).isNotNull();
+        assertThat(reminders.step(monday, "Omega-3", "Morning", "omega3")).isNotNull();
         mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"omega3\",\"done\":true}"))
                 .andExpect(status().isOk());
         mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"vitamin\",\"skipped\":true}"))
                 .andExpect(status().isOk());
-        assertThat(reminders.step(monday, "Omega-3", "omega3")).isNull();
+        assertThat(reminders.step(monday, "Omega-3", "Morning", "omega3")).isNull();
         reminders.runAt(MONDAY.withHour(7).withMinute(1));
-        verify(ntfy).send(eq("Care"), eq("Multivitamin"), anyString());
-        verify(ntfy).send(eq("Care"), eq("Lip balm"), anyString());
-        verify(ntfy, never()).send(eq("Care"), eq("Omega-3"), anyString());
-        verify(ntfy, never()).send(eq("Care"), eq("Vitamin"), anyString());
+        verify(ntfy).send(eq("Multivitamin"), eq("Morning"), anyString());
+        verify(ntfy).send(eq("Lip balm"), eq("Morning"), anyString());
+        verify(ntfy, never()).send(eq("Omega-3"), eq("Morning"), anyString());
+        verify(ntfy, never()).send(eq("Vitamin"), eq("Morning"), anyString());
     }
 
     @Test

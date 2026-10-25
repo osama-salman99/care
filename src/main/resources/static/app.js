@@ -615,19 +615,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Today's items with a daily reminder get a small bell while their reminder is not in the panel: one tap puts
   // it there again, so it is still waiting there until the item is done.
   function bellButton(s, finished) {
-    var body = data.daily && data.daily[s.id];
-    if (!body || finished || chosen !== data.today || !pushReg || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
+    var text = data.daily && data.daily[s.id];
+    if (!text || finished || chosen !== data.today || !pushReg || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
     var b = button('bellbtn', null, 'Remind me again', function () {
       inPanel[s.id] = true;
-      remindAgain(s.id, body);
+      remindAgain(s.id, text);
       render();
     });
     b.innerHTML = BELL_ICON;
     return b;
   }
 
-  function showReminder(tag, body) {
-    return pushReg.showNotification('Care', { body: body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/' } });
+  function showReminder(tag, text) {
+    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/' } });
   }
 
   // Asked for again today: kept in this phone's storage so the app also puts it back after it was cleared.
@@ -636,8 +636,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     catch (e) { return {}; }
   }
 
-  function remindAgain(tag, body) {
-    showReminder(tag, body).catch(function () {});
+  function remindAgain(tag, text) {
+    showReminder(tag, text).catch(function () {});
     try { var t = asked(); t[tag] = true; localStorage.setItem('care-asked', JSON.stringify({ day: data.today, tags: t })); } catch (e) {}
   }
 
@@ -660,7 +660,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var all = data.waiting.slice();
       Object.keys(again).forEach(function (tag) {
         if (data.daily[tag] && !all.some(function (w) { return w.tag === tag; })) {
-          all.push({ tag: tag, title: 'Care', body: data.daily[tag], url: '/', steps: [tag] });
+          all.push({ tag: tag, title: data.daily[tag].title, body: data.daily[tag].body, url: '/', steps: [tag] });
         }
       });
       all.forEach(function (w) {
