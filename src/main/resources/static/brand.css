@@ -1,0 +1,3 @@
+/* Care's colour, the same one its icons use. */
+:root { --brand: #A8E02A; --brand-ink: #A8E02A; --brand-deep: #2E4A0C; --care: #A8E02A; --care-ink: #A8E02A; }
+@media (prefers-color-scheme: light) { :root { --brand-ink: #4C7A06; --care-ink: #4C7A06; } }

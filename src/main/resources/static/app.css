@@ -9,7 +9,8 @@
     --night: #0F120C;
     --text: #EEF3E6;
     --soft: #A0AA92;
-    --gold: #A8E02A;   /* Care's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold: var(--brand);   /* Care's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
     --amber: #3FD08A;  /* mint */
     --sun: #DDF59A;    /* pale lime */
     --flame: #F2D33A;  /* sunflower */
@@ -22,7 +23,6 @@
     --glass-touch: rgba(22, 28, 18, .42);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
-    --gold-ink: var(--gold);   /* the colour as text: links */
 }
 @media (prefers-color-scheme: light) {
     :root {
@@ -36,7 +36,6 @@
         --glass-touch: rgba(255, 255, 255, .66);
         --shadow: rgba(40, 70, 20, .18);
         --field-opacity: .34;
-        --gold-ink: #4C7A06;
     }
 }
 
