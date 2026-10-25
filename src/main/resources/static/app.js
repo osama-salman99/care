@@ -302,7 +302,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       named[m.id] = true;
       section.appendChild(h);
       var list = el('div', 'list');
-      g.ids.forEach(function (id) { list.appendChild(stepCard(data.steps[id])); });
+      g.ids.forEach(function (id) { list.appendChild(stepCard(data.steps[id], m.name)); });
       section.appendChild(list);
       page.appendChild(section);
     });
@@ -365,7 +365,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }, 1200);
   }
 
-  function stepCard(s) {
+  function stepCard(s, when) {
     var key = chosen + '|' + s.id;
     var done = !!data.done[key];
     var skipped = !done && isSkipped(chosen, s.id);
@@ -383,7 +383,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     tick.disabled = chosen > addDays(data.today, 1);
     row.appendChild(tick);
-    var bell = bellButton(s, done || skipped);
+    var bell = bellButton(s, done || skipped, when);
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', s.title));
     var sub = el('div', 'sub');
@@ -612,11 +612,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   var BELL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 
-  // Today's items with a daily reminder get a small bell while their reminder is not in the panel: one tap puts
-  // it there again, so it is still waiting there until the item is done.
-  function bellButton(s, finished) {
-    var text = data.daily && data.daily[s.id];
-    if (!text || finished || chosen !== data.today || !pushReg || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
+  // Every item still to do today gets a small bell while it has no notification in the panel: one tap puts one
+  // there (the daily reminder's own words for the items that have one), so it waits there until the item is done.
+  function bellButton(s, finished, when) {
+    var text = (data.daily && data.daily[s.id]) || { title: s.title, body: when };
+    if (finished || chosen !== data.today || !pushReg || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
     var b = button('bellbtn', null, 'Remind me again', function () {
       inPanel[s.id] = true;
       remindAgain(s.id, text);
@@ -632,13 +632,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // Asked for again today: kept in this phone's storage so the app also puts it back after it was cleared.
   function asked() {
-    try { var a = JSON.parse(localStorage.getItem('care-asked') || '{}'); return a.day === data.today ? a.tags : {}; }
+    try { var a = JSON.parse(localStorage.getItem('care-asked') || '{}'); return a.day === data.today && a.texts ? a.texts : {}; }
     catch (e) { return {}; }
   }
 
   function remindAgain(tag, text) {
     showReminder(tag, text).catch(function () {});
-    try { var t = asked(); t[tag] = true; localStorage.setItem('care-asked', JSON.stringify({ day: data.today, tags: t })); } catch (e) {}
+    try { var t = asked(); t[tag] = text; localStorage.setItem('care-asked', JSON.stringify({ day: data.today, texts: t })); } catch (e) {}
   }
 
   // Which notifications are in the panel; draws again only when that changed, so the bells match.
@@ -659,8 +659,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var again = asked();
       var all = data.waiting.slice();
       Object.keys(again).forEach(function (tag) {
-        if (data.daily[tag] && !all.some(function (w) { return w.tag === tag; })) {
-          all.push({ tag: tag, title: data.daily[tag].title, body: data.daily[tag].body, url: '/', steps: [tag] });
+        if (data.steps[tag] && !all.some(function (w) { return w.tag === tag; })) {
+          all.push({ tag: tag, title: again[tag].title, body: again[tag].body, url: '/', steps: [tag] });
         }
       });
       all.forEach(function (w) {
