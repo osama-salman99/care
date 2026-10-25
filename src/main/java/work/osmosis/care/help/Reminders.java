@@ -95,7 +95,7 @@ public class Reminders {
         }
     }
 
-    /** One of the daily reminders: its tag, its time, what it says under "Care", and the steps it waits on. */
+    /** One of the daily reminders: its tag (the step's id, which the page uses to clear it when ticked), its time, what it says under "Care", and the steps it waits on. */
     record Daily(String which, LocalTime at, String body, String... steps) {}
 
     private List<Daily> daily() {

@@ -377,7 +377,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var tick = button('tick' + (done ? ' on' : ''), null, done ? 'Not done' : 'Done', function () {
       holdOrder();
       data.done[key] = !done;   // shows at once; the answer from the server confirms it
-      if (!done) { delete data.skipped[key]; }
+      if (!done) { delete data.skipped[key]; clearReminder(s.id); }
       render();
       send('PUT', '/api/ticks', { date: chosen, step: s.id, done: !done });
     });
@@ -405,7 +405,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var actions = el('div', 'actions');
         actions.appendChild(button('btn small', skipped ? 'Undo skip' : 'Skip', null, function () {
           holdOrder();
-          if (skipped) { delete data.skipped[key]; } else { data.skipped[key] = true; }
+          if (skipped) { delete data.skipped[key]; } else { data.skipped[key] = true; clearReminder(s.id); }
           render();
           send('PUT', '/api/skips', { date: chosen, step: s.id, skipped: !skipped });
         }));
@@ -620,6 +620,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url } });
         }
       });
+    }).catch(function () {});
+  }
+
+  // Ticking or skipping today's step takes its reminder out of the panel at once (each daily reminder is tagged
+  // with its step's id).
+  function clearReminder(id) {
+    if (chosen !== data.today || !pushReg || !pushReg.getNotifications) { return; }
+    pushReg.getNotifications({ tag: id }).then(function (shown) {
+      shown.forEach(function (n) { if (n.tag === id) { n.close(); } });
     }).catch(function () {});
   }
 
