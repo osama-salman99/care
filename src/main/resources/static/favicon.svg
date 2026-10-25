@@ -1,9 +1,10 @@
 <!--
-  Care's logo (a leaf), flat in its own colour on a dark tile of the same hue: the browser-tab
-  version. The home-screen icons are the same logo drawn as lit glass on that tile.
+  Care's logo (a leaf), flat in its own colour with no tile behind it: the browser-tab version.
+  It takes the app's deeper colour on a light tab bar and its bright one on a dark tab bar. The home-screen
+  icons are the same logo drawn as lit glass on a dark tile.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <defs><linearGradient id="t" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#0d333b"/><stop offset="1" stop-color="#03141a"/></linearGradient></defs>
-  <rect width="64" height="64" rx="14" fill="url(#t)"/>
-  <g transform="translate(32 32) scale(0.74) translate(-50 -50)" fill="#7FE6F2" color="#7FE6F2"><mask id="carefm" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M40 62L64 38" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/></mask><path mask="url(#carefm)" d="M28 74C16 40 44 14 84 16C86 56 62 86 28 74Z"/><path d="M20 82L30 72" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="6"/></g>
+  <style>.i{color:#2AA9C4}@media (prefers-color-scheme:dark){.i{color:#7FE6F2}}</style>
+  <defs></defs>
+  <g transform="translate(32 32) scale(1.094) translate(-32.4 -32.3)"><g class="i" transform="translate(32 32) scale(0.74) translate(-50 -50)" fill="currentColor"><mask id="carefm" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M40 62L64 38" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/></mask><path mask="url(#carefm)" d="M28 74C16 40 44 14 84 16C86 56 62 86 28 74Z"/><path d="M20 82L30 72" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="6"/></g></g>
 </svg>
