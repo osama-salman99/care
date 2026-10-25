@@ -609,6 +609,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   var pushReg = null;
   var inPanel = {};   // tag -> true for the notifications in the panel just now
+  var panelKnown = false;   // no bells until the panel has been looked at, so none flashes on opening
 
   var BELL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 
@@ -616,7 +617,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // there (the daily reminder's own words for the items that have one), so it waits there until the item is done.
   function bellButton(s, finished, when) {
     var text = (data.daily && data.daily[s.id]) || { title: s.title, body: when };
-    if (finished || chosen !== data.today || !pushReg || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
+    if (finished || chosen !== data.today || !pushReg || !panelKnown || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
     var b = button('bellbtn', null, 'Remind me again', function () {
       inPanel[s.id] = true;
       remindAgain(s.id, text);
@@ -648,7 +649,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     pushReg.getNotifications().then(function (shown) {
       var now = {};
       shown.forEach(function (n) { if (n.tag) { now[n.tag] = true; } });
-      if (Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { inPanel = now; render(); }
+      if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { panelKnown = true; inPanel = now; render(); }
     }).catch(function () {});
   }
 
