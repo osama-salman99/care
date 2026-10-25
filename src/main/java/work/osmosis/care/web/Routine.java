@@ -52,16 +52,6 @@ public class Routine {
 
     public boolean hasStep(String id) { return steps.contains(id); }
 
-    /** A step's title as the page shows it, or its id if it has none. */
-    public String title(String id) {
-        for (JsonNode s : plan.path("steps")) {
-            if (s.path("id").asString().equals(id)) {
-                return s.path("title").asString(id);
-            }
-        }
-        return id;
-    }
-
     public boolean hasQuestion(String id) { return questions.contains(id); }
 
     public Set<String> questions() { return questions; }

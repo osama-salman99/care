@@ -220,33 +220,34 @@ class ApiTest {
 
     @Test
     void eachReminderIsPushedOnceADay() {
-        // A whole Monday and a whole Sunday, minute by minute: the four daily ones each day, the check-in on Sunday.
+        // A whole Monday and a whole Sunday, minute by minute: the five daily ones each day, the check-in on Sunday.
         for (ZonedDateTime day : List.of(MONDAY, MONDAY.plusDays(6))) {
             for (int minute = 0; minute < 24 * 60; minute++) {
                 reminders.runAt(day.withHour(minute / 60).withMinute(minute % 60));
             }
         }
-        verify(ntfy, times(9)).send(anyString(), anyString(), anyString());
-        verify(ntfy, times(2)).send(eq("Care: multivitamin"), anyString(), anyString());
-        verify(ntfy, times(2)).send(eq("Care: Omega-3 and vitamin"), anyString(), anyString());
-        verify(ntfy, times(2)).send(eq("Care: lip balm"), eq("Morning lip balm."), anyString());
-        verify(ntfy, times(2)).send(eq("Care: lip balm"), eq("Lip balm before bed."), anyString());
+        verify(ntfy, times(11)).send(anyString(), anyString(), anyString());
+        verify(ntfy, times(2)).send(eq("Care"), eq("Multivitamin"), anyString());
+        verify(ntfy, times(2)).send(eq("Care"), eq("Omega-3"), anyString());
+        verify(ntfy, times(2)).send(eq("Care"), eq("Vitamin"), anyString());
+        verify(ntfy, times(4)).send(eq("Care"), eq("Lip balm"), anyString());
         verify(ntfy).send(eq("Care: how was this week?"), anyString(), anyString());
     }
 
     @Test
     void aDailyReminderWaitsOnlyForWhatIsStillToDo() throws Exception {
         LocalDate monday = MONDAY.toLocalDate();
-        assertThat(reminders.step(monday, "t", "Both.", "omega3", "vitamin")[1]).isEqualTo("Both.");
+        assertThat(reminders.step(monday, "Omega-3", "omega3")).isNotNull();
         mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"omega3\",\"done\":true}"))
                 .andExpect(status().isOk());
-        assertThat(reminders.step(monday, "t", "Both.", "omega3", "vitamin")[1]).isEqualTo("Vitamin.");
         mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"vitamin\",\"skipped\":true}"))
                 .andExpect(status().isOk());
-        assertThat(reminders.step(monday, "t", "Both.", "omega3", "vitamin")).isNull();
+        assertThat(reminders.step(monday, "Omega-3", "omega3")).isNull();
         reminders.runAt(MONDAY.withHour(7).withMinute(1));
-        verify(ntfy).send(eq("Care: multivitamin"), anyString(), anyString());
-        verify(ntfy, never()).send(eq("Care: Omega-3 and vitamin"), anyString(), anyString());
+        verify(ntfy).send(eq("Care"), eq("Multivitamin"), anyString());
+        verify(ntfy).send(eq("Care"), eq("Lip balm"), anyString());
+        verify(ntfy, never()).send(eq("Care"), eq("Omega-3"), anyString());
+        verify(ntfy, never()).send(eq("Care"), eq("Vitamin"), anyString());
     }
 
     @Test
@@ -256,8 +257,8 @@ class ApiTest {
         mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"multivitamin\",\"done\":true}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/care").cookie(SIGNED_IN))
-                .andExpect(jsonPath("$.waiting[*].tag").value(org.hamcrest.Matchers.contains("vitamins", "lipam")))
-                .andExpect(jsonPath("$.waiting[0].steps[1]").value("vitamin"));
+                .andExpect(jsonPath("$.waiting[*].tag").value(org.hamcrest.Matchers.contains("omega3", "vitamin", "lipam")))
+                .andExpect(jsonPath("$.waiting[1].steps[0]").value("vitamin"));
     }
 
     static final String PHONE = "{\"endpoint\":\"https://web.push.apple.com/QGuQyavXutnMsQGRwDnaCo\","

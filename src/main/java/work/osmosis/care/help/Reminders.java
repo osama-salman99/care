@@ -1,6 +1,7 @@
 package work.osmosis.care.help;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -22,8 +23,8 @@ import work.osmosis.care.domain.TickRepository;
 import work.osmosis.care.web.Routine;
 
 /**
- * Care's notifications: every day, the multivitamin, the vitamins (omega-3 and vitamin) and the lip balm, morning and bedtime,
- * each only while that day's step is still neither ticked nor skipped; and on Sunday evening the weekly check-in,
+ * Care's notifications: every morning one each for the multivitamin, omega-3, vitamin and the lip balm, and at night the lip balm again, each only while that
+ * day's step is still neither ticked nor skipped; and on Sunday evening the weekly check-in,
  * if this week has no answers yet. Each is sent once a day, remembered in the settings so a restart doesn't send it
  * twice, and not at all if the service was down for more than two hours past its time. The scheduler also keeps today's weather fresh
  * for the page.
@@ -46,7 +47,7 @@ public class Reminders {
     private final boolean enabled;
     private final LocalTime checkin;
     private final LocalTime morning;
-    private final LocalTime bedtime;
+    private final LocalTime night;
     private final Clock clock = Clock.systemUTC();
 
     @Autowired
@@ -55,7 +56,7 @@ public class Reminders {
                      @Value("${care.reminders.enabled:true}") boolean enabled,
                      @Value("${care.reminders.checkin}") String checkin,
                      @Value("${care.reminders.morning}") String morning,
-                     @Value("${care.reminders.bedtime}") String bedtime) {
+                     @Value("${care.reminders.night}") String night) {
         this.ratings = ratings;
         this.ticks = ticks;
         this.skips = skips;
@@ -67,7 +68,7 @@ public class Reminders {
         this.enabled = enabled;
         this.checkin = LocalTime.parse(checkin);
         this.morning = LocalTime.parse(morning);
-        this.bedtime = LocalTime.parse(bedtime);
+        this.night = LocalTime.parse(night);
     }
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 5_000)
@@ -87,22 +88,23 @@ public class Reminders {
             return;
         }
         for (Daily d : daily()) {
-            maybe(d.which(), d.at(), now, () -> step(today, d.title(), d.body(), d.steps()));
+            maybe(d.which(), d.at(), now, () -> step(today, d.body(), d.steps()));
         }
         if (today.getDayOfWeek() == DayOfWeek.SUNDAY) {
             maybe("checkin", checkin, now, () -> checkin(today));
         }
     }
 
-    /** One of the daily reminders: its tag, its time, its words, and the steps it waits on. */
-    record Daily(String which, LocalTime at, String title, String body, String... steps) {}
+    /** One of the daily reminders: its tag, its time, what it says under "Care", and the steps it waits on. */
+    record Daily(String which, LocalTime at, String body, String... steps) {}
 
     private List<Daily> daily() {
         return List.of(
-                new Daily("multivitamin", morning, "Care: multivitamin", "Time for your multivitamin.", "multivitamin"),
-                new Daily("vitamins", morning, "Care: Omega-3 and vitamin", "Time for your vitamins.", "omega3", "vitamin"),
-                new Daily("lipam", morning, "Care: lip balm", "Morning lip balm.", "lipam"),
-                new Daily("lippm", bedtime, "Care: lip balm", "Lip balm before bed.", "lippm"));
+                new Daily("multivitamin", morning, "Multivitamin", "multivitamin"),
+                new Daily("omega3", morning, "Omega-3", "omega3"),
+                new Daily("vitamin", morning, "Vitamin", "vitamin"),
+                new Daily("lipam", morning, "Lip balm", "lipam"),
+                new Daily("lippm", night, "Lip balm", "lippm"));
     }
 
     /**
@@ -114,7 +116,7 @@ public class Reminders {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Daily d : daily()) {
             boolean sent = settings.findById("reminder-" + d.which()).map(Setting::getValue).filter(today.toString()::equals).isPresent();
-            String[] m = sent ? step(today, d.title(), d.body(), d.steps()) : null;
+            String[] m = sent ? step(today, d.body(), d.steps()) : null;
             if (m != null) {
                 out.add(Map.of("tag", d.which(), "title", m[0], "body", m[1], "url", m[2], "steps", List.of(d.steps())));
             }
@@ -126,7 +128,8 @@ public class Reminders {
         LocalTime t = now.toLocalTime();
         String key = "reminder-" + which;
         String today = now.toLocalDate().toString();
-        if (t.isBefore(at) || t.isAfter(at.plusHours(2)) || settings.findById(key).map(Setting::getValue).filter(today::equals).isPresent()) {
+        // Within two hours of its time, and the same day: a 23:00 reminder's window ends at midnight, not 01:00.
+        if (t.isBefore(at) || Duration.between(at, t).compareTo(Duration.ofHours(2)) > 0 || settings.findById(key).map(Setting::getValue).filter(today::equals).isPresent()) {
             return;
         }
         String[] m = message.get();
@@ -145,21 +148,17 @@ public class Reminders {
 
     /**
      * {title, body, click} for a daily step reminder, or null when none of its steps falls on that day or all of
-     * them are already ticked or skipped. With several steps, the body names the ones still to do.
+     * them are already ticked or skipped.
      */
-    public String[] step(LocalDate day, String title, String body, String... stepIds) {
+    public String[] step(LocalDate day, String body, String... stepIds) {
         List<String> due = routine.due(day);
-        List<String> left = new ArrayList<>();
         for (String id : stepIds) {
             if (due.contains(id) && ticks.findByDoneOnAndStepId(day, id).isEmpty()
                     && skips.findBySkippedOnAndStepId(day, id).isEmpty()) {
-                left.add(routine.title(id));
+                return new String[] {"Care", body, SITE};
             }
         }
-        if (left.isEmpty()) {
-            return null;
-        }
-        return new String[] {title, left.size() < stepIds.length ? left.getFirst() + "." : body, SITE};
+        return null;
     }
 
     /** {title, body, click} for the weekly check-in, or null when this week is already answered. */

@@ -16,8 +16,8 @@ Page: https://care.example.test (behind the example.test sign-in).
   A step can also be skipped for the day (no product, or not today): it moves down with the done ones;
   "Undo skip" puts it back, and ticking it marks it done after all. Once a day is over, whatever was left
   unticked shows as skipped too. Skipped steps, either kind, count as missed in the day's ring.
-- **Phone reminders**: every day at 07:00 the multivitamin, the vitamins (omega-3 and vitamin) and the morning lip balm, and at
-  23:00 the bedtime lip balm, each only while its step is still neither ticked nor skipped; on Sunday at 19:00 the
+- **Phone reminders**: every day at 07:00 four notifications, "Multivitamin", "Omega-3", "Vitamin" and "Lip balm", and at 23:00 "Lip balm" again for the bedtime one, each only while
+  its step is still neither ticked nor skipped; on Sunday at 19:00 the
   week's check-in when it is still empty. Each is sent once a day, and not at all if the service was down for more
   than two hours past its time. Opening the app can clear its notifications, so when it closes it puts back today's
   daily reminders that are still to do, and takes away those that are done or skipped. It can be turned off at the foot of Today.
