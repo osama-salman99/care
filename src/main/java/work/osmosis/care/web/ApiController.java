@@ -109,6 +109,7 @@ public class ApiController {
         out.put("weather", w == null || w.advice() == null ? null : w.advice());
         out.put("reminders", !settings.existsById(Reminders.SETTING_OFF));
         out.put("waiting", reminders.waiting(today));
+        out.put("daily", reminders.dailyBodies());
         out.put("cartList", cart.listName());
         return out;
     }

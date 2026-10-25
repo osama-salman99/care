@@ -8,6 +8,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -105,6 +106,15 @@ public class Reminders {
                 new Daily("vitamin", morning, "Vitamin", "vitamin"),
                 new Daily("lipam", morning, "Lip balm", "lipam"),
                 new Daily("lippm", night, "Lip balm", "lippm"));
+    }
+
+    /** What each daily reminder says, by its tag (the step's id): the page's bell sends it again from these. */
+    public Map<String, String> dailyBodies() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Daily d : daily()) {
+            out.put(d.which(), d.body());
+        }
+        return out;
     }
 
     /**

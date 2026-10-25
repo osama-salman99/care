@@ -391,6 +391,18 @@ a { color: var(--gold-ink); }
 .cartbtn.done { cursor: default; background: transparent; border-color: transparent; color: var(--amber); padding-right: 4px; }
 .btn:disabled { opacity: .55; cursor: default; }
 
+/* The small bell that puts an item's reminder back in the notifications panel. */
+.bellbtn {
+    flex: none; width: 30px; height: 30px; margin: -2px -4px -2px 0; padding: 0;
+    display: grid; place-items: center; border-radius: 50%;
+    color: var(--soft); background: transparent; border: 0;
+    cursor: pointer; touch-action: manipulation;
+    transition: background 200ms ease, color 200ms ease;
+}
+.bellbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bellbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.bellbtn:active { color: var(--text); background: rgba(var(--lift), .10); transition-duration: 60ms; }
+
 /* ── Phone reminders, at the foot of Today ── */
 .reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; color: var(--soft); font-size: 13px; font-weight: 300; }
 .reminders .btn { flex: none; }
@@ -440,6 +452,7 @@ a { color: var(--gold-ink); }
     .day:hover { background: rgba(var(--lift), .06); }
     .nav:not(:disabled):hover { color: var(--text); background: rgba(var(--lift), .06); }
     .segbtn:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
+    .bellbtn:hover { color: var(--text); background: rgba(var(--lift), .08); }
     .cartbtn:not(:disabled):not(.done):hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
 }
 .cartbtn:not(:disabled):not(.done):active { background: color-mix(in srgb, var(--gold) 24%, transparent); transform: scale(.97); transition-duration: 60ms; }

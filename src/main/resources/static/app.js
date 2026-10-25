@@ -383,6 +383,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     tick.disabled = chosen > addDays(data.today, 1);
     row.appendChild(tick);
+    var bell = bellButton(s, done || skipped);
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', s.title));
     var sub = el('div', 'sub');
@@ -393,6 +394,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     grow.addEventListener('click', function () { open[s.id] = !open[s.id]; render(); });
     row.appendChild(grow);
     if (s.minutes) { row.appendChild(el('span', 'mins', s.minutes)); }
+    if (bell) { row.appendChild(bell); }
     card.appendChild(row);
     if (open[s.id]) {
       var detail = el('div', 'detail');
@@ -606,13 +608,62 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   var pushReg = null;
+  var inPanel = {};   // tag -> true for the notifications in the panel just now
+
+  var BELL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
+
+  // Today's items with a daily reminder get a small bell while their reminder is not in the panel: one tap puts
+  // it there again, so it is still waiting there until the item is done.
+  function bellButton(s, finished) {
+    var body = data.daily && data.daily[s.id];
+    if (!body || finished || chosen !== data.today || !pushReg || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
+    var b = button('bellbtn', null, 'Remind me again', function () {
+      inPanel[s.id] = true;
+      remindAgain(s.id, body);
+      render();
+    });
+    b.innerHTML = BELL_ICON;
+    return b;
+  }
+
+  function showReminder(tag, body) {
+    return pushReg.showNotification('Care', { body: body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/' } });
+  }
+
+  // Asked for again today: kept in this phone's storage so the app also puts it back after it was cleared.
+  function asked() {
+    try { var a = JSON.parse(localStorage.getItem('care-asked') || '{}'); return a.day === data.today ? a.tags : {}; }
+    catch (e) { return {}; }
+  }
+
+  function remindAgain(tag, body) {
+    showReminder(tag, body).catch(function () {});
+    try { var t = asked(); t[tag] = true; localStorage.setItem('care-asked', JSON.stringify({ day: data.today, tags: t })); } catch (e) {}
+  }
+
+  // Which notifications are in the panel; draws again only when that changed, so the bells match.
+  function refreshPanel() {
+    if (!pushReg || !pushReg.getNotifications || !data) { return; }
+    pushReg.getNotifications().then(function (shown) {
+      var now = {};
+      shown.forEach(function (n) { if (n.tag) { now[n.tag] = true; } });
+      if (Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { inPanel = now; render(); }
+    }).catch(function () {});
+  }
 
   // Opening the app can clear its notifications from the panel. So on the way out, today's reminders that are
   // still to do go back in (by tag, so none shows twice), and those whose steps are now done or skipped go.
   function putBackReminders() {
     if (!pushReg || !data || !data.waiting || Notification.permission !== 'granted' || !pushReg.getNotifications) { return; }
     pushReg.getNotifications().then(function (shown) {
-      data.waiting.forEach(function (w) {
+      var again = asked();
+      var all = data.waiting.slice();
+      Object.keys(again).forEach(function (tag) {
+        if (data.daily[tag] && !all.some(function (w) { return w.tag === tag; })) {
+          all.push({ tag: tag, title: 'Care', body: data.daily[tag], url: '/', steps: [tag] });
+        }
+      });
+      all.forEach(function (w) {
         var left = w.steps.some(function (id) { return !data.done[data.today + '|' + id] && !data.skipped[data.today + '|' + id]; });
         var there = shown.filter(function (n) { return n.tag === w.tag; });
         if (!left) { there.forEach(function (n) { n.close(); }); return; }
@@ -627,6 +678,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // with its step's id).
   function clearReminder(id) {
     if (chosen !== data.today || !pushReg || !pushReg.getNotifications) { return; }
+    delete inPanel[id];
     pushReg.getNotifications({ tag: id }).then(function (shown) {
       shown.forEach(function (n) { if (n.tag === id) { n.close(); } });
     }).catch(function () {});
@@ -636,7 +688,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
     navigator.serviceWorker.register('/sw.js').then(function (reg) {
       pushReg = reg;
-      if (Notification.permission === 'granted') { subscribe(reg); return; }
+      if (Notification.permission === 'granted') { subscribe(reg); refreshPanel(); return; }
       askForPush(reg, Notification.permission === 'denied');
     }).catch(function () {});
   }
@@ -691,7 +743,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   window.addEventListener('hashchange', function () { tab = tabFromHash(); render(); });
   // Back on the page after a while (the phone's app switcher): fetch again, the day may have moved on.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { putBackReminders(); } else { load(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { putBackReminders(); } else { load(); refreshPanel(); } });
   load();
   setUpPush();
 })();
