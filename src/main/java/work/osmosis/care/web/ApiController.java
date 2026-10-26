@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -107,7 +108,8 @@ public class ApiController {
                 .toList());
         Weather.Today w = weather.known(today);
         out.put("weather", w == null || w.advice() == null ? null : w.advice());
-        out.put("reminders", !settings.existsById(Reminders.SETTING_OFF));
+        out.put("checkinReminder", !settings.existsById(Reminders.CHECKIN_OFF));
+        out.put("checkinTime", reminders.checkinTime().toString());
         out.put("waiting", reminders.waiting(today));
         out.put("daily", reminders.dailyTexts());
         out.put("cartList", cart.listName());
@@ -221,15 +223,24 @@ public class ApiController {
         return Map.of("added", product.path("name").asString(), "list", cart.listName());
     }
 
-    /** {reminders: true/false}: the phone pushes on or off. */
+    /** {checkinReminder: true/false, checkinTime: "HH:MM"}: the Sunday check-in reminder on or off, and when. */
     @PutMapping("/api/settings")
     public Map<String, Object> settings(@RequestBody Map<String, Object> body) {
-        if (body.get("reminders") instanceof Boolean on) {
+        if (body.get("checkinReminder") instanceof Boolean on) {
             if (on) {
-                settings.deleteById(Reminders.SETTING_OFF);
+                settings.deleteById(Reminders.CHECKIN_OFF);
             } else {
-                settings.save(new Setting(Reminders.SETTING_OFF, "true"));
+                settings.save(new Setting(Reminders.CHECKIN_OFF, "true"));
             }
+        }
+        if (body.containsKey("checkinTime")) {
+            LocalTime at;
+            try {
+                at = LocalTime.parse(String.valueOf(body.get("checkinTime")));
+            } catch (java.time.format.DateTimeParseException e) {
+                throw bad("A time looks like 19:00.");
+            }
+            settings.save(new Setting(Reminders.CHECKIN_TIME, at.withSecond(0).withNano(0).toString()));
         }
         return everything();
     }

@@ -132,7 +132,8 @@ class ApiTest {
                 .andExpect(jsonPath("$.today").value("2026-09-14"))
                 .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].phase").value(contains("treatment")))
                 .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", hasItem("scrub")))
-                .andExpect(jsonPath("$.reminders").value(true));
+                .andExpect(jsonPath("$.checkinReminder").value(true))
+                .andExpect(jsonPath("$.checkinTime").value("19:00"));
     }
 
     @Test
@@ -209,13 +210,25 @@ class ApiTest {
     }
 
     @Test
-    void remindersCanBeTurnedOff() throws Exception {
-        mvc.perform(json(put("/api/settings"), "{\"reminders\":false}"))
-                .andExpect(jsonPath("$.reminders").value(false));
+    void checkinReminderCanBeTurnedOff() throws Exception {
+        mvc.perform(json(put("/api/settings"), "{\"checkinReminder\":false}"))
+                .andExpect(jsonPath("$.checkinReminder").value(false));
         reminders.runAt(MONDAY.plusDays(6).withHour(19).withMinute(1));
         verify(ntfy, never()).send(anyString(), anyString(), anyString());
-        mvc.perform(json(put("/api/settings"), "{\"reminders\":true}"))
-                .andExpect(jsonPath("$.reminders").value(true));
+        mvc.perform(json(put("/api/settings"), "{\"checkinReminder\":true}"))
+                .andExpect(jsonPath("$.checkinReminder").value(true));
+    }
+
+    @Test
+    void checkinReminderTimeCanBeChanged() throws Exception {
+        mvc.perform(json(put("/api/settings"), "{\"checkinTime\":\"20:30\"}"))
+                .andExpect(jsonPath("$.checkinTime").value("20:30"));
+        mvc.perform(json(put("/api/settings"), "{\"checkinTime\":\"teatime\"}"))
+                .andExpect(status().isBadRequest());
+        reminders.runAt(MONDAY.plusDays(6).withHour(19).withMinute(1));
+        verify(ntfy, never()).send(anyString(), anyString(), anyString());
+        reminders.runAt(MONDAY.plusDays(6).withHour(20).withMinute(31));
+        verify(ntfy).send(anyString(), anyString(), anyString());
     }
 
     @Test

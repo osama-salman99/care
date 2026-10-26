@@ -406,9 +406,11 @@ a { color: var(--gold-ink); }
 .bellbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .bellbtn:active { color: var(--text); background: rgba(var(--lift), .10); transition-duration: 60ms; }
 
-/* ── Phone reminders, at the foot of Today ── */
+/* ── The check-in reminder, at the foot of Check-in ── */
 .reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; color: var(--soft); font-size: 13px; font-weight: 300; }
 .reminders .btn { flex: none; }
+/* 16px, or iOS zooms the page when it is tapped. */
+.timein { font: inherit; font-size: 16px; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid rgba(var(--lift), .25); padding: 2px 0; margin-left: 4px; }
 
 /* ── Check-in: four answers in a row, the chosen one lit in the problem's colour ── */
 .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }

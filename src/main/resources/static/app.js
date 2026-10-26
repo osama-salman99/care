@@ -310,15 +310,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       section.appendChild(list);
       page.appendChild(section);
     });
-
-    var foot = el('div', 'reminders');
-    foot.appendChild(el('span', null, data.reminders
-      ? 'Check-in reminder: Sun 19:00'
-      : 'Check-in reminder: off'));
-    foot.appendChild(button('btn small', data.reminders ? 'Turn off' : 'Turn on', null, function () {
-      send('PUT', '/api/settings', { reminders: !data.reminders });
-    }));
-    page.appendChild(foot);
   }
 
   // Each moment splits into the steps still to do and the ones done, under the same heading; every
@@ -569,6 +560,26 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     page.appendChild(list);
     page.appendChild(el('h2', null, 'Over the weeks'));
     page.appendChild(progress());
+
+    // The Sunday reminder to do this, and when it comes.
+    var foot = el('div', 'reminders');
+    var said = el('span', null, data.checkinReminder ? 'Reminder: Sundays at ' : 'Reminder: off');
+    if (data.checkinReminder) {
+      var at = document.createElement('input');
+      at.type = 'time';
+      at.className = 'timein';
+      at.value = data.checkinTime;
+      at.setAttribute('aria-label', 'Reminder time');
+      at.addEventListener('change', function () {
+        if (at.value && at.value !== data.checkinTime) { send('PUT', '/api/settings', { checkinTime: at.value }); }
+      });
+      said.appendChild(at);
+    }
+    foot.appendChild(said);
+    foot.appendChild(button('btn small', data.checkinReminder ? 'Turn off' : 'Turn on', null, function () {
+      send('PUT', '/api/settings', { checkinReminder: !data.checkinReminder });
+    }));
+    page.appendChild(foot);
   }
 
   // Each problem as a row of weeks, a fuller dot for a worse week: is it getting better?

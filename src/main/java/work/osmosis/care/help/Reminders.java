@@ -34,7 +34,8 @@ import work.osmosis.care.web.Routine;
 public class Reminders {
 
     public static final ZoneId HOME = ZoneId.of("Europe/Amsterdam");
-    public static final String SETTING_OFF = "reminders-off";
+    public static final String CHECKIN_OFF = "checkin-off";
+    public static final String CHECKIN_TIME = "checkin-time";
     static final String SITE = "https://care.example.test/";
 
     private final RatingRepository ratings;
@@ -85,15 +86,17 @@ public class Reminders {
     public void runAt(ZonedDateTime now) {
         LocalDate today = now.toLocalDate();
         weather.refresh(today);
-        if (settings.existsById(SETTING_OFF)) {
-            return;
-        }
         for (Daily d : daily()) {
             maybe(d.which(), d.at(), now, () -> step(today, d.title(), d.hint(), d.steps()));
         }
-        if (today.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            maybe("checkin", checkin, now, () -> checkin(today));
+        if (today.getDayOfWeek() == DayOfWeek.SUNDAY && !settings.existsById(CHECKIN_OFF)) {
+            maybe("checkin", checkinTime(), now, () -> checkin(today));
         }
+    }
+
+    /** When on Sundays the check-in reminder goes out: the time picked on the page, else the configured one. */
+    public LocalTime checkinTime() {
+        return settings.findById(CHECKIN_TIME).map(x -> LocalTime.parse(x.getValue())).orElse(checkin);
     }
 
     /**
