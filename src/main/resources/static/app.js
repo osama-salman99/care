@@ -532,7 +532,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       });
       page.appendChild(list);
     });
-    if (data.routine.shopping) { page.appendChild(el('p', 'empty', data.routine.shopping)); }
   }
 
   // ── Check-in: once a week, how bad each problem was ──
