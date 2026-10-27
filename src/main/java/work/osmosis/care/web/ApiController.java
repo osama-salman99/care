@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import work.osmosis.care.domain.Added;
+import work.osmosis.care.domain.AddedRepository;
 import work.osmosis.care.domain.Rating;
 import work.osmosis.care.domain.RatingRepository;
 import work.osmosis.care.domain.Setting;
@@ -54,6 +58,7 @@ public class ApiController {
     private final Routine routine;
     private final TickRepository ticks;
     private final SkipRepository skips;
+    private final AddedRepository added;
     private final RatingRepository ratings;
     private final SettingRepository settings;
     private final Weather weather;
@@ -62,11 +67,12 @@ public class ApiController {
     private Clock clock = Clock.systemUTC();
 
     @Autowired
-    public ApiController(Routine routine, TickRepository ticks, SkipRepository skips, RatingRepository ratings, SettingRepository settings,
-                         Weather weather, CartClient cart, Reminders reminders) {
+    public ApiController(Routine routine, TickRepository ticks, SkipRepository skips, AddedRepository added,
+                         RatingRepository ratings, SettingRepository settings, Weather weather, CartClient cart, Reminders reminders) {
         this.routine = routine;
         this.ticks = ticks;
         this.skips = skips;
+        this.added = added;
         this.ratings = ratings;
         this.settings = settings;
         this.weather = weather;
@@ -84,19 +90,26 @@ public class ApiController {
     public Map<String, Object> everything() {
         ticks.flush();
         skips.flush();
+        added.flush();
         ratings.flush();
         LocalDate today = today();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("today", today.toString());
         out.put("routine", routine.plan());
+        var extra = added.findByAddedOnGreaterThanEqual(today.minusDays(DAYS_BACK));
+        Map<LocalDate, Set<String>> extraOn = extra.stream()
+                .collect(Collectors.groupingBy(Added::getAddedOn, Collectors.mapping(Added::getStepId, Collectors.toSet())));
         List<Map<String, Object>> days = new ArrayList<>();
         for (LocalDate d = today.minusDays(DAYS_BACK); !d.isAfter(today.plusDays(DAYS_AHEAD)); d = d.plusDays(1)) {
             String phase = routine.phase(d);
             if (phase != null) {
-                days.add(Map.of("date", d.toString(), "phase", phase, "due", routine.due(d)));
+                days.add(Map.of("date", d.toString(), "phase", phase, "due", routine.due(d, extraOn.getOrDefault(d, Set.of()))));
             }
         }
         out.put("days", days);
+        out.put("added", extra.stream()
+                .map(a -> Map.of("date", a.getAddedOn().toString(), "step", a.getStepId()))
+                .toList());
         out.put("ticks", ticks.findByDoneOnGreaterThanEqualOrderByDoneOnAscTickedAtAsc(today.minusDays(DAYS_BACK)).stream()
                 .map(t -> Map.of("date", t.getDoneOn().toString(), "step", t.getStepId()))
                 .toList());
@@ -148,6 +161,34 @@ public class ApiController {
             ticks.findByDoneOnAndStepId(date, id).ifPresent(ticks::delete);
         } else if (!skipped) {
             existing.ifPresent(skips::delete);
+        }
+        return everything();
+    }
+
+    /**
+     * {date, step, added}: added true puts a step on a day it does not usually fall on, to tick like the others;
+     * false takes it off again, with its tick or skip.
+     */
+    @PutMapping("/api/added")
+    public Map<String, Object> add(@RequestBody Map<String, Object> body) {
+        LocalDate date = day(body.get("date"));
+        if (!(body.get("step") instanceof String id) || !routine.hasStep(id)) {
+            throw bad("There is no such step in the routine.");
+        }
+        if (routine.phase(date) == null) {
+            throw bad("The routine had not started that day.");
+        }
+        boolean on = !Boolean.FALSE.equals(body.get("added"));
+        var existing = added.findByAddedOnAndStepId(date, id);
+        if (on && existing.isEmpty()) {
+            if (routine.due(date).contains(id)) {
+                throw bad("That step is already on that day.");
+            }
+            added.save(new Added(date, id));
+        } else if (!on && existing.isPresent()) {
+            added.delete(existing.get());
+            ticks.findByDoneOnAndStepId(date, id).ifPresent(ticks::delete);
+            skips.findBySkippedOnAndStepId(date, id).ifPresent(skips::delete);
         }
         return everything();
     }

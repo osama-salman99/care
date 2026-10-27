@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -167,6 +168,28 @@ class ApiTest {
                 .andExpect(jsonPath("$.skips", hasSize(0)))
                 .andExpect(jsonPath("$.ticks", hasSize(1)));
         mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"moisturise-the-cat\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aStepFromAnotherDayIsAddedTickedAndTakenOff() throws Exception {
+        String mask = "{\"date\":\"2026-09-14\",\"step\":\"mask\"";
+        // Hair mask is a Tuesday step; added to Monday it joins that day's steps, in the routine's order.
+        mvc.perform(json(put("/api/added"), mask + ",\"added\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added", hasSize(1)))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", hasItem("mask")))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-16')].due[*]", not(hasItem("mask"))));
+        assertThat(routine.due(LocalDate.of(2026, 9, 14))).doesNotContain("mask");
+        mvc.perform(json(put("/api/ticks"), mask + ",\"done\":true}"))
+                .andExpect(jsonPath("$.ticks", hasSize(1)));
+        // Taking it off takes its tick with it.
+        mvc.perform(json(put("/api/added"), mask + ",\"added\":false}"))
+                .andExpect(jsonPath("$.added", hasSize(0)))
+                .andExpect(jsonPath("$.ticks", hasSize(0)))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", not(hasItem("mask"))));
+        // A step that already falls on the day can't be added again.
+        mvc.perform(json(put("/api/added"), "{\"date\":\"2026-09-14\",\"step\":\"scrub\",\"added\":true}"))
                 .andExpect(status().isBadRequest());
     }
 

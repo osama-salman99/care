@@ -27,6 +27,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var planPhase = null;
   var carted = {};
   var bought = {};
+  var picking = false;    // the Add card's list of steps is open
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -93,6 +94,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     data.ticks.forEach(function (t) { data.done[t.date + '|' + t.step] = true; });
     data.skipped = {};
     data.skips.forEach(function (k) { data.skipped[k.date + '|' + k.step] = true; });
+    // Steps put on a day by hand: the server already counts them among that day's steps.
+    var added = answer.added;
+    data.added = {};
+    added.forEach(function (a) { data.added[a.date + '|' + a.step] = true; });
     data.steps = {};
     data.routine.steps.forEach(function (s) { data.steps[s.id] = s; });
     data.areas = {};
@@ -297,8 +302,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var groups = held && held.day === chosen ? held.groups : layout(day);
     var named = {};
     groups.forEach(function (g) {
-      var m = g.key === 'extra' ? { id: null, name: 'From other days' }
-        : data.routine.moments.filter(function (x) { return x.id === g.moment; })[0];
+      var m = data.routine.moments.filter(function (x) { return x.id === g.moment; })[0];
       var section = el('section', 'moment');
       section.dataset.group = g.key;
       var h = el('h2', null, m.name);
@@ -307,29 +311,52 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       named[m.id] = true;
       section.appendChild(h);
       var list = el('div', 'list');
-      g.ids.forEach(function (id) { list.appendChild(stepCard(data.steps[id], m.name, g.key === 'extra')); });
+      g.ids.forEach(function (id) { list.appendChild(stepCard(data.steps[id], m.name)); });
       section.appendChild(list);
       page.appendChild(section);
     });
+    if (chosen <= addDays(data.today, 1)) { page.appendChild(addCard(day)); }
   }
 
-  // Steps that fall on other weekdays, to do today as well. Once ticked one counts as done with its moment,
-  // but never towards the ring.
-  function extras(day) {
-    return data.routine.steps.filter(function (s) {
+  // The last card of the day: opens a list of the steps that fall on other days, to put one on this day too.
+  function addCard(day) {
+    var more = data.routine.steps.filter(function (s) {
       return s.days && Object.keys(s.days).length && day.due.indexOf(s.id) < 0;
-    }).map(function (s) { return s.id; });
+    });
+    var card = el('div', 'card addcard' + (picking ? ' open' : ''));
+    var row = el('div', 'row');
+    row.appendChild(el('span', 'plus'));
+    row.appendChild(el('div', 'grow title', 'Add a step'));
+    row.addEventListener('click', function () { picking = !picking; render(); });
+    card.appendChild(row);
+    if (picking) {
+      var list = el('div', 'detail picks');
+      if (!more.length) { list.appendChild(el('p', null, 'Every step is on this day already.')); }
+      more.forEach(function (s) {
+        var area = data.areas[s.area];
+        var b = button('pick ' + areaClass(s.area), null, 'Add ' + s.title, function () {
+          b.disabled = true;
+          picking = false;
+          held = null;
+          clearTimeout(holdTimer);
+          send('PUT', '/api/added', { date: chosen, step: s.id, added: true });
+        });
+        b.appendChild(el('span', 'dot'));
+        b.appendChild(el('span', 'pt', s.title));
+        if (area) { b.appendChild(el('span', 'area', area.name)); }
+        list.appendChild(b);
+      });
+      card.appendChild(list);
+    }
+    return card;
   }
 
   // Each moment splits into the steps still to do and the ones done, under the same heading; every
-  // group still to do comes first, then the done ones, each half in the day's order. Last come the
-  // steps of other days, while ticking still works.
+  // group still to do comes first, then the done ones, each half in the day's order.
   function layout(day) {
     var todo = [], done = [];
-    var more = extras(day);
-    var extraDone = more.filter(function (id) { return data.done[chosen + '|' + id]; });
     data.routine.moments.forEach(function (m) {
-      var ids = day.due.concat(extraDone).filter(function (id) { return data.steps[id].moment === m.id; });
+      var ids = day.due.filter(function (id) { return data.steps[id].moment === m.id; });
       // Skipped steps are out of the way too, so they sit with the done ones.
       var isDone = function (id) { return !!data.done[chosen + '|' + id] || isSkipped(chosen, id); };
       var open = ids.filter(function (id) { return !isDone(id); });
@@ -337,8 +364,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (open.length) { todo.push({ key: m.id, moment: m.id, ids: open }); }
       if (shut.length) { done.push({ key: m.id + ':done', moment: m.id, ids: shut }); }
     });
-    var left = more.filter(function (id) { return !data.done[chosen + '|' + id]; });
-    if (left.length && chosen <= addDays(data.today, 1)) { done.push({ key: 'extra', moment: null, ids: left }); }
     return todo.concat(done);
   }
 
@@ -374,11 +399,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }, 1200);
   }
 
-  // An extra card is a step from another day: only a tick, never skipped or reminded.
-  function stepCard(s, when, extra) {
+  function stepCard(s, when) {
     var key = chosen + '|' + s.id;
     var done = !!data.done[key];
-    var skipped = !done && !extra && isSkipped(chosen, s.id);
+    var skipped = !done && isSkipped(chosen, s.id);
     var autoSkipped = skipped && !data.skipped[key];
     var card = el('div', 'card ' + areaClass(s.area) + (done ? ' done' : '') + (skipped ? ' skipped' : '')
       + (open[s.id] ? ' open' : ''));
@@ -393,7 +417,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     tick.disabled = chosen > addDays(data.today, 1);
     row.appendChild(tick);
-    var bell = bellButton(s, done || skipped || extra, when);
+    var bell = bellButton(s, done || skipped, when);
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', s.title));
     var sub = el('div', 'sub');
@@ -413,16 +437,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var p = s.product && data.products[s.product];
       if (p) { detail.appendChild(productLine(p)); }
       // Skip: left out on purpose today (no product, or just not today). A done step is unticked first.
-      if (!done && !autoSkipped && !tick.disabled && !extra) {
-        var actions = el('div', 'actions');
+      // A step added by hand is taken off the day instead.
+      var actions = el('div', 'actions');
+      if (data.added[key] && !tick.disabled) {
+        actions.appendChild(button('btn small', 'Remove', 'Take it off this day', function () {
+          held = null;
+          clearTimeout(holdTimer);
+          delete open[s.id];
+          send('PUT', '/api/added', { date: chosen, step: s.id, added: false });
+        }));
+      } else if (!done && !autoSkipped && !tick.disabled) {
         actions.appendChild(button('btn small', skipped ? 'Undo skip' : 'Skip', null, function () {
           holdOrder();
           if (skipped) { delete data.skipped[key]; } else { data.skipped[key] = true; clearReminder(s.id); }
           render();
           send('PUT', '/api/skips', { date: chosen, step: s.id, skipped: !skipped });
         }));
-        detail.appendChild(actions);
       }
+      if (actions.children.length) { detail.appendChild(actions); }
       card.appendChild(detail);
     }
     return card;

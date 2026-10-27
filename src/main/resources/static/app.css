@@ -248,6 +248,30 @@ h2 .aside { margin-left: auto; letter-spacing: .08em; text-transform: none; font
 .skip-tag { color: var(--soft); font-style: italic; }
 .detail .actions { display: flex; justify-content: flex-end; }
 
+/* The Add card at the foot of the day: a step card with a plus where the tick would be. */
+.addcard { margin-top: 18px; }
+.addcard .row { cursor: pointer; }
+.addcard .title { color: var(--soft); font-weight: 500; }
+.plus {
+    flex: none; width: 26px; height: 26px; border-radius: 50%; position: relative;
+    border: 2px dashed rgba(var(--lift), .3);
+}
+.plus::before, .plus::after { content: ''; position: absolute; left: 50%; top: 50%; background: var(--soft); transform: translate(-50%, -50%); }
+.plus::before { width: 10px; height: 2px; }
+.plus::after { width: 2px; height: 10px; }
+.addcard.open .plus { transform: rotate(45deg); }
+.picks { gap: 4px; }
+.pick {
+    display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 9px 4px; text-align: left;
+    background: none; border: 0; border-top: 1px solid rgba(var(--lift), .07); color: var(--text);
+    font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation;
+}
+.pick:first-child { border-top: 0; }
+.pick:active { opacity: .6; }
+.pick .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); align-self: center; }
+.pick .pt { flex: 1; font-weight: 500; }
+.pick .area { font-size: 13px; }
+
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
 .title { font-weight: 800; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }

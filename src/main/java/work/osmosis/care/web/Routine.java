@@ -74,6 +74,11 @@ public class Routine {
 
     /** The steps that fall on a day, in the routine's order. */
     public List<String> due(LocalDate day) {
+        return due(day, Set.of());
+    }
+
+    /** The same, with the steps put on that day by hand among them, still in the routine's order. */
+    public List<String> due(LocalDate day, Set<String> extra) {
         String phase = phase(day);
         List<String> out = new ArrayList<>();
         if (phase == null) {
@@ -91,7 +96,7 @@ public class Routine {
                     on |= d.asInt() == weekday;
                 }
             }
-            if (on) {
+            if (on || extra.contains(s.path("id").asString())) {
                 out.add(s.path("id").asString());
             }
         }

@@ -16,8 +16,8 @@ Page: https://care.example.test (behind the example.test sign-in).
   A step can also be skipped for the day (no product, or not today): it moves down with the done ones;
   "Undo skip" puts it back, and ticking it marks it done after all. Once a day is over, whatever was left
   unticked shows as skipped too. Skipped steps, either kind, count as missed in the day's ring.
-  At the bottom, "From other days" lists the steps that fall on other weekdays (the scalp scrub on a Tuesday, say);
-  ticking one marks it done that day and moves it up with its moment's done steps, without counting towards the ring.
+  The "Add a step" card at the bottom puts a step from another weekday on that day too (the scalp scrub on a Tuesday,
+  say): it joins its moment and the day's ring like the day's own steps, and "Remove" takes it off again.
 - **Phone reminders**: every day at 07:00 four notifications, "Multivitamin", "Omega-3", "Vitamin" and "Lip balm" (each titled with the
   item, "Morning" underneath; iOS adds "from Care" itself), and at 23:00 "Lip balm" / "Before bed", each only while
   its step is still neither ticked nor skipped; on Sunday at 19:00 (or the time set on Check-in) the
