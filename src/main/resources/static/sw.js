@@ -12,7 +12,7 @@ self.addEventListener('push', function (event) {
     tag: m.tag || undefined,
     icon: '/icon-192.png',
     silent: true,
-    data: { url: m.url || '/' }
+    data: { url: m.url || '/', tag: m.tag || null }
   }));
 });
 

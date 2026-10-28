@@ -691,7 +691,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function showReminder(tag, text) {
-    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/' } });
+    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/', tag: tag } });
+  }
+
+  // Which step a notification in the panel is for. iOS drops the tag, so the step's id also rides in the
+  // notification's data, and older ones without it are known by their words.
+  function tagOf(n) {
+    if (n.tag) { return n.tag; }
+    if (n.data && n.data.tag) { return n.data.tag; }
+    var texts = Object.assign({}, asked(), data.daily || {});
+    var found = Object.keys(texts).filter(function (id) { return texts[id].title === n.title && texts[id].body === n.body; })[0];
+    if (found) { return found; }
+    return Object.keys(data.steps).filter(function (id) { return data.steps[id].title === n.title; })[0] || null;
   }
 
   // Asked for again today: kept in this phone's storage so the app also puts it back after it was cleared.
@@ -711,7 +722,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!pushReg || !pushReg.getNotifications || !data) { return; }
     pushReg.getNotifications().then(function (shown) {
       var now = {};
-      shown.forEach(function (n) { if (n.tag) { now[n.tag] = true; } });
+      shown.forEach(function (n) { var tag = tagOf(n); if (tag) { now[tag] = true; } });
       if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { panelKnown = true; inPanel = now; render(); }
     }).catch(function () {});
   }
@@ -730,10 +741,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       });
       all.forEach(function (w) {
         var left = w.steps.some(function (id) { return !data.done[data.today + '|' + id] && !data.skipped[data.today + '|' + id]; });
-        var there = shown.filter(function (n) { return n.tag === w.tag; });
+        var there = shown.filter(function (n) { return tagOf(n) === w.tag; });
         if (!left) { there.forEach(function (n) { n.close(); }); return; }
         if (!there.length) {
-          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url } });
+          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag } });
         }
       });
     }).catch(function () {});
@@ -744,8 +755,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function clearReminder(id) {
     if (chosen !== data.today || !pushReg || !pushReg.getNotifications) { return; }
     delete inPanel[id];
-    pushReg.getNotifications({ tag: id }).then(function (shown) {
-      shown.forEach(function (n) { if (n.tag === id) { n.close(); } });
+    pushReg.getNotifications().then(function (shown) {
+      shown.forEach(function (n) { if (tagOf(n) === id) { n.close(); } });
     }).catch(function () {});
   }
 
