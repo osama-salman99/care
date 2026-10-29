@@ -42,5 +42,5 @@ Page: https://care.example.test (behind the example.test sign-in).
 ## Running
 
 Java 25, Spring Boot 4, auth-core and version-core as submodules. Ports 8290 (app) and 8291 (health), both on
-localhost. Data in `./data` (H2). Settings under `care:` in `application.yml` (the reminder times, Cart's address, the
+localhost. Data in the VPS's PostgreSQL (database `care`; tests use in-memory H2). Settings under `care:` in `application.yml` (the reminder times, Cart's address, the
 weather location). Build with `./gradlew clean build --parallel`; pushes to `master` are released and deployed.

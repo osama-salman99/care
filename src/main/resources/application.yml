@@ -2,11 +2,14 @@ spring:
   application:
     name: care
   datasource:
-    # Relative to the systemd WorkingDirectory (/opt/care), so the ticks survive a redeploy —
-    # the deployer only swaps the jar. WRITE_DELAY=0 for the reason orders-app learned the hard way:
-    # a store left mid-write by a restart can fail to open again.
-    url: jdbc:h2:retry:./data/care-db;TRACE_LEVEL_FILE=0;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0
-    driver-class-name: org.h2.Driver
+    # PostgreSQL, which two copies of the app can share while one hands over to the other.
+    # The password comes from the environment (CARE_DB_PASSWORD).
+    url: jdbc:postgresql://localhost:5432/care
+    username: care
+    password: ${CARE_DB_PASSWORD:}
+    hikari:
+      # Kept small: several apps can share one PostgreSQL server's connections.
+      maximum-pool-size: 3
   jpa:
     hibernate:
       ddl-auto: update

@@ -116,7 +116,7 @@ public class ApiController {
         out.put("skips", skips.findBySkippedOnGreaterThanEqual(today.minusDays(DAYS_BACK)).stream()
                 .map(k -> Map.of("date", k.getSkippedOn().toString(), "step", k.getStepId()))
                 .toList());
-        out.put("ratings", ratings.findAllByOrderByWeekOfAsc().stream()
+        out.put("ratings", ratings.findAllByOrderByWeekOfAscQuestionAsc().stream()
                 .map(r -> Map.of("week", r.getWeekOf().toString(), "question", r.getQuestion(), "score", r.getScore()))
                 .toList());
         Weather.Today w = weather.known(today);

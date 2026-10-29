@@ -29,8 +29,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
-    // One person's ticks with one writer: an embedded file database, as in the rest of the fleet.
-    runtimeOnly 'com.h2database:h2'
+    // The VPS's PostgreSQL, so two copies can share the ticks while a deploy hands over between them.
+    runtimeOnly 'org.postgresql:postgresql'
+    // Tests run on an in-memory database instead.
+    testRuntimeOnly 'com.h2database:h2'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

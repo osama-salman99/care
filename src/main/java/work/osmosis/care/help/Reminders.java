@@ -46,6 +46,7 @@ public class Reminders {
     private final Weather weather;
     private final WebPush push;
     private final Ntfy ntfy;
+    private final JobLock lock;
     private final boolean enabled;
     private final LocalTime checkin;
     private final LocalTime morning;
@@ -54,7 +55,7 @@ public class Reminders {
 
     @Autowired
     public Reminders(RatingRepository ratings, TickRepository ticks, SkipRepository skips, Routine routine,
-                     SettingRepository settings, Weather weather, WebPush push, Ntfy ntfy,
+                     SettingRepository settings, Weather weather, WebPush push, Ntfy ntfy, JobLock lock,
                      @Value("${care.reminders.enabled:true}") boolean enabled,
                      @Value("${care.reminders.checkin}") String checkin,
                      @Value("${care.reminders.morning}") String morning,
@@ -67,6 +68,7 @@ public class Reminders {
         this.weather = weather;
         this.push = push;
         this.ntfy = ntfy;
+        this.lock = lock;
         this.enabled = enabled;
         this.checkin = LocalTime.parse(checkin);
         this.morning = LocalTime.parse(morning);
@@ -76,7 +78,8 @@ public class Reminders {
     @Scheduled(fixedDelay = 60_000, initialDelay = 5_000)
     @Transactional
     public void run() {
-        if (enabled) {
+        // While a deploy runs two copies, only the one holding the lock sends; the other sees it marked sent.
+        if (enabled && lock.take("reminders")) {
             runAt(ZonedDateTime.now(clock.withZone(HOME)));
         }
     }
