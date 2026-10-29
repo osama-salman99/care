@@ -691,7 +691,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function showReminder(tag, text) {
-    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/', tag: tag } });
+    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/', tag: tag, day: data.today } });
   }
 
   // Which step a notification in the panel is for. iOS drops the tag, so the step's id also rides in the
@@ -717,12 +717,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // Which notifications are in the panel; draws again only when that changed, so the bells match. Runs after every
-  // load too: the first look can come before the routine is there, and is then skipped.
+  // load too: the first look can come before the routine is there, and is then skipped. A reminder from a day
+  // that is over goes.
   function refreshPanel() {
     if (!pushReg || !pushReg.getNotifications || !data) { return; }
     pushReg.getNotifications().then(function (shown) {
       var now = {};
-      shown.forEach(function (n) { var tag = tagOf(n); if (tag) { now[tag] = true; } });
+      shown.forEach(function (n) {
+        if (n.data && n.data.day && n.data.day < data.today) { n.close(); return; }
+        var tag = tagOf(n);
+        if (tag) { now[tag] = true; }
+      });
       if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { panelKnown = true; inPanel = now; render(); }
     }).catch(function () {});
   }
@@ -744,7 +749,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var there = shown.filter(function (n) { return tagOf(n) === w.tag; });
         if (!left) { there.forEach(function (n) { n.close(); }); return; }
         if (!there.length) {
-          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag } });
+          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag, day: data.today } });
         }
       });
     }).catch(function () {});

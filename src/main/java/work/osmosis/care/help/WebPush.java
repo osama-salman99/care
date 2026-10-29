@@ -23,6 +23,7 @@ import java.security.spec.ECPublicKeySpec;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -128,9 +129,10 @@ public class WebPush {
         return sendTo(s, payload(title, body, url, tag));
     }
 
-    /** What the page's service worker reads to draw the notification. */
+    /** What the page's service worker reads to draw the notification; the day lets it clear the days before. */
     private byte[] payload(String title, String body, String url, String tag) {
-        return json.writeValueAsBytes(Map.of("title", title, "body", body, "url", url, "tag", tag));
+        return json.writeValueAsBytes(Map.of("title", title, "body", body, "url", url, "tag", tag,
+                "day", LocalDate.now(Reminders.HOME).toString()));
     }
 
     private boolean sendTo(PushSubscription s, byte[] payload) {
