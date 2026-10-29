@@ -308,6 +308,7 @@ h2 .aside { margin-left: auto; letter-spacing: .08em; text-transform: none; font
 .pwhat { flex: 1; min-width: 0; }
 .pnm { font-weight: 500; line-height: 1.35; }
 .pmore { color: var(--soft); font-size: 13px; line-height: 1.4; }
+.facts { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 
 .empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
 
@@ -384,6 +385,7 @@ a { color: var(--gold-ink); }
 
 .dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 0; }
 .dayhead .when { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.dayhead .when .date { margin-left: .45em; font-weight: 300; color: var(--soft); letter-spacing: 0; }
 .dayhead .count { color: var(--soft); font-size: 14px; font-weight: 300; white-space: nowrap; }
 
 /* ── Week table ── */

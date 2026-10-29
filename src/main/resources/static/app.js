@@ -140,6 +140,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return e;
   }
 
+  // A row of short facts (what it's for, the size, the shop), set apart by space rather than a separator.
+  function facts(cls, list) {
+    var row = el('div', cls + ' facts');
+    list.filter(Boolean).forEach(function (f) { row.appendChild(el('span', null, f)); });
+    return row;
+  }
+
   function button(cls, text, title, onClick) {
     var b = el('button', cls, text);
     b.type = 'button';
@@ -282,7 +289,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var head = el('div', 'dayhead');
     var when = chosen === data.today ? 'Today' : chosen === addDays(data.today, 1) ? 'Tomorrow'
       : chosen === addDays(data.today, -1) ? 'Yesterday' : LONG_DAYS[weekday(chosen)];
-    head.appendChild(el('span', 'when', when + ', ' + dayMonth(chosen)));
+    var w = el('span', 'when', when);
+    w.appendChild(el('span', 'date', dayMonth(chosen)));
+    head.appendChild(w);
     if (day) {
       var total = required(day).length;
       head.appendChild(el('span', 'count', doneCount(chosen) + ' of ' + total + ' done'));
@@ -465,8 +474,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var line = el('div', 'product');
     var what = el('div', 'pwhat');
     what.appendChild(el('div', 'pnm', p.name));
-    var more = [p.detail, p.shop].filter(Boolean).join(', ');
-    if (more) { what.appendChild(el('div', 'pmore', more)); }
+    if (p.detail || p.shop) { what.appendChild(facts('pmore', [p.detail, p.shop])); }
     line.appendChild(what);
     line.appendChild(cartButton(p));
     return line;
@@ -563,7 +571,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var card = el('div', 'card pcard ' + areaClass(p.area));
         var what = el('div', 'pwhat');
         what.appendChild(el('div', 'pname', p.name));
-        what.appendChild(el('div', 'pmeta', [p.use, p.detail, p.shop].filter(Boolean).join(', ')));
+        what.appendChild(facts('pmeta', [p.use, p.detail, p.shop]));
         card.appendChild(what);
         card.appendChild(cartButton(p));
         list.appendChild(card);
