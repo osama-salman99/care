@@ -250,7 +250,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (t.id === 'products') { lookInCart(); }
         setTab(t.id);
       });
-      if (t.id === 'checkin' && needsCheckin()) { b.textContent = t.name + ' ·'; b.title = 'Check-in not done'; }
+      if (t.id === 'checkin' && needsCheckin()) { b.appendChild(el('span', 'due')); b.title = 'Check-in not done'; }
       nav.appendChild(b);
     });
   }
@@ -282,7 +282,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var head = el('div', 'dayhead');
     var when = chosen === data.today ? 'Today' : chosen === addDays(data.today, 1) ? 'Tomorrow'
       : chosen === addDays(data.today, -1) ? 'Yesterday' : LONG_DAYS[weekday(chosen)];
-    head.appendChild(el('span', 'when', when + ' · ' + dayMonth(chosen)));
+    head.appendChild(el('span', 'when', when + ', ' + dayMonth(chosen)));
     if (day) {
       var total = required(day).length;
       head.appendChild(el('span', 'count', doneCount(chosen) + ' of ' + total + ' done'));
@@ -465,7 +465,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var line = el('div', 'product');
     var what = el('div', 'pwhat');
     what.appendChild(el('div', 'pnm', p.name));
-    var more = [p.detail, p.shop].filter(Boolean).join(' · ');
+    var more = [p.detail, p.shop].filter(Boolean).join(', ');
     if (more) { what.appendChild(el('div', 'pmore', more)); }
     line.appendChild(what);
     line.appendChild(cartButton(p));
@@ -563,7 +563,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var card = el('div', 'card pcard ' + areaClass(p.area));
         var what = el('div', 'pwhat');
         what.appendChild(el('div', 'pname', p.name));
-        what.appendChild(el('div', 'pmeta', [p.use, p.detail, p.shop].filter(Boolean).join(' · ')));
+        what.appendChild(el('div', 'pmeta', [p.use, p.detail, p.shop].filter(Boolean).join(', ')));
         card.appendChild(what);
         card.appendChild(cartButton(p));
         list.appendChild(card);

@@ -350,6 +350,8 @@ a { color: var(--gold-ink); }
     transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 .tab.on { color: var(--text); background: color-mix(in srgb, var(--gold) 20%, transparent); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+/* Check-in still to do: a small dot after the tab name. */
+.tab .due { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
 .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ── The week strip: seven days, each with a ring that fills as its steps are ticked ── */
