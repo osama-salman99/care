@@ -294,7 +294,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     head.appendChild(w);
     if (day) {
       var total = required(day).length;
-      head.appendChild(el('span', 'count', doneCount(chosen) + ' of ' + total + ' done'));
+      // The day's progress as a pill whose ring fills as steps are done, so the count reads as one figure, not loose text.
+      var done = doneCount(chosen);
+      var count = el('span', 'count' + (total && done >= total ? ' all' : ''));
+      count.style.setProperty('--p', total ? Math.min(done / total, 1) : 0);
+      count.appendChild(el('span', 'ring'));
+      count.appendChild(document.createTextNode(done + ' of ' + total + ' done'));
+      head.appendChild(count);
     }
     page.appendChild(head);
 
@@ -316,7 +322,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       section.dataset.group = g.key;
       var h = el('h2', null, m.name);
       // 'now' goes on the first group of the moment: the one still to do, if there is one.
-      if (m.id === now && !named[m.id]) { h.appendChild(el('span', 'aside', 'now')); }
+      if (m.id === now && !named[m.id]) { h.appendChild(el('span', 'aside', 'Now')); }
       named[m.id] = true;
       section.appendChild(h);
       var list = el('div', 'list');
