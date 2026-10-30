@@ -47,17 +47,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       headers[token.headerName] = token.token;
       return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: JSON.stringify(body) });
     }).then(function (r) {
+      // A token from before a deploy: the retry gets a fresh one and handles its own answer, so it is not taken twice.
       if (r.status === 403 && !retry) { return send(method, path, body, true); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
           throw new Error(e.message || 'That did not save (' + r.status + ').');
         });
       }
-      return r.json();
-    }).then(function (answer) {
-      problem(null);
-      if (answer.routine) { take(answer); render(); }
-      return answer;
+      return r.json().then(function (answer) {
+        problem(null);
+        if (answer.routine) { take(answer); render(); }
+        return answer;
+      });
     }).catch(function (e) { problem(e.message); return null; });
   }
 
