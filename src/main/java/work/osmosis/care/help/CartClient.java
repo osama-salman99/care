@@ -5,6 +5,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Map;
@@ -24,6 +26,7 @@ import tools.jackson.databind.ObjectMapper;
 public class CartClient {
 
     private final String base;
+    private final Path portFile;
     private final String listName;
     private final String key;
     private final ObjectMapper json = new ObjectMapper();
@@ -31,18 +34,29 @@ public class CartClient {
 
     public CartClient(@Value("${care.cart.url}") String base,
                       @Value("${care.cart.list}") String listName,
+                      @Value("${care.cart.port-file}") String portFile,
                       @Value("${SSO_SIGNING_KEY:}") String key) {
         this.base = base;
+        this.portFile = Path.of(portFile);
         this.listName = listName;
         this.key = key;
     }
 
     public String listName() { return listName; }
 
+    /** Cart runs as two copies that take turns; the deployer writes the serving one's port to a file, read each time. */
+    private String base() {
+        try {
+            return "http://127.0.0.1:" + Integer.parseInt(Files.readString(portFile).trim());
+        } catch (Exception e) {
+            return base;
+        }
+    }
+
     /** Adds {title, note} to Cart's list; throws when Cart can't be reached or refuses. */
     public void add(String title, String note) throws Exception {
         String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, "owner", System.currentTimeMillis() / 1000 + 600);
-        HttpResponse<String> csrfRes = send(HttpRequest.newBuilder(URI.create(base + "/api/csrf")).header("Cookie", cookie).GET(), "the token");
+        HttpResponse<String> csrfRes = send(HttpRequest.newBuilder(URI.create(base() + "/api/csrf")).header("Cookie", cookie).GET(), "the token");
         String session = csrfRes.headers().allValues("Set-Cookie").stream()
                 .map(c -> c.split(";", 2)[0]).filter(c -> c.startsWith("JSESSIONID=")).findFirst().orElse(null);
         if (session != null) {
@@ -96,11 +110,11 @@ public class CartClient {
     }
 
     private HttpRequest.Builder get(String path, String cookie) {
-        return HttpRequest.newBuilder(URI.create(base + path)).header("Cookie", cookie).GET();
+        return HttpRequest.newBuilder(URI.create(base() + path)).header("Cookie", cookie).GET();
     }
 
     private HttpRequest.Builder post(String path, String cookie, String header, String token, Object body) {
-        return HttpRequest.newBuilder(URI.create(base + path)).header("Cookie", cookie).header(header, token)
+        return HttpRequest.newBuilder(URI.create(base() + path)).header("Cookie", cookie).header(header, token)
                 .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
     }
 

@@ -54,7 +54,8 @@ import work.osmosis.care.web.Routine;
         // No scheduler, no weather and no Cart during tests: nothing leaves the machine.
         "care.reminders.enabled=false",
         "care.weather.enabled=false",
-        "care.cart.url=http://127.0.0.1:1"
+        "care.cart.url=http://127.0.0.1:1",
+        "care.cart.port-file=/nonexistent"
 })
 @AutoConfigureMockMvc
 class ApiTest {

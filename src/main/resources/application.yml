@@ -58,6 +58,8 @@ care:
   cart:
     # Cart on the same host; "running low" adds the product to Cart's list named below.
     url: http://127.0.0.1:8280
+    # Which of Cart's two copies is serving; when the file is missing, the url above.
+    port-file: /etc/caddy/slots/cart.port
     list: Care
   weather:
     # Dorp. Open-Meteo needs no key.
