@@ -318,8 +318,8 @@
       "id": "leavein",
       "moment": "after",
       "area": "hair",
-      "title": "Leave-in",
-      "product": "leavein",
+      "title": "Hair oil",
+      "product": "hairoil",
       "days": {
         "treatment": [
           1,
@@ -340,7 +340,7 @@
           7
         ]
       },
-      "how": "Towel-dry first. Hair only. On damp hair is fine."
+      "how": "Towel-dry first. 1–2 pumps, rubbed between the palms, middle to ends."
     },
     {
       "id": "lotion",
@@ -502,12 +502,11 @@
       "shop": "Pharmacy"
     },
     {
-      "id": "leavein",
-      "name": "Leave-in conditioner",
-      "detail": "150 ml",
+      "id": "hairoil",
+      "name": "Argan hair oil",
+      "detail": "100 ml",
       "area": "hair",
-      "use": "Hair only",
-      "have": true,
+      "use": "Middle to ends",
       "shop": "Drugstore"
     },
     {
