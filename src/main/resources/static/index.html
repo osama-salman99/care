@@ -17,6 +17,9 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- What iOS shows while it starts the home-screen app, instead of black: this page's first frame, in the phone's theme. -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="/startup-light.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="/startup-dark.png">
 <link rel="stylesheet" href="/brand.css">
 <link rel="stylesheet" href="/app.css">
 </head>
@@ -26,16 +29,22 @@
   <!-- Fixed above the page: the name, the week and the sections never scroll away; only #page scrolls. -->
   <header class="bar" id="topbar">
     <h1><span class="logo" aria-hidden="true"></span>Care</h1>
-    <p class="phase" id="phase"></p>
-    <div class="week" id="week"></div>
-    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <p class="phase" id="phase"><!-- Faint shapes until the routine arrives; the first drawing replaces them. --><span class="ghost" aria-hidden="true"><i class="g" style="--w:56px;--h:13px;display:inline-block;vertical-align:middle"></i></span></p>
+    <div class="week" id="week"><span class="ghost" aria-hidden="true"><span style="width:30px"></span><span class="day"><span class="dn"><i class="g" style="--w:22px;--h:9px;margin:4px 0 3.5px"></i></span><span class="ring"><span></span></span></span><span class="day"><span class="dn"><i class="g" style="--w:22px;--h:9px;margin:4px 0 3.5px"></i></span><span class="ring"><span></span></span></span><span class="day"><span class="dn"><i class="g" style="--w:22px;--h:9px;margin:4px 0 3.5px"></i></span><span class="ring"><span></span></span></span><span class="day"><span class="dn"><i class="g" style="--w:22px;--h:9px;margin:4px 0 3.5px"></i></span><span class="ring"><span></span></span></span><span class="day"><span class="dn"><i class="g" style="--w:22px;--h:9px;margin:4px 0 3.5px"></i></span><span class="ring"><span></span></span></span><span class="day"><span class="dn"><i class="g" style="--w:22px;--h:9px;margin:4px 0 3.5px"></i></span><span class="ring"><span></span></span></span><span class="day"><span class="dn"><i class="g" style="--w:22px;--h:9px;margin:4px 0 3.5px"></i></span><span class="ring"><span></span></span></span><span style="width:30px"></span></span></div>
+    <nav class="tabs" id="tabs" aria-label="Sections"><span class="ghost" aria-hidden="true"><i class="g" style="--w:80px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:70px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:101px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:101px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i></span></nav>
     <div id="problem" class="notice" hidden></div>
     <div id="pushask" class="notice calm ask" hidden>
       <span id="pushsay">Get Care's reminders as quiet notifications.</span>
       <span class="askbtns"><button class="btn small" id="pushon" type="button">Turn on</button><button class="btn small" id="pushlater" type="button">Not now</button></span>
     </div>
   </header>
-  <main id="page"></main>
+  <main id="page">
+    <div class="ghost" aria-hidden="true">
+      <div class="dayhead"><i class="g" style="--w:120px;--h:18px;margin:6px 0"></i><i class="g" style="--w:109px;--h:30px;border-radius:999px;opacity:.55"></i></div>
+      <section class="moment"><h2><i class="g" style="--w:104px;--h:11px;margin:6px 0"></i></h2>
+        <div class="list"><div class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:110px;--h:14px;margin:4px 0"></i></div><div class="sub"><i class="g" style="--w:36px;--h:10px;margin:5px 0 6px"></i></div></div></div></div><div class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:60px;--h:14px;margin:4px 0"></i></div><div class="sub"><i class="g" style="--w:40px;--h:10px;margin:5px 0 6px"></i></div></div></div></div><div class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:105px;--h:14px;margin:4px 0"></i></div><div class="sub"><i class="g" style="--w:40px;--h:10px;margin:5px 0 6px"></i></div></div></div></div><div class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:95px;--h:14px;margin:4px 0"></i></div><div class="sub"><i class="g" style="--w:40px;--h:10px;margin:5px 0 6px"></i></div></div></div></div><div class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:100px;--h:14px;margin:4px 0"></i></div><div class="sub"><i class="g" style="--w:44px;--h:10px;margin:5px 0 6px"></i></div></div></div></div></div></section>
+    </div>
+  </main>
 </div>
 
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>

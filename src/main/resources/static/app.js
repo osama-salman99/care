@@ -116,6 +116,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     box.hidden = !text;
     box.textContent = text || '';
     $('field').classList.toggle('fail', !!text);
+    // If the routine can't be loaded, the faint shapes give way to the notice.
+    if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
   }
 
   // ── dates ──
