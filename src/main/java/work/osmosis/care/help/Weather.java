@@ -15,27 +15,25 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Today's weather in Dorp, for the one thing it changes: hands crack in the cold and the wind, so on
- * such a day the page and the morning push say to cream them before going out and to wear gloves.
+ * such a day the page shows the routine's weather tip (what counts as cold and windy is set there too).
  * Fetched from Open-Meteo at most once an hour; when it can't be reached there is simply no advice.
  */
 @Component
 public class Weather {
 
-    /** At or below this the day counts as cold. */
-    static final double COLD_C = 6;
-    /** At or above this the day counts as windy. */
-    static final double WINDY_KMH = 35;
-
     public record Today(LocalDate date, double minC, double maxC, double windKmh) {
-        /** One line of advice, or null on a mild day. */
-        public String advice() {
-            boolean cold = minC <= COLD_C;
-            boolean windy = windKmh >= WINDY_KMH;
+        /**
+         * One line of advice, or null on a mild day. The routine's weather tip says what counts as cold (at or
+         * below, °C) and windy (from, km/h), and what to do then.
+         */
+        public String advice(JsonNode tip) {
+            boolean cold = minC <= tip.path("cold").asDouble();
+            boolean windy = windKmh >= tip.path("windy").asDouble();
             if (!cold && !windy) {
                 return null;
             }
             String what = cold && windy ? "Cold and windy" : cold ? "Cold" : "Windy";
-            return String.format("%s, %d–%d °C: hand cream and gloves.", what, Math.round(minC), Math.round(maxC));
+            return String.format("%s, %d–%d °C: %s.", what, Math.round(minC), Math.round(maxC), tip.path("say").asString(""));
         }
     }
 

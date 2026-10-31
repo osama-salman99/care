@@ -1,5 +1,5 @@
 {
-  "about": "The daily care routine: health, teeth, scalp, hair and skin. Days are 1 = Monday … 7 = Sunday. A step's days are listed per phase; a phase it is missing from, it does not happen in.",
+  "about": "The daily care routine: health, teeth, scalp, hair and skin. Days are 1 = Monday … 7 = Sunday. Each list is only the seed for an empty database: after that everything is changed on the page. A step's days are listed per phase; a phase it is missing from, it does not happen in.",
   "phases": [
     {
       "id": "treatment",
@@ -74,6 +74,163 @@
       "colour": "ice"
     }
   ],
+  "products": [
+    {
+      "id": "multivitamin",
+      "name": "Multivitamin",
+      "area": "health",
+      "use": "Morning",
+      "have": true
+    },
+    {
+      "id": "omega3",
+      "name": "Omega-3",
+      "area": "health",
+      "use": "Morning",
+      "have": true
+    },
+    {
+      "id": "vitamin",
+      "name": "Vitamin",
+      "area": "health",
+      "use": "Morning",
+      "have": true
+    },
+    {
+      "id": "lipbalm",
+      "name": "Lip balm",
+      "area": "health",
+      "use": "Morning and bedtime",
+      "have": true
+    },
+    {
+      "id": "toothpaste",
+      "name": "Toothpaste",
+      "area": "teeth",
+      "use": "Morning",
+      "have": true
+    },
+    {
+      "id": "scrub",
+      "name": "Scalp scrub",
+      "detail": "200 ml",
+      "area": "scalp",
+      "use": "Scalp",
+      "have": true
+    },
+    {
+      "id": "mask",
+      "name": "Hair mask",
+      "area": "scalp",
+      "use": "Scalp",
+      "have": true
+    },
+    {
+      "id": "conditioner",
+      "name": "Conditioner",
+      "detail": "500 ml",
+      "area": "hair",
+      "use": "Hair only",
+      "shop": "Pharmacy"
+    },
+    {
+      "id": "hairoil",
+      "name": "Argan hair oil",
+      "detail": "100 ml",
+      "area": "hair",
+      "use": "Middle to ends",
+      "shop": "Drugstore"
+    },
+    {
+      "id": "washgel",
+      "name": "Body wash",
+      "detail": "300 ml",
+      "area": "body",
+      "use": "Body",
+      "shop": "Online shop"
+    },
+    {
+      "id": "handcream",
+      "name": "Hand cream",
+      "detail": "50 ml",
+      "area": "hands",
+      "use": "Hands",
+      "shop": "Pharmacy"
+    },
+    {
+      "id": "nightcream",
+      "name": "Night cream",
+      "area": "face",
+      "use": "Face",
+      "shop": "Drugstore"
+    },
+    {
+      "id": "towel",
+      "name": "Microfiber hair towel",
+      "detail": "Any cheap one",
+      "area": "hair",
+      "use": "Hair",
+      "shop": "Corner shop"
+    },
+    {
+      "id": "mildshampoo",
+      "name": "Mild shampoo",
+      "detail": "Spare bottle",
+      "area": "scalp",
+      "use": "Spare",
+      "have": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "oily",
+      "name": "Oily scalp",
+      "area": "scalp"
+    },
+    {
+      "id": "dryhair",
+      "name": "Dry hair",
+      "area": "hair"
+    },
+    {
+      "id": "dryskin",
+      "name": "Dry skin",
+      "area": "body"
+    },
+    {
+      "id": "dryhands",
+      "name": "Dry hands",
+      "area": "hands"
+    },
+    {
+      "id": "shine",
+      "name": "Shiny skin",
+      "area": "face"
+    }
+  ],
+  "answers": [
+    {
+      "id": "none",
+      "name": "None"
+    },
+    {
+      "id": "a-little",
+      "name": "A little"
+    },
+    {
+      "id": "some",
+      "name": "Some"
+    },
+    {
+      "id": "a-lot",
+      "name": "A lot"
+    }
+  ],
+  "weather": {
+    "cold": 6,
+    "windy": 35,
+    "say": "hand cream and gloves"
+  },
   "steps": [
     {
       "id": "teeth",
@@ -127,7 +284,9 @@
           6,
           7
         ]
-      }
+      },
+      "remind": "07:00",
+      "remindBody": "Morning"
     },
     {
       "id": "omega3",
@@ -154,7 +313,9 @@
           6,
           7
         ]
-      }
+      },
+      "remind": "07:00",
+      "remindBody": "Morning"
     },
     {
       "id": "vitamin",
@@ -181,7 +342,10 @@
           6,
           7
         ]
-      }
+      },
+      "remind": "07:00",
+      "remindTitle": "Vitamin",
+      "remindBody": "Morning"
     },
     {
       "id": "lipam",
@@ -208,7 +372,10 @@
           6,
           7
         ]
-      }
+      },
+      "remind": "07:00",
+      "remindTitle": "Lip balm",
+      "remindBody": "Morning"
     },
     {
       "id": "lippm",
@@ -235,7 +402,10 @@
           6,
           7
         ]
-      }
+      },
+      "remind": "23:00",
+      "remindTitle": "Lip balm",
+      "remindBody": "Before bed"
     },
     {
       "id": "scrub",
@@ -393,7 +563,8 @@
       "on": [
         "2026-10-05"
       ],
-      "how": "Is it helping? If not, change it."
+      "how": "Is it helping? If not, change it.",
+      "progress": true
     },
     {
       "id": "nightcream",
@@ -415,147 +586,5 @@
       },
       "how": "On clean, dry skin."
     }
-  ],
-  "products": [
-    {
-      "id": "multivitamin",
-      "name": "Multivitamin",
-      "area": "health",
-      "use": "Morning",
-      "have": true
-    },
-    {
-      "id": "omega3",
-      "name": "Omega-3",
-      "area": "health",
-      "use": "Morning",
-      "have": true
-    },
-    {
-      "id": "vitamin",
-      "name": "Vitamin",
-      "area": "health",
-      "use": "Morning",
-      "have": true
-    },
-    {
-      "id": "lipbalm",
-      "name": "Lip balm",
-      "area": "health",
-      "use": "Morning and bedtime",
-      "have": true
-    },
-    {
-      "id": "toothpaste",
-      "name": "Toothpaste",
-      "area": "teeth",
-      "use": "Morning",
-      "have": true
-    },
-    {
-      "id": "scrub",
-      "name": "Scalp scrub",
-      "detail": "200 ml",
-      "area": "scalp",
-      "use": "Scalp",
-      "have": true
-    },
-    {
-      "id": "mask",
-      "name": "Hair mask",
-      "area": "scalp",
-      "use": "Scalp",
-      "have": true
-    },
-    {
-      "id": "conditioner",
-      "name": "Conditioner",
-      "detail": "500 ml",
-      "area": "hair",
-      "use": "Hair only",
-      "shop": "Pharmacy"
-    },
-    {
-      "id": "hairoil",
-      "name": "Argan hair oil",
-      "detail": "100 ml",
-      "area": "hair",
-      "use": "Middle to ends",
-      "shop": "Drugstore"
-    },
-    {
-      "id": "washgel",
-      "name": "Body wash",
-      "detail": "300 ml",
-      "area": "body",
-      "use": "Body",
-      "shop": "Online shop"
-    },
-    {
-      "id": "handcream",
-      "name": "Hand cream",
-      "detail": "50 ml",
-      "area": "hands",
-      "use": "Hands",
-      "shop": "Pharmacy"
-    },
-    {
-      "id": "nightcream",
-      "name": "Night cream",
-      "area": "face",
-      "use": "Face",
-      "shop": "Drugstore"
-    },
-    {
-      "id": "towel",
-      "name": "Microfiber hair towel",
-      "detail": "Any cheap one",
-      "area": "hair",
-      "use": "Hair",
-      "shop": "Corner shop"
-    },
-    {
-      "id": "mildshampoo",
-      "name": "Mild shampoo",
-      "detail": "Spare bottle",
-      "area": "scalp",
-      "use": "Spare",
-      "have": true
-    }
-  ],
-  "checkin": {
-    "scale": [
-      "None",
-      "A little",
-      "Some",
-      "A lot"
-    ],
-    "questions": [
-      {
-        "id": "oily",
-        "name": "Oily scalp",
-        "area": "scalp"
-      },
-      {
-        "id": "dryhair",
-        "name": "Dry hair",
-        "area": "hair"
-      },
-      {
-        "id": "dryskin",
-        "name": "Dry skin",
-        "area": "body"
-      },
-      {
-        "id": "dryhands",
-        "name": "Dry hands",
-        "area": "hands"
-      },
-      {
-        "id": "shine",
-        "name": "Shiny skin",
-        "area": "face"
-      }
-    ]
-  }
+  ]
 }

@@ -16,6 +16,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -134,10 +135,11 @@ class ApiTest {
     @Test
     void aStepChangesFromTodayOnwardAndPastDaysKeepTheirSchedule() throws Exception {
         // Night cream moves from Wednesday, Saturday and Sunday to Monday only, on Monday 14 September.
-        mvc.perform(json(put("/api/steps"), "{\"step\":\"nightcream\",\"title\":\" Renamed step \",\"moment\":\"bed\","
+        mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"nightcream\",\"title\":\" Renamed step \",\"moment\":\"bed\","
                         + "\"minutes\":\"\",\"how\":\"Dry skin.\",\"days\":{\"treatment\":[1,1],\"maintenance\":[1]}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.routine.steps[?(@.id == 'nightcream')].title").value(contains("Renamed step")))
+                .andExpect(jsonPath("$.routine.steps[?(@.id == 'nightcream')].product").value(contains("nightcream")))
                 .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", hasItem("nightcream")))
                 .andExpect(jsonPath("$.days[?(@.date == '2026-09-16')].due[*]", not(hasItem("nightcream"))));
         // The Saturday before still had it; the Monday before still did not.
@@ -145,42 +147,136 @@ class ApiTest {
         assertThat(routine.due(LocalDate.of(2026, 9, 7))).doesNotContain("nightcream");
         assertThat(routine.due(LocalDate.of(2026, 10, 5))).contains("nightcream");
         // A second change the same day replaces the first rather than stacking up.
-        mvc.perform(json(put("/api/steps"), "{\"step\":\"nightcream\",\"title\":\"Night cream\",\"moment\":\"bed\","
-                        + "\"days\":{\"treatment\":[3],\"maintenance\":[3]}}"))
+        mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"nightcream\",\"days\":{\"treatment\":[3],\"maintenance\":[3]}}"))
                 .andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM step_version WHERE step_id = 'nightcream'", Integer.class)).isEqualTo(2);
         assertThat(routine.due(LocalDate.of(2026, 9, 14))).doesNotContain("nightcream");
         assertThat(routine.due(LocalDate.of(2026, 9, 16))).contains("nightcream");
+        assertThat(routine.step("nightcream", LocalDate.of(2026, 9, 16)).path("title").asString()).isEqualTo("Renamed step");
     }
 
     @Test
     void aStepCanEndOnADay() throws Exception {
-        mvc.perform(json(put("/api/steps"), "{\"step\":\"lipam\",\"title\":\"Lip balm\",\"moment\":\"morning\","
-                        + "\"days\":{\"treatment\":[1,2,3,4,5,6,7],\"maintenance\":[1,2,3,4,5,6,7]},\"until\":\"2026-09-28\"}"))
+        mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"lipam\",\"until\":\"2026-09-28\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.routine.steps[?(@.id == 'lipam')].until").value(contains("2026-09-28")));
         assertThat(routine.due(LocalDate.of(2026, 9, 28))).contains("lipam");
         assertThat(routine.due(LocalDate.of(2026, 9, 30))).doesNotContain("lipam").contains("lippm");
         // Clearing the last day brings it back.
-        mvc.perform(json(put("/api/steps"), "{\"step\":\"lipam\",\"title\":\"Lip balm\",\"moment\":\"morning\","
-                        + "\"days\":{\"treatment\":[1,2,3,4,5,6,7],\"maintenance\":[1,2,3,4,5,6,7]},\"until\":null}"))
+        mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"lipam\",\"until\":null}"))
                 .andExpect(status().isOk());
         assertThat(routine.due(LocalDate.of(2026, 9, 30))).contains("lipam");
     }
 
     @Test
     void nonsenseStepChangesAreRefused() throws Exception {
-        String days = ",\"days\":{\"treatment\":[1],\"maintenance\":[1]}";
         for (String body : List.of(
-                "{\"step\":\"nope\",\"title\":\"X\",\"moment\":\"bed\"" + days + "}",
-                "{\"step\":\"nightcream\",\"title\":\" \",\"moment\":\"bed\"" + days + "}",
-                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"noon\"" + days + "}",
-                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"bed\",\"days\":{\"treatment\":[8]}}",
-                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"bed\",\"days\":{\"holiday\":[1]}}",
-                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"bed\"" + days + ",\"until\":\"2026-08-29\"}")) {
-            mvc.perform(json(put("/api/steps"), body)).andExpect(status().isBadRequest());
+                "{\"id\":\"nope\",\"title\":\"X\"}",
+                "{\"id\":\"nightcream\",\"title\":\" \"}",
+                "{\"id\":\"nightcream\",\"moment\":\"noon\"}",
+                "{\"id\":\"nightcream\",\"days\":{\"treatment\":[8]}}",
+                "{\"id\":\"nightcream\",\"days\":{\"holiday\":[1]}}",
+                "{\"id\":\"nightcream\",\"until\":\"2026-08-29\"}",
+                "{\"id\":\"nightcream\",\"colour\":\"red\"}",
+                "{\"id\":\"nightcream\",\"remind\":\"teatime\"}",
+                "{\"id\":\"nightcream\",\"product\":\"lotion\"}",
+                "{\"title\":\"No time of day\",\"moment\":null,\"area\":\"body\"}")) {
+            mvc.perform(json(put("/api/routine/steps"), body)).andExpect(status().isBadRequest());
         }
+        mvc.perform(json(put("/api/routine/potions"), "{\"name\":\"X\"}")).andExpect(status().isBadRequest());
         assertThat(routine.due(LocalDate.of(2026, 9, 16))).contains("nightcream");
+    }
+
+    @Test
+    void aNewStepIsAddedFromTodayAndStoppedWithoutTouchingThePast() throws Exception {
+        mvc.perform(json(put("/api/routine/steps"), "{\"title\":\"Sunscreen\",\"moment\":\"morning\",\"area\":\"body\","
+                        + "\"days\":{\"treatment\":[1,2,3,4,5,6,7],\"maintenance\":[1,2,3,4,5,6,7]}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", hasItem("sunscreen")))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-13')].due[*]", not(hasItem("sunscreen"))));
+        // A second one of the same name gets its own id.
+        mvc.perform(json(put("/api/routine/steps"), "{\"title\":\"Sunscreen\",\"moment\":\"day\",\"area\":\"body\"}"))
+                .andExpect(jsonPath("$.routine.steps[?(@.id == 'sunscreen-2')].moment").value(contains("day")));
+        // Stopping a step ends it yesterday: gone from today, still on the days it was on.
+        mvc.perform(delete("/api/routine/steps/scrub").cookie(SIGNED_IN).with(csrf())).andExpect(status().isOk());
+        assertThat(routine.due(LocalDate.of(2026, 9, 14))).doesNotContain("scrub");
+        assertThat(routine.due(LocalDate.of(2026, 9, 10))).contains("scrub");
+    }
+
+    @Test
+    void productsAreAddedChangedAndOnlyRemovedOnceNothingUsesThem() throws Exception {
+        mvc.perform(json(put("/api/routine/products"), "{\"name\":\"Sun cream SPF 30\",\"area\":\"body\",\"shop\":\"Drugstore\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.routine.products[?(@.id == 'sun-cream-spf-30')].shop").value(contains("Drugstore")));
+        mvc.perform(json(put("/api/routine/products"), "{\"id\":\"sun-cream-spf-30\",\"have\":true,\"shop\":\"\"}"))
+                .andExpect(jsonPath("$.routine.products[?(@.id == 'sun-cream-spf-30')].have").value(contains(true)))
+                .andExpect(jsonPath("$.routine.products[?(@.id == 'sun-cream-spf-30')].shop").isEmpty());
+        mvc.perform(delete("/api/routine/products/nightcream").cookie(SIGNED_IN).with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason("Still used by the step Night cream."));
+        mvc.perform(delete("/api/routine/products/sun-cream-spf-30").cookie(SIGNED_IN).with(csrf()))
+                .andExpect(jsonPath("$.routine.products[?(@.id == 'sun-cream-spf-30')]").isEmpty());
+        // Once the step using it has stopped, a product can go.
+        mvc.perform(delete("/api/routine/steps/nightcream").cookie(SIGNED_IN).with(csrf())).andExpect(status().isOk());
+        mvc.perform(delete("/api/routine/products/nightcream").cookie(SIGNED_IN).with(csrf())).andExpect(status().isOk());
+    }
+
+    @Test
+    void phasesTimesOfDayAndBodyPartsAreEditedToo() throws Exception {
+        // Keeping it up starts three days later: 5 October is now still treatment.
+        mvc.perform(json(put("/api/routine/phases"), "{\"id\":\"treatment\",\"until\":\"2026-10-07\"}")).andExpect(status().isOk());
+        mvc.perform(json(put("/api/routine/phases"), "{\"id\":\"maintenance\",\"from\":\"2026-10-08\"}")).andExpect(status().isOk());
+        assertThat(routine.phase(LocalDate.of(2026, 10, 5))).isEqualTo("treatment");
+        // A phase that has begun keeps its first day and can't go: past days fall in it.
+        mvc.perform(json(put("/api/routine/phases"), "{\"id\":\"treatment\",\"from\":\"2026-09-09\"}")).andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/routine/phases"), "{\"id\":\"treatment\",\"from\":\"2026-09-07\",\"name\":\"Clearing\"}")).andExpect(status().isOk());
+        mvc.perform(delete("/api/routine/phases/treatment").cookie(SIGNED_IN).with(csrf())).andExpect(status().isBadRequest());
+        // A time of day in use stays; a new one comes and goes.
+        mvc.perform(delete("/api/routine/moments/morning").cookie(SIGNED_IN).with(csrf())).andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/routine/moments"), "{\"name\":\"At noon\"}"))
+                .andExpect(jsonPath("$.routine.moments[5].id").value("at-noon"));
+        mvc.perform(delete("/api/routine/moments/at-noon").cookie(SIGNED_IN).with(csrf()))
+                .andExpect(jsonPath("$.routine.moments.length()").value(5));
+        mvc.perform(json(put("/api/routine/areas"), "{\"id\":\"teeth\",\"colour\":\"rose\"}"))
+                .andExpect(jsonPath("$.routine.areas[?(@.id == 'teeth')].colour").value(contains("rose")));
+        // The page builds its editor from the kinds.
+        mvc.perform(get("/api/care").cookie(SIGNED_IN))
+                .andExpect(jsonPath("$.kinds[0].id").value("steps"))
+                .andExpect(jsonPath("$.kinds[0].fields[0].key").value("title"));
+    }
+
+    @Test
+    void checkInAnswersCanBeRenamedButNotAddedOrRemoved() throws Exception {
+        mvc.perform(json(put("/api/routine/answers"), "{\"id\":\"some\",\"name\":\"Moderate\"}"))
+                .andExpect(jsonPath("$.routine.answers[2].name").value("Moderate"));
+        mvc.perform(json(put("/api/routine/answers"), "{\"name\":\"Unbearable\"}")).andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/routine/answers/some").cookie(SIGNED_IN).with(csrf())).andExpect(status().isBadRequest());
+        assertThat(routine.scale()).isEqualTo(4);
+        mvc.perform(json(put("/api/routine/questions"), "{\"name\":\"Red skin\",\"area\":\"body\"}")).andExpect(status().isOk());
+        assertThat(routine.questions()).contains("red-skin");
+    }
+
+    @Test
+    void theWeatherTipIsSetOnThePage() throws Exception {
+        mvc.perform(json(put("/api/routine/weather"), "{\"cold\":10,\"say\":\"gloves\"}")).andExpect(status().isOk());
+        assertThat(routine.weather().path("cold").asInt()).isEqualTo(10);
+        assertThat(routine.weather().path("windy").asInt()).isEqualTo(35);
+        assertThat(new work.osmosis.care.help.Weather.Today(MONDAY.toLocalDate(), 8, 12, 5).advice(routine.weather()))
+                .isEqualTo("Cold, 8–12 °C: gloves.");
+        mvc.perform(json(put("/api/routine/weather"), "{\"cold\":400}")).andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/routine/weather"), "{\"say\":\"\"}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aReminderComesFromTheStepsOwnTime() throws Exception {
+        // Night cream is on Wednesdays; with a reminder at 21:00 it is sent then, under its own name.
+        mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"nightcream\",\"remind\":\"21:00\"}")).andExpect(status().isOk());
+        reminders.runAt(MONDAY.plusDays(2).withHour(21).withMinute(1));
+        verify(ntfy).send(eq("Night cream"), eq("At bedtime"), anyString());
+        // Taking the time away stops it.
+        mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"multivitamin\",\"remind\":null}")).andExpect(status().isOk());
+        reminders.runAt(MONDAY.plusDays(2).withHour(7).withMinute(1));
+        verify(ntfy, never()).send(eq("Multivitamin"), anyString(), anyString());
     }
 
     @Test

@@ -50,11 +50,7 @@ care:
     ntfy-url: REDACTED
     # Amsterdam time on Sundays; sent only if the week has no check-in answers yet.
     checkin: "19:00"
-    # Amsterdam time, every day: one each for the multivitamin, omega-3, vitamin and the lip balm.
-    # Each is left out once its step is ticked or skipped that day.
-    morning: "07:00"
-    # Amsterdam time, every day: the bedtime lip balm.
-    night: "23:00"
+    # The daily reminders are set per step on the page (a step's "Reminder at").
   cart:
     # Cart on the same host; "running low" adds the product to Cart's list named below.
     url: http://127.0.0.1:8280

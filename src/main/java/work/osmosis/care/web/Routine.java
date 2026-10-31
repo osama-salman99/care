@@ -16,83 +16,90 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+import work.osmosis.care.domain.RoutinePart;
+import work.osmosis.care.domain.RoutinePartRepository;
 import work.osmosis.care.domain.StepVersion;
 import work.osmosis.care.domain.StepVersionRepository;
 
 /**
- * The routine. Phases, moments, products and the check-in come from {@code routine.json}. The steps live in the
- * database: the file only fills it the first time (and adds a step the database has never had), and after that a
- * step is changed on the page, from a day onward, so the days before keep the schedule they had. The server works
- * out from the same versions which steps fall on which day, so the page and the reminders agree.
+ * The routine, all of it in the database: one row per kind of item (products, phases, times of day …, see
+ * {@link Kinds}), and the steps as versions, each valid from a day onward, so a change made on the page leaves the
+ * days before with the schedule they had. {@code routine.json} only fills an empty database, and adds a kind or a
+ * step the database has never had. The server works out from the same rows which steps fall on which day, so the
+ * page and the reminders agree.
  */
 @Component
 public class Routine {
 
-    /** How long one copy trusts its last read of the steps; a change made on this copy is seen at once. */
+    /** How long one copy trusts its last read; a change made on this copy is seen at once. */
     private static final long FRESH_MS = 10_000;
 
     private final ObjectMapper json = new ObjectMapper();
-    private final JsonNode plan;
+    private final JsonNode seed;
     private final StepVersionRepository versions;
-    private final Set<String> questions = new LinkedHashSet<>();
-    private final Set<String> moments = new LinkedHashSet<>();
-    private final Set<String> phases = new LinkedHashSet<>();
-    private final int scale;
-    private final LocalDate began;
+    private final RoutinePartRepository parts;
 
-    /** Each step's versions, oldest first, in the routine's order, as last read. */
-    private volatile Map<String, List<Version>> steps;
+    /** As last read: each kind's items, and each step's versions, oldest first, in the routine's order. */
+    private volatile Snapshot read;
     private volatile long readAt;
 
     record Version(LocalDate from, JsonNode step) {}
 
+    private record Snapshot(Map<String, JsonNode> parts, Map<String, List<Version>> steps) {}
+
     @Autowired
-    public Routine(StepVersionRepository versions) throws IOException {
-        this(versions, "/routine.json");
+    public Routine(StepVersionRepository versions, RoutinePartRepository parts) throws IOException {
+        this(versions, parts, "/routine.json");
     }
 
-    Routine(StepVersionRepository versions, String resource) throws IOException {
+    Routine(StepVersionRepository versions, RoutinePartRepository parts, String resource) throws IOException {
         this.versions = versions;
+        this.parts = parts;
         try (InputStream in = Routine.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException(resource + " is missing from the build");
             }
-            plan = json.readTree(in);
+            seed = json.readTree(in);
         }
-        Set<String> ids = new LinkedHashSet<>();
-        for (JsonNode s : plan.path("steps")) {
-            String id = s.path("id").asString();
-            if (id.isEmpty() || !ids.add(id)) {
-                throw new IllegalStateException("routine.json: every step needs its own id (" + id + ")");
+        for (Kinds.Kind k : Kinds.ALL) {
+            if (k.single()) {
+                continue;
+            }
+            Set<String> ids = new LinkedHashSet<>();
+            for (JsonNode item : seed.path(k.id())) {
+                String id = item.path("id").asString();
+                if (id.isEmpty() || !ids.add(id)) {
+                    throw new IllegalStateException("routine.json: every item of " + k.id() + " needs its own id (" + id + ")");
+                }
             }
         }
-        for (JsonNode q : plan.path("checkin").path("questions")) {
-            questions.add(q.path("id").asString());
-        }
-        for (JsonNode m : plan.path("moments")) {
-            moments.add(m.path("id").asString());
-        }
-        LocalDate first = null;
-        for (JsonNode p : plan.path("phases")) {
-            phases.add(p.path("id").asString());
-            LocalDate from = LocalDate.parse(p.path("from").asString());
-            first = first == null || from.isBefore(first) ? from : first;
-        }
-        began = first;
-        scale = plan.path("checkin").path("scale").size();
         seed();
     }
 
     /**
-     * Puts each step of the file the database has never had in, valid from the day the routine began. Run at
-     * start-up; two copies starting together may race, and the loser simply finds the step already there.
+     * Puts in each kind, and each step, of the file the database has never had; a step valid from the day the
+     * routine began. Run at start-up; two copies starting together may race, and the loser finds it already there.
      */
     public void seed() {
+        for (Kinds.Kind k : Kinds.ALL) {
+            if (!k.versioned() && !parts.existsById(k.id()) && seed.has(k.id())) {
+                try {
+                    parts.saveAndFlush(new RoutinePart(k.id(), json.writeValueAsString(seed.path(k.id()))));
+                } catch (DataIntegrityViolationException raced) {
+                    // The other copy put it in first.
+                }
+            }
+        }
         Set<String> known = new LinkedHashSet<>();
         for (StepVersion v : versions.findAllByOrderByIdAsc()) {
             known.add(v.getStepId());
         }
-        for (JsonNode s : plan.path("steps")) {
+        LocalDate began = null;
+        for (JsonNode p : seed.path("phases")) {
+            LocalDate from = LocalDate.parse(p.path("from").asString());
+            began = began == null || from.isBefore(began) ? from : began;
+        }
+        for (JsonNode s : seed.path("steps")) {
             String id = s.path("id").asString();
             if (!known.contains(id)) {
                 try {
@@ -105,24 +112,50 @@ public class Routine {
         readAt = 0;
     }
 
-    private Map<String, List<Version>> steps() {
-        if (steps == null || System.currentTimeMillis() - readAt > FRESH_MS) {
-            Map<String, List<Version>> out = new LinkedHashMap<>();
+    private Snapshot read() {
+        Snapshot s = read;
+        if (s == null || System.currentTimeMillis() - readAt > FRESH_MS) {
+            Map<String, JsonNode> p = new LinkedHashMap<>();
+            for (RoutinePart part : parts.findAll()) {
+                p.put(part.getName(), json.readTree(part.getBody()));
+            }
+            Map<String, List<Version>> steps = new LinkedHashMap<>();
             for (StepVersion v : versions.findAllByOrderByIdAsc()) {
-                out.computeIfAbsent(v.getStepId(), k -> new ArrayList<>())
+                steps.computeIfAbsent(v.getStepId(), k -> new ArrayList<>())
                         .add(new Version(v.getValidFrom(), json.readTree(v.getBody())));
             }
-            out.values().forEach(list -> list.sort((a, b) -> a.from().compareTo(b.from())));
-            steps = out;
+            steps.values().forEach(list -> list.sort((a, b) -> a.from().compareTo(b.from())));
+            s = new Snapshot(p, steps);
+            read = s;
             readAt = System.currentTimeMillis();
         }
-        return steps;
+        return s;
+    }
+
+    /** A kind that is not the steps: its list of items, or its one item. */
+    public JsonNode part(String kind) {
+        JsonNode p = read().parts().get(kind);
+        Kinds.Kind k = Kinds.get(kind);
+        return p != null ? p : k != null && k.single() ? json.createObjectNode() : json.createArrayNode();
+    }
+
+    /** Replaces a kind's items (or its one item). */
+    public void put(String kind, JsonNode body) {
+        String text = json.writeValueAsString(body);
+        RoutinePart p = parts.findById(kind).orElse(null);
+        if (p == null) {
+            parts.saveAndFlush(new RoutinePart(kind, text));
+        } else {
+            p.setBody(text);
+            parts.saveAndFlush(p);
+        }
+        readAt = 0;
     }
 
     /** A step as it stood on a day, or null if it did not exist yet. */
     public JsonNode step(String id, LocalDate day) {
         JsonNode found = null;
-        for (Version v : steps().getOrDefault(id, List.of())) {
+        for (Version v : read().steps().getOrDefault(id, List.of())) {
             if (!v.from().isAfter(day)) {
                 found = v.step();
             }
@@ -130,14 +163,26 @@ public class Routine {
         return found;
     }
 
-    /** The routine as the page reads it, with each step as it stands on that day. */
+    /** Every step as it stands on a day; one that only starts later as it will be. */
+    public ArrayNode steps(LocalDate day) {
+        ArrayNode list = json.createArrayNode();
+        for (Map.Entry<String, List<Version>> e : read().steps().entrySet()) {
+            JsonNode s = step(e.getKey(), day);
+            list.add(s != null ? s : e.getValue().get(0).step());
+        }
+        return list;
+    }
+
+    /** The items of a kind as they stand on a day (only the steps change by day). */
+    public JsonNode items(String kind, LocalDate day) {
+        return "steps".equals(kind) ? steps(day) : part(kind);
+    }
+
+    /** The routine as the page reads it: every kind by its id, with each step as it stands on that day. */
     public JsonNode plan(LocalDate day) {
-        ObjectNode out = ((ObjectNode) plan).deepCopy();
-        ArrayNode list = out.putArray("steps");
-        for (String id : steps().keySet()) {
-            JsonNode s = step(id, day);
-            // A step that only starts later is shown as it will be.
-            list.add(s != null ? s : steps().get(id).get(0).step());
+        ObjectNode out = json.createObjectNode();
+        for (Kinds.Kind k : Kinds.ALL) {
+            out.set(k.id(), items(k.id(), day));
         }
         return out;
     }
@@ -158,26 +203,57 @@ public class Routine {
         readAt = 0;
     }
 
-    /** The products, as written in the file. */
-    public JsonNode products() { return plan.path("products"); }
+    /** Whether a kind has an item of that id; a step counts once it has ever existed. */
+    public boolean has(String kind, String id) {
+        if ("steps".equals(kind)) {
+            return read().steps().containsKey(id);
+        }
+        for (JsonNode item : part(kind)) {
+            if (item.path("id").asString().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
-    public boolean hasStep(String id) { return steps().containsKey(id); }
+    public boolean hasStep(String id) { return has("steps", id); }
 
-    public boolean hasMoment(String id) { return moments.contains(id); }
+    public JsonNode products() { return part("products"); }
 
-    public Set<String> phases() { return phases; }
+    public Set<String> phases() {
+        Set<String> out = new LinkedHashSet<>();
+        part("phases").forEach(p -> out.add(p.path("id").asString()));
+        return out;
+    }
 
-    public boolean hasQuestion(String id) { return questions.contains(id); }
+    public boolean hasQuestion(String id) { return has("questions", id); }
 
-    public Set<String> questions() { return questions; }
+    public Set<String> questions() {
+        Set<String> out = new LinkedHashSet<>();
+        part("questions").forEach(q -> out.add(q.path("id").asString()));
+        return out;
+    }
 
-    /** Answers run 0 (none) to scale-1 (a lot). */
-    public int scale() { return scale; }
+    /** Answers run 0 (the first, none) to scale-1 (the last, a lot). */
+    public int scale() { return part("answers").size(); }
+
+    /** The weather tip: {cold, windy, say}. */
+    public JsonNode weather() { return part("weather"); }
+
+    /** A time of day's name, or the id if it has none. */
+    public String momentName(String id) {
+        for (JsonNode m : part("moments")) {
+            if (m.path("id").asString().equals(id)) {
+                return m.path("name").asString(id);
+            }
+        }
+        return id;
+    }
 
     /** The phase a day falls in, or null before the routine began. The last phase that has started wins. */
     public String phase(LocalDate day) {
         String found = null;
-        for (JsonNode p : plan.path("phases")) {
+        for (JsonNode p : part("phases")) {
             LocalDate from = LocalDate.parse(p.path("from").asString());
             boolean ended = p.has("until") && day.isAfter(LocalDate.parse(p.path("until").asString()));
             if (!day.isBefore(from) && !ended) {
@@ -185,6 +261,11 @@ public class Routine {
             }
         }
         return found;
+    }
+
+    /** Whether a step, as it stands on a day, has ended by then. */
+    static boolean ended(JsonNode s, LocalDate day) {
+        return s.has("until") && day.isAfter(LocalDate.parse(s.path("until").asString()));
     }
 
     /** The steps that fall on a day, in the routine's order. */
@@ -200,13 +281,13 @@ public class Routine {
             return out;
         }
         int weekday = day.getDayOfWeek().getValue();
-        for (String id : steps().keySet()) {
+        for (String id : read().steps().keySet()) {
             JsonNode s = step(id, day);
-            if (s == null || (s.has("until") && day.isAfter(LocalDate.parse(s.path("until").asString())))) {
+            if (s == null || ended(s, day)) {
                 continue;
             }
             boolean on = false;
-            if (s.has("on")) {
+            if (s.path("on").size() > 0) {
                 for (JsonNode d : s.path("on")) {
                     on |= d.asString().equals(day.toString());
                 }

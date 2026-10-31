@@ -28,8 +28,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var carted = {};
   var bought = {};
   var picking = false;    // the Add card's list of steps is open
-  var editing = null;     // the step being changed on the Plan, and the change not saved yet
-  var draft = null;
+  var editing = null;     // { kind, id, draft, sure }: the item being changed, and the change not saved yet
+  var listing = null;     // the kind whose items are listed, from the Plan's setup
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -105,6 +105,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     data.routine.steps.forEach(function (s) { data.steps[s.id] = s; });
     data.areas = {};
     data.routine.areas.forEach(function (a) { data.areas[a.id] = a; });
+    data.kinds = answer.kinds;
     data.products = {};
     data.routine.products.forEach(function (p) { data.products[p.id] = p; });
     // A page left open overnight moves on to the new day by itself.
@@ -202,6 +203,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     renderTabs();
     var page = $('page');
     page.textContent = '';
+    if (editing) { renderEditor(page); return; }
+    if (listing) { renderList(page); return; }
     if (tab === 'today') { renderToday(page); }
     if (tab === 'plan') { renderPlan(page); }
     if (tab === 'products') { renderProducts(page); }
@@ -269,6 +272,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function setTab(id) {
     tab = id;
+    editing = null;
+    listing = null;
     history.replaceState(null, '', id === 'today' ? location.pathname : '#' + id);
     render();
     $('page').scrollTop = 0;
@@ -322,7 +327,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var groups = held && held.day === chosen ? held.groups : layout(day);
     var named = {};
     groups.forEach(function (g) {
-      var m = data.routine.moments.filter(function (x) { return x.id === g.moment; })[0];
+      var m = data.routine.moments.filter(function (x) { return x.id === g.moment; })[0] || { id: null, name: 'Other' };
       var section = el('section', 'moment');
       section.dataset.group = g.key;
       var h = el('h2', null, m.name);
@@ -384,6 +389,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (open.length) { todo.push({ key: m.id, moment: m.id, ids: open }); }
       if (shut.length) { done.push({ key: m.id + ':done', moment: m.id, ids: shut }); }
     });
+    var known = data.routine.moments.map(function (m) { return m.id; });
+    var rest = day.due.filter(function (id) { return known.indexOf(data.steps[id].moment) < 0; });
+    if (rest.length) { todo.push({ key: 'other', moment: null, ids: rest }); }
     return todo.concat(done);
   }
 
@@ -453,7 +461,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (open[s.id]) {
       var detail = el('div', 'detail');
       detail.appendChild(el('p', null, s.how));
-      if (s.id === 'fourweeks') { detail.appendChild(progress()); }
+      if (s.progress) { detail.appendChild(progress()); }
       var p = s.product && data.products[s.product];
       if (p) { detail.appendChild(productLine(p)); }
       // Skip: left out on purpose today (no product, or just not today). A done step is unticked first.
@@ -518,7 +526,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function ended(s, date) { return !!s.until && s.until < date; }
 
   function renderPlan(page) {
-    if (editing && data.steps[editing]) { renderEditor(page); return; }
     var today = data.dayMap[data.today];
     if (!planPhase) { planPhase = today ? today.phase : data.routine.phases[0].id; }
     var sw = el('div', 'switch');
@@ -528,7 +535,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     page.appendChild(sw);
     var phase = phaseOf(planPhase);
-    if (phase.about) { page.appendChild(el('p', 'empty', phase.about)); }
+    var about = el('div', 'phaseabout');
+    about.appendChild(el('p', 'empty', phase.about || ''));
+    about.appendChild(button('btn small', 'Change', 'Change ' + phase.name, function () { edit('phases', phase); }));
+    page.appendChild(about);
 
     var daily = [];
     var byDay = [[], [], [], [], [], [], []];
@@ -551,7 +561,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       // Each step a small chip in its body part's colour.
       // Each one opens the step to change it.
       real.forEach(function (s) {
-        items.appendChild(button('chip ' + areaClass(s.area), s.title, 'Change ' + s.title, function () { editStep(s); }));
+        items.appendChild(button('chip ' + areaClass(s.area), s.title, 'Change ' + s.title, function () { edit('steps', s); }));
       });
       card.appendChild(items);
       list.appendChild(card);
@@ -575,11 +585,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       grow.appendChild(sub);
       grow.setAttribute('role', 'button');
       grow.tabIndex = 0;
-      grow.addEventListener('click', function () { editStep(s); });
+      grow.addEventListener('click', function () { edit('steps', s); });
       card.appendChild(grow);
       every.appendChild(card);
     });
     page.appendChild(every);
+    page.appendChild(button('btn newbtn', 'New step', null, function () { edit('steps', null); }));
+    setup(page);
   }
 
   function endChip(until) {
@@ -588,91 +600,269 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return c;
   }
 
-  // ── Changing a step: from today onward, so the days before keep what they had ──
+  // ── Changing the routine: one editor for every kind of item, built from the server's description of it ──
+  // A step changes from today onward, so the days before keep what they had.
 
-  function editStep(s) {
-    editing = s.id;
-    draft = { title: s.title, moment: s.moment, minutes: s.minutes || '', how: s.how || '', until: s.until || '', days: {} };
-    data.routine.phases.forEach(function (p) { draft.days[p.id] = ((s.days || {})[p.id] || []).slice(); });
+  function kindOf(id) { return data.kinds.filter(function (k) { return k.id === id; })[0]; }
+
+  function itemsOf(kind) {
+    var items = data.routine[kind.id] || [];
+    return kind.versioned ? items.filter(function (s) { return !ended(s, data.today); }) : items;
+  }
+
+  function nameOf(kind, item) { return (kind.label && item[kind.label]) || item.id; }
+
+  // Open an item to change it, or a new one (item null), or the kind's one item.
+  function edit(kindId, item) {
+    var kind = kindOf(kindId);
+    var it = kind.single ? data.routine[kindId] : item;
+    var draft = it ? JSON.parse(JSON.stringify(it)) : {};
+    kind.fields.forEach(function (f) {
+      if (f.type === 'DAYS') {
+        var days = draft[f.key] || {};
+        draft[f.key] = {};
+        data.routine.phases.forEach(function (p) { draft[f.key][p.id] = (days[p.id] || []).slice(); });
+      }
+      // A new item starts on the first choice of what it can't be without.
+      if (!it && f.required && f.type === 'REF' && data.routine[f.ref].length) { draft[f.key] = data.routine[f.ref][0].id; }
+      if (!it && f.required && f.choices && f.choices.length) { draft[f.key] = f.choices[0]; }
+    });
+    editing = { kind: kindId, id: it && !kind.single ? it.id : null, draft: draft, sure: false };
     render();
     $('page').scrollTop = 0;
   }
 
-  function stopEditing() { editing = null; draft = null; render(); }
+  function stopEditing() { editing = null; render(); }
 
-  function field(name, input) {
-    var f = el('label', 'efield');
-    f.appendChild(el('span', 'elabel', name));
-    f.appendChild(input);
-    return f;
+  function showList(kindId) {
+    if (kindOf(kindId).single) { edit(kindId, null); return; }
+    listing = kindId;
+    render();
+    $('page').scrollTop = 0;
   }
 
   function textInput(tag, value, max, onInput) {
     var i = el(tag, 'ein');
     if (tag === 'input') { i.type = 'text'; }
-    i.value = value;
-    i.maxLength = max;
+    i.value = value === undefined || value === null ? '' : value;
+    if (max) { i.maxLength = max; }
     i.addEventListener('input', function () { onInput(i.value); });
     return i;
   }
 
-  function renderEditor(page) {
-    var s = data.steps[editing];
-    var head = el('div', 'edithead');
-    head.appendChild(button('nav', '‹', 'Back to the plan', stopEditing));
-    head.appendChild(el('h2', null, 'Change ' + s.title));
-    page.appendChild(head);
-    var form = el('div', 'card editor ' + areaClass(s.area));
-
-    form.appendChild(field('Name', textInput('input', draft.title, 60, function (v) { draft.title = v; })));
-
-    form.appendChild(el('span', 'elabel', 'When'));
-    var when = el('div', 'switch');
-    data.routine.moments.forEach(function (m) {
-      when.appendChild(button('tab' + (draft.moment === m.id ? ' on' : ''), m.name, null,
-        function () { draft.moment = m.id; render(); }));
+  // A row of buttons, one per choice; the chosen one lit. Tapping the chosen one of an optional field clears it.
+  function choices(list, now, optional, set) {
+    var row = el('div', 'switch');
+    list.forEach(function (c) {
+      var b = button('tab' + (c.id === now ? ' on' : '') + (c.cls ? ' ' + c.cls : ''), c.name, c.title || null, function () {
+        set(c.id === now && optional ? null : c.id);
+        render();
+      });
+      b.setAttribute('aria-pressed', c.id === now ? 'true' : 'false');
+      row.appendChild(b);
     });
-    form.appendChild(when);
+    return row;
+  }
 
-    data.routine.phases.forEach(function (p) {
-      var days = draft.days[p.id];
-      form.appendChild(el('span', 'elabel', 'Days in ' + p.name.toLowerCase()));
-      var row = el('div', 'dpicks');
-      DAY_NAMES.forEach(function (n, i) {
-        var on = days.indexOf(i + 1) >= 0;
-        var b = button('dpick' + (on ? ' on' : ''), n, LONG_DAYS[i] + ', ' + p.name.toLowerCase(), function () {
-          if (on) { days.splice(days.indexOf(i + 1), 1); } else { days.push(i + 1); }
+  // A date or time input with a way to empty it again.
+  function clearable(input, value, optional, set) {
+    var row = el('div', 'erow');
+    row.appendChild(input);
+    if (optional && value) { row.appendChild(button('btn small', 'Clear', null, function () { set(null); render(); })); }
+    return row;
+  }
+
+  function fieldInput(kind, f, draft) {
+    var v = draft[f.key];
+    var set = function (x) { draft[f.key] = x; };
+    var yesterday = addDays(data.today, -1);
+    switch (f.type) {
+      case 'TEXT': return textInput('input', v, f.max, set);
+      case 'LONG': {
+        var t = textInput('textarea', v, f.max, set);
+        t.rows = 4;
+        return t;
+      }
+      case 'NUMBER': {
+        var n = el('input', 'ein');
+        n.type = 'number';
+        n.inputMode = 'decimal';
+        n.value = v === undefined || v === null ? '' : v;
+        n.addEventListener('input', function () { set(n.value === '' ? null : Number(n.value)); });
+        return n;
+      }
+      case 'BOOL': {
+        var on = !!v;
+        var b = button('toggle' + (on ? ' on' : ''), null, f.name, function () { set(!on); render(); });
+        b.setAttribute('role', 'switch');
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.appendChild(el('span', 'knob'));
+        return b;
+      }
+      case 'DATE':
+      case 'TIME': {
+        var d = el('input', 'ein');
+        d.type = f.type === 'DATE' ? 'date' : 'time';
+        d.value = v || '';
+        if (f.type === 'DATE' && f.fromYesterday) { d.min = yesterday; }
+        d.addEventListener('change', function () { set(d.value || null); render(); });
+        return clearable(d, v, !f.required, set);
+      }
+      case 'DATES': {
+        var list = (v || []).slice().sort();
+        var box = el('div', 'edates');
+        list.forEach(function (day) {
+          box.appendChild(button('datechip', dayMonth(day) + ' ×', 'Take ' + dayMonth(day) + ' off', function () {
+            set(list.filter(function (x) { return x !== day; }));
+            render();
+          }));
+        });
+        var add = el('input', 'ein');
+        add.type = 'date';
+        add.setAttribute('aria-label', 'Add a day');
+        add.addEventListener('change', function () {
+          if (add.value && list.indexOf(add.value) < 0) { set(list.concat([add.value])); }
           render();
         });
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        row.appendChild(b);
-      });
-      form.appendChild(row);
+        box.appendChild(add);
+        return box;
+      }
+      case 'DAYS': {
+        var all = el('div', 'efield');
+        data.routine.phases.forEach(function (p) {
+          var days = v[p.id];
+          all.appendChild(el('span', 'esub', p.name));
+          var row = el('div', 'dpicks');
+          DAY_NAMES.forEach(function (name, i) {
+            var on = days.indexOf(i + 1) >= 0;
+            var b = button('dpick' + (on ? ' on' : ''), name, LONG_DAYS[i] + ', ' + p.name.toLowerCase(), function () {
+              if (on) { days.splice(days.indexOf(i + 1), 1); } else { days.push(i + 1); }
+              render();
+            });
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            row.appendChild(b);
+          });
+          all.appendChild(row);
+        });
+        return all;
+      }
+      case 'REF': {
+        var target = kindOf(f.ref);
+        var items = data.routine[f.ref] || [];
+        // A long list (the products) is a menu; a short one a row of buttons.
+        if (items.length > 8) {
+          var s = el('select', 'ein');
+          if (!f.required || !v) { s.appendChild(new Option('None', '')); }
+          items.forEach(function (x) { s.appendChild(new Option(nameOf(target, x), x.id)); });
+          s.value = v || '';
+          s.addEventListener('change', function () { set(s.value || null); render(); });
+          return s;
+        }
+        return choices(items.map(function (x) {
+          return { id: x.id, name: nameOf(target, x), cls: x.colour ? 'c-' + x.colour : null };
+        }), v, !f.required, set);
+      }
+      case 'COLOUR':
+        return choices(f.choices.map(function (c) {
+          return { id: c, name: '', cls: 'swatch c-' + c, title: c };
+        }), v, !f.required, set);
+      case 'CHOICE':
+        return choices(f.choices.map(function (c) { return { id: c, name: c }; }), v, !f.required, set);
+    }
+    return el('span');
+  }
+
+  function renderEditor(page) {
+    var kind = kindOf(editing.kind);
+    var draft = editing.draft;
+    var head = el('div', 'edithead');
+    head.appendChild(button('nav', '‹', 'Back', stopEditing));
+    head.appendChild(el('h2', null, kind.single ? kind.name : editing.id ? 'Change ' + nameOf(kind, draft) : 'New ' + kind.one));
+    page.appendChild(head);
+    // In its body part's colour, or its own.
+    var cls = draft.colour ? 'c-' + draft.colour : draft.area ? areaClass(draft.area) : '';
+    var form = el('div', 'card editor ' + cls);
+    kind.fields.forEach(function (f) {
+      var input = fieldInput(kind, f, draft);
+      var box = el(f.type === 'TEXT' || f.type === 'LONG' || f.type === 'NUMBER' ? 'label' : 'div', 'efield' + (f.type === 'BOOL' ? ' ebool' : ''));
+      box.appendChild(el('span', 'elabel', f.name));
+      box.appendChild(input);
+      if (f.hint) { box.appendChild(el('span', 'ehint', f.hint)); }
+      form.appendChild(box);
     });
 
-    var until = el('input', 'ein');
-    until.type = 'date';
-    until.value = draft.until;
-    until.min = data.today;
-    until.addEventListener('input', function () { draft.until = until.value; });
-    form.appendChild(field('Last day (empty: no end)', until));
-
-    form.appendChild(field('How long', textInput('input', draft.minutes, 20, function (v) { draft.minutes = v; })));
-    var how = textInput('textarea', draft.how, 1000, function (v) { draft.how = v; });
-    how.rows = 4;
-    form.appendChild(field('How', how));
-
     var actions = el('div', 'askbtns');
-    actions.appendChild(button('btn save', 'Save', 'Save, from today onward', function () {
-      send('PUT', '/api/steps', {
-        step: editing, title: draft.title, moment: draft.moment, minutes: draft.minutes, how: draft.how,
-        until: draft.until || null, days: draft.days
-      }).then(function (answer) { if (answer) { stopEditing(); } });
+    actions.appendChild(button('btn save', 'Save', kind.versioned ? 'Save, from today onward' : 'Save', function () {
+      var body = {};
+      if (editing.id) { body.id = editing.id; }
+      kind.fields.forEach(function (f) { body[f.key] = draft[f.key] === undefined ? null : draft[f.key]; });
+      send('PUT', '/api/routine/' + kind.id, body).then(function (answer) { if (answer) { stopEditing(); } });
     }));
     actions.appendChild(button('btn', 'Cancel', null, stopEditing));
+    // Taking one away asks once more: a second tap does it.
+    if (editing.id && !kind.fixed) {
+      var word = kind.versioned ? 'Stop it' : 'Remove';
+      actions.appendChild(button('btn gone' + (editing.sure ? ' sure' : ''), editing.sure ? word + '? Tap again' : word, null, function () {
+        if (!editing.sure) { editing.sure = true; render(); return; }
+        send('DELETE', '/api/routine/' + kind.id + '/' + encodeURIComponent(editing.id)).then(function (answer) {
+          if (answer) { stopEditing(); } else { editing.sure = false; render(); }
+        });
+      }));
+    }
     form.appendChild(actions);
     page.appendChild(form);
-    page.appendChild(el('p', 'empty', 'Counts from today. Earlier days keep the schedule they had.'));
+    if (kind.versioned) { page.appendChild(el('p', 'empty', 'Counts from today. Earlier days keep the schedule they had; stopping it takes it off from today.')); }
+  }
+
+  // Every item of a kind, each opening the editor, and a way to add one.
+  function renderList(page) {
+    var kind = kindOf(listing);
+    var head = el('div', 'edithead');
+    head.appendChild(button('nav', '‹', 'Back', function () { listing = null; render(); }));
+    head.appendChild(el('h2', null, kind.name));
+    page.appendChild(head);
+    var list = el('div', 'list');
+    itemsOf(kind).forEach(function (x) {
+      var cls = x.colour ? 'c-' + x.colour : x.area ? areaClass(x.area) : '';
+      list.appendChild(openCard(cls, nameOf(kind, x), sublineOf(kind, x), function () { edit(kind.id, x); }));
+    });
+    page.appendChild(list);
+    if (!kind.fixed) {
+      page.appendChild(button('btn newbtn', 'New ' + kind.one, null, function () { edit(kind.id, null); }));
+    }
+  }
+
+  // What tells two items apart in a list: when a step is, a phase's dates, a product's detail.
+  function sublineOf(kind, x) {
+    if (kind.id === 'steps') { var m = data.routine.moments.filter(function (y) { return y.id === x.moment; })[0]; return m ? m.name : null; }
+    if (kind.id === 'phases') { return dayMonth(x.from) + (x.until ? ' to ' + dayMonth(x.until) : ' onward'); }
+    if (kind.id === 'products') { return x.detail || x.use || null; }
+    return null;
+  }
+
+  function openCard(cls, title, sub, onOpen) {
+    var card = el('div', 'card ' + cls);
+    var grow = el('div', 'grow');
+    grow.appendChild(el('div', 'title', title));
+    if (sub) { var s = el('div', 'sub'); s.appendChild(el('span', 'area', sub)); grow.appendChild(s); }
+    grow.setAttribute('role', 'button');
+    grow.tabIndex = 0;
+    grow.addEventListener('click', onOpen);
+    card.appendChild(grow);
+    return card;
+  }
+
+  // The bottom of the Plan: every part of the routine, each with how many it has.
+  function setup(page) {
+    page.appendChild(el('h2', null, 'Routine setup'));
+    var list = el('div', 'list setup');
+    data.kinds.forEach(function (k) {
+      var count = k.single ? null : itemsOf(k).length;
+      var card = openCard('', k.name, null, function () { showList(k.id); });
+      if (count !== null) { card.appendChild(el('span', 'countchip', String(count))); }
+      list.appendChild(card);
+    });
+    page.appendChild(list);
   }
 
   // ── Products ──
@@ -689,12 +879,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var what = el('div', 'pwhat');
         what.appendChild(el('div', 'pname', p.name));
         what.appendChild(facts('pmeta', [p.use, p.detail, p.shop]));
+        what.setAttribute('role', 'button');
+        what.tabIndex = 0;
+        what.title = 'Change ' + p.name;
+        what.addEventListener('click', function () { edit('products', p); });
         card.appendChild(what);
         card.appendChild(cartButton(p));
         list.appendChild(card);
       });
       page.appendChild(list);
     });
+    page.appendChild(button('btn newbtn', 'New product', null, function () { edit('products', null); }));
   }
 
   // ── Check-in: once a week, how bad each problem was ──
@@ -712,17 +907,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function renderCheckin(page) {
-    var c = data.routine.checkin;
+    var answers = data.routine.answers;
     var week = monday(data.today);
     page.appendChild(el('h2', null, 'Week of ' + dayMonth(week)));
     var list = el('div', 'list');
-    c.questions.forEach(function (q) {
+    data.routine.questions.forEach(function (q) {
       var card = el('div', 'card ' + areaClass(q.area));
       card.appendChild(el('div', 'title', q.name));
       var seg = el('div', 'seg');
       var now = score(week, q.id);
-      c.scale.forEach(function (label, n) {
-        seg.appendChild(button('segbtn' + (now === n ? ' on' : ''), label, null, function () {
+      answers.forEach(function (a, n) {
+        seg.appendChild(button('segbtn' + (now === n ? ' on' : ''), a.name, null, function () {
           send('PUT', '/api/ratings', { week: week, question: q.id, score: now === n ? null : n });
         }));
       });
@@ -761,16 +956,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     weeks.sort();
     var box = el('div', 'trend');
     if (!weeks.length) { box.appendChild(el('p', 'empty', 'No check-ins yet.')); return box; }
-    var c = data.routine.checkin;
-    var top = c.scale.length - 1;
-    c.questions.forEach(function (q) {
+    var answers = data.routine.answers;
+    var top = answers.length - 1;
+    data.routine.questions.forEach(function (q) {
       var row = el('div', 'trow ' + areaClass(q.area));
       row.appendChild(el('span', 'tname', q.name));
       var dots = el('span', 'dots');
       weeks.slice(-12).forEach(function (w) {
         var s = score(w, q.id);
         var d = el('span', 'dot');
-        d.title = 'Week of ' + dayMonth(w) + ': ' + (s === null ? 'no answer' : c.scale[s]);
+        d.title = 'Week of ' + dayMonth(w) + ': ' + (s === null ? 'no answer' : (answers[s] || {}).name);
         if (s === null) { d.classList.add('none'); } else { d.style.setProperty('--s', top ? s / top : 0); }
         dots.appendChild(d);
       });

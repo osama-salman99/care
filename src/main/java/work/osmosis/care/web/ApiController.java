@@ -18,7 +18,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,6 +60,7 @@ public class ApiController {
     private static final Logger log = LoggerFactory.getLogger(ApiController.class);
 
     private final Routine routine;
+    private final Edits edits;
     private final TickRepository ticks;
     private final SkipRepository skips;
     private final AddedRepository added;
@@ -69,9 +72,10 @@ public class ApiController {
     private Clock clock = Clock.systemUTC();
 
     @Autowired
-    public ApiController(Routine routine, TickRepository ticks, SkipRepository skips, AddedRepository added,
+    public ApiController(Routine routine, Edits edits, TickRepository ticks, SkipRepository skips, AddedRepository added,
                          RatingRepository ratings, SettingRepository settings, Weather weather, CartClient cart, Reminders reminders) {
         this.routine = routine;
+        this.edits = edits;
         this.ticks = ticks;
         this.skips = skips;
         this.added = added;
@@ -98,6 +102,7 @@ public class ApiController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("today", today.toString());
         out.put("routine", routine.plan(today));
+        out.put("kinds", Kinds.ALL);
         var extra = added.findByAddedOnGreaterThanEqual(today.minusDays(DAYS_BACK));
         Map<LocalDate, Set<String>> extraOn = extra.stream()
                 .collect(Collectors.groupingBy(Added::getAddedOn, Collectors.mapping(Added::getStepId, Collectors.toSet())));
@@ -122,11 +127,11 @@ public class ApiController {
                 .map(r -> Map.of("week", r.getWeekOf().toString(), "question", r.getQuestion(), "score", r.getScore()))
                 .toList());
         Weather.Today w = weather.known(today);
-        out.put("weather", w == null || w.advice() == null ? null : w.advice());
+        out.put("weather", w == null ? null : w.advice(routine.weather()));
         out.put("checkinReminder", !settings.existsById(Reminders.CHECKIN_OFF));
         out.put("checkinTime", reminders.checkinTime().toString());
         out.put("waiting", reminders.waiting(today));
-        out.put("daily", reminders.dailyTexts());
+        out.put("daily", reminders.dailyTexts(today));
         out.put("cartList", cart.listName());
         return out;
     }
@@ -196,90 +201,23 @@ public class ApiController {
     }
 
     /**
-     * {step, title, moment, minutes, how, days: {phase: [1..7]}, until}: changes a step from today onward, so the
-     * days before keep the schedule they had. {@code until} is the step's last day, for something taken for a while. A step set to one date (the four-week check) keeps its date.
+     * {id, field: value …}: changes an item of any part of the routine (see {@link Kinds}), or adds one when there
+     * is no id. A step changes from today onward, so the days before keep the schedule they had.
      */
-    @PutMapping("/api/steps")
-    public Map<String, Object> changeStep(@RequestBody Map<String, Object> body) {
+    @PutMapping("/api/routine/{kind}")
+    public Map<String, Object> saveItem(@PathVariable String kind, @RequestBody Map<String, Object> body) {
         LocalDate today = today();
-        if (!(body.get("step") instanceof String id) || !routine.hasStep(id)) {
-            throw bad("There is no such step in the routine.");
-        }
-        JsonNode now = routine.step(id, today);
-        // Only before the routine began does a step not stand yet; then its latest version is the one to change.
-        ObjectNode step = (ObjectNode) (now != null ? now : routine.step(id, LocalDate.MAX)).deepCopy();
-        if (!(body.get("title") instanceof String title) || title.isBlank() || title.strip().length() > 60) {
-            throw bad("A step needs a name of up to 60 letters.");
-        }
-        step.put("title", title.strip());
-        if (!(body.get("moment") instanceof String moment) || !routine.hasMoment(moment)) {
-            throw bad("Pick when in the day it is.");
-        }
-        step.put("moment", moment);
-        Object how = body.get("how");
-        if (how != null && (!(how instanceof String h) || h.strip().length() > 1000)) {
-            throw bad("The instructions can be up to 1000 letters.");
-        }
-        if (how == null || ((String) how).isBlank()) {
-            step.remove("how");
-        } else {
-            step.put("how", ((String) how).strip());
-        }
-        Object minutes = body.get("minutes");
-        if (minutes != null && (!(minutes instanceof String m) || m.strip().length() > 20)) {
-            throw bad("How long it takes is a few words, as 3–5 min.");
-        }
-        if (minutes == null || ((String) minutes).isBlank()) {
-            step.remove("minutes");
-        } else {
-            step.put("minutes", ((String) minutes).strip());
-        }
-        Object until = body.get("until");
-        if (until == null || "".equals(until)) {
-            step.remove("until");
-        } else {
-            LocalDate last;
-            try {
-                last = LocalDate.parse(String.valueOf(until));
-            } catch (DateTimeParseException e) {
-                throw bad("The last day is a date, as 2026-09-28.");
-            }
-            if (last.isBefore(today.minusDays(1))) {
-                throw bad("The last day can't be before yesterday: past days keep the schedule they had.");
-            }
-            step.put("until", last.toString());
-        }
-        if (!step.has("on")) {
-            if (!(body.get("days") instanceof Map<?, ?> days)) {
-                throw bad("Pick the days for each phase.");
-            }
-            ObjectNode out = step.putObject("days");
-            for (String phase : routine.phases()) {
-                Object list = days.get(phase);
-                if (list == null) {
-                    list = List.of();
-                }
-                if (!(list instanceof List<?> raw)) {
-                    throw bad("The days of a phase are a list.");
-                }
-                java.util.TreeSet<Integer> picked = new java.util.TreeSet<>();
-                for (Object d : raw) {
-                    if (!(d instanceof Integer n) || n < 1 || n > 7) {
-                        throw bad("A day runs from 1 (Monday) to 7 (Sunday).");
-                    }
-                    picked.add(n);
-                }
-                ArrayNode a = out.putArray(phase);
-                picked.forEach(a::add);
-            }
-            for (Object phase : days.keySet()) {
-                if (!routine.phases().contains(String.valueOf(phase))) {
-                    throw bad("There is no such phase.");
-                }
-            }
-        }
-        routine.change(id, today, step);
-        log.info("Step {} changed from {}", id, today);
+        String id = edits.save(kind, body, today);
+        log.info("Routine {} {} changed from {}", kind, id, today);
+        return everything();
+    }
+
+    /** Takes an item away; a step ends yesterday instead, so the days it was on keep it. */
+    @DeleteMapping("/api/routine/{kind}/{id}")
+    public Map<String, Object> removeItem(@PathVariable String kind, @PathVariable String id) {
+        LocalDate today = today();
+        edits.remove(kind, id, today);
+        log.info("Routine {} {} taken away from {}", kind, id, today);
         return everything();
     }
 

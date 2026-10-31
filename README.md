@@ -6,14 +6,19 @@ Page: https://care.example.test (behind the example.test sign-in).
 
 ## How it works
 
-- **The routine's frame** lives in `src/main/resources/routine.json`: the phases (treatment 7 Sep – 4 Oct 2026, then
-  maintenance from 5 Oct, which starts by itself), the moments of the day and the products.
-- **The steps** live in the database (table `step_version`). The file's steps fill it on first start, and a step
-  the database has never had is added from the file on a later start; after that, editing a step in the file
-  changes nothing. Tapping a step on the Plan changes its name, moment, days in each phase, last day, how long
-  and how. A change counts from that day onward: it is saved as a new version from today, so earlier days keep
-  the schedule they had, and a second change on the same day replaces the first. A step with a last day drops
-  out of the routine after it (a lip balm used for two weeks).
+- **The whole routine lives in the database** and is changed on the page, never by a deploy. Under the Plan,
+  "Routine setup" lists every part of it: steps, products, phases, times of day, body parts, check-in questions,
+  check-in answers and the weather tip. Each opens the same editor, built from one description of the fields
+  (`Kinds.java`); the server checks every change against the same description. Items are added, changed and
+  removed there; an item still used by another (a product a step uses) can't be removed, a phase that has begun
+  can't be removed or moved into the past, and check-in answers can be renamed but not added or removed, as stored
+  answers count on their number. Tapping a step, a phase's text or a product opens its editor directly.
+  `src/main/resources/routine.json` only fills an empty database, and adds a kind or a step it has never had.
+- **The steps** are kept as versions (table `step_version`; everything else in `routine_part`). A change to a step
+  counts from that day onward: it is saved as a new version from today, so earlier days keep the schedule they
+  had, and a second change on the same day replaces the first. "Stop it" ends a step yesterday. A step has its
+  time of day, days per phase (or only some dates), a last day, how long and how, whether it is optional, a
+  reminder time with its own title and text, and whether it shows the four-week check-in trend.
 - **Today** opens on today's steps, grouped by moment (in the morning, in the shower, after it, during the day, at bedtime); the moment
   to look at now is marked, and bedtime takes over from nine in the evening. Tapping a step shows how to do it and its
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
@@ -23,8 +28,8 @@ Page: https://care.example.test (behind the example.test sign-in).
   unticked shows as skipped too. Skipped steps, either kind, count as missed in the day's ring.
   The "Add a step" card at the bottom puts a step from another weekday on that day too (the scalp scrub on a Tuesday,
   say): it joins its moment and the day's ring like the day's own steps, and "Remove" takes it off again.
-- **Phone reminders**: every day at 07:00 four notifications, "Multivitamin", "Omega-3", "Vitamin" and "Lip balm" (each titled with the
-  item, "Morning" underneath; iOS adds "from Care" itself), and at 23:00 "Lip balm" / "Before bed", each only while
+- **Phone reminders**: each step with a reminder time gets a notification at that time (now 07:00 for multivitamin, omega-3,
+  vitamin and the morning lip balm, 23:00 for the evening one), titled with the step and its time of day underneath, each only while
   its step is still neither ticked nor skipped; on Sunday at 19:00 (or the time set on Check-in) the
   week's check-in when it is still empty. Each is sent once a day, and not at all if the service was down for more
   than two hours past its time. Ticking or skipping an item takes its notification away, and so does its day ending (at the next reminder or when the app is next opened); tapping one opens the app and leaves it there; every item still to do today has a small

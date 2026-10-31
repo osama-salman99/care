@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
 import work.osmosis.care.domain.RatingRepository;
 import work.osmosis.care.domain.Setting;
 import work.osmosis.care.domain.SettingRepository;
@@ -24,7 +25,7 @@ import work.osmosis.care.domain.TickRepository;
 import work.osmosis.care.web.Routine;
 
 /**
- * Care's notifications: every morning one each for the multivitamin, omega-3, vitamin and the lip balm, and at night the lip balm again, each only while that
+ * Care's notifications: one for each step that has a reminder time, on the days it falls on, only while that
  * day's step is still neither ticked nor skipped; and on Sunday evening the weekly check-in,
  * if this week has no answers yet. Each is sent once a day, remembered in the settings so a restart doesn't send it
  * twice, and not at all if the service was down for more than two hours past its time. The scheduler also keeps today's weather fresh
@@ -49,17 +50,13 @@ public class Reminders {
     private final JobLock lock;
     private final boolean enabled;
     private final LocalTime checkin;
-    private final LocalTime morning;
-    private final LocalTime night;
     private final Clock clock = Clock.systemUTC();
 
     @Autowired
     public Reminders(RatingRepository ratings, TickRepository ticks, SkipRepository skips, Routine routine,
                      SettingRepository settings, Weather weather, WebPush push, Ntfy ntfy, JobLock lock,
                      @Value("${care.reminders.enabled:true}") boolean enabled,
-                     @Value("${care.reminders.checkin}") String checkin,
-                     @Value("${care.reminders.morning}") String morning,
-                     @Value("${care.reminders.night}") String night) {
+                     @Value("${care.reminders.checkin}") String checkin) {
         this.ratings = ratings;
         this.ticks = ticks;
         this.skips = skips;
@@ -71,8 +68,6 @@ public class Reminders {
         this.lock = lock;
         this.enabled = enabled;
         this.checkin = LocalTime.parse(checkin);
-        this.morning = LocalTime.parse(morning);
-        this.night = LocalTime.parse(night);
     }
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 5_000)
@@ -89,7 +84,7 @@ public class Reminders {
     public void runAt(ZonedDateTime now) {
         LocalDate today = now.toLocalDate();
         weather.refresh(today);
-        for (Daily d : daily()) {
+        for (Daily d : daily(today)) {
             maybe(d.which(), d.at(), now, () -> step(today, d.title(), d.hint(), d.steps()));
         }
         if (today.getDayOfWeek() == DayOfWeek.SUNDAY && !settings.existsById(CHECKIN_OFF)) {
@@ -108,19 +103,27 @@ public class Reminders {
      */
     record Daily(String which, LocalTime at, String title, String hint, String... steps) {}
 
-    private List<Daily> daily() {
-        return List.of(
-                new Daily("multivitamin", morning, "Multivitamin", "Morning", "multivitamin"),
-                new Daily("omega3", morning, "Omega-3", "Morning", "omega3"),
-                new Daily("vitamin", morning, "Vitamin", "Morning", "vitamin"),
-                new Daily("lipam", morning, "Lip balm", "Morning", "lipam"),
-                new Daily("lippm", night, "Lip balm", "Before bed", "lippm"));
+    /** The steps with a reminder time, as they stand that day: the title and text default to the name and the time of day. */
+    private List<Daily> daily(LocalDate day) {
+        List<Daily> out = new ArrayList<>();
+        for (JsonNode s : routine.steps(day)) {
+            if (!s.has("remind")) {
+                continue;
+            }
+            String id = s.path("id").asString();
+            String title = s.path("remindTitle").asString("");
+            String hint = s.path("remindBody").asString("");
+            out.add(new Daily(id, LocalTime.parse(s.path("remind").asString()),
+                    title.isEmpty() ? s.path("title").asString() : title,
+                    hint.isEmpty() ? routine.momentName(s.path("moment").asString()) : hint, id));
+        }
+        return out;
     }
 
     /** What each daily reminder says, {title, body} by its tag (the step's id): the page's bell sends it again from these. */
-    public Map<String, Map<String, String>> dailyTexts() {
+    public Map<String, Map<String, String>> dailyTexts(LocalDate day) {
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
-        for (Daily d : daily()) {
+        for (Daily d : daily(day)) {
             out.put(d.which(), Map.of("title", d.title(), "body", d.hint()));
         }
         return out;
@@ -133,7 +136,7 @@ public class Reminders {
      */
     public List<Map<String, Object>> waiting(LocalDate today) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Daily d : daily()) {
+        for (Daily d : daily(today)) {
             boolean sent = settings.findById("reminder-" + d.which()).map(Setting::getValue).filter(today.toString()::equals).isPresent();
             String[] m = sent ? step(today, d.title(), d.hint(), d.steps()) : null;
             if (m != null) {
