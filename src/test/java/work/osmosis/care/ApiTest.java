@@ -115,13 +115,16 @@ class ApiTest {
     @Test
     void eachDayGetsItsOwnSteps() {
         // Getting started: scalp scrub Monday and Thursday, hair mask Tuesday, never both on one day.
-        assertThat(routine.due(LocalDate.of(2026, 9, 14))).contains("scrub", "conditioner", "nightcream").doesNotContain("mask");
+        // Night cream Wednesday, Saturday and Sunday in both phases.
+        assertThat(routine.due(LocalDate.of(2026, 9, 14))).contains("scrub", "conditioner").doesNotContain("mask", "nightcream");
         assertThat(routine.due(LocalDate.of(2026, 9, 15))).contains("mask").doesNotContain("scrub");
-        assertThat(routine.due(LocalDate.of(2026, 9, 16))).doesNotContain("scrub", "mask", "nightcream");
+        assertThat(routine.due(LocalDate.of(2026, 9, 16))).contains("nightcream").doesNotContain("scrub", "mask");
+        assertThat(routine.due(LocalDate.of(2026, 9, 20))).contains("nightcream");
         // Keeping it up starts by itself on 5 October, with the four-week check that day only.
         assertThat(routine.phase(LocalDate.of(2026, 10, 4))).isEqualTo("treatment");
         assertThat(routine.phase(LocalDate.of(2026, 10, 5))).isEqualTo("maintenance");
-        assertThat(routine.due(LocalDate.of(2026, 10, 5))).contains("scrub", "fourweeks", "nightcream");
+        assertThat(routine.due(LocalDate.of(2026, 10, 5))).contains("scrub", "fourweeks").doesNotContain("nightcream");
+        assertThat(routine.due(LocalDate.of(2026, 10, 10))).contains("nightcream");
         assertThat(routine.due(LocalDate.of(2026, 10, 8))).doesNotContain("scrub", "nightcream", "fourweeks");
         assertThat(routine.due(LocalDate.of(2026, 10, 26))).doesNotContain("fourweeks");
         assertThat(routine.phase(LocalDate.of(2026, 9, 6))).isNull();
