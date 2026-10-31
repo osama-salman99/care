@@ -1038,7 +1038,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // Which notifications are in the panel; draws again only when that changed, so the bells match. Runs after every
   // load too: the first look can come before the routine is there, and is then skipped. A reminder from a day
-  // that is over goes.
+  // that is over goes, and so does one whose step is ticked or skipped today, however it came back.
   function refreshPanel() {
     if (!pushReg || !pushReg.getNotifications || !data) { return; }
     pushReg.getNotifications().then(function (shown) {
@@ -1046,6 +1046,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       shown.forEach(function (n) {
         if (n.data && n.data.day && n.data.day < data.today) { n.close(); return; }
         var tag = tagOf(n);
+        if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag])) { n.close(); return; }
         if (tag) { now[tag] = true; }
       });
       if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { panelKnown = true; inPanel = now; render(); }

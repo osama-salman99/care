@@ -27,7 +27,8 @@ self.addEventListener('push', function (event) {
 
 // A tap opens the app on the page the notification is about, and leaves the reminder in the panel: only ticking
 // or skipping its item, or its day ending, takes it away. iOS removes a tapped notification itself, so one of
-// today's that is gone a moment later is shown again (quietly, with the same words).
+// today's that is gone a moment later is shown again (quietly, with the same words), unless its step is already
+// ticked or skipped that day.
 function keep(n) {
   var d = n.data || {};
   if (d.tag === 'welcome' || (d.day && d.day < today())) { return Promise.resolve(); }
@@ -35,10 +36,22 @@ function keep(n) {
     return self.registration.getNotifications();
   }).then(function (shown) {
     var still = shown.some(function (o) { return o.title === n.title && o.body === n.body; });
-    if (!still) {
-      return self.registration.showNotification(n.title, { body: n.body, tag: n.tag || undefined, icon: '/icon-192.png', silent: true, data: d });
-    }
+    if (still) { return; }
+    return finished(d.tag, d.day || today()).then(function (over) {
+      if (!over) {
+        return self.registration.showNotification(n.title, { body: n.body, tag: n.tag || undefined, icon: '/icon-192.png', silent: true, data: d });
+      }
+    });
   }).catch(function () {});
+}
+
+// Whether a step is ticked or skipped on a day, asked of the server; when it can't be asked, it isn't.
+function finished(step, day) {
+  if (!step) { return Promise.resolve(false); }
+  return fetch('/api/care', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
+    var same = function (x) { return x.date === day && x.step === step; };
+    return (c.ticks || []).some(same) || (c.skips || []).some(same);
+  }).catch(function () { return false; });
 }
 
 self.addEventListener('notificationclick', function (event) {
