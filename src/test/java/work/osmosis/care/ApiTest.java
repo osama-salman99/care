@@ -196,32 +196,32 @@ class ApiTest {
 
     @Test
     void aStepIsTickedAndUnticked() throws Exception {
-        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"lotion\",\"done\":true}"))
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"handcream\",\"done\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ticks", hasSize(1)))
-                .andExpect(jsonPath("$.ticks[0].step").value("lotion"));
+                .andExpect(jsonPath("$.ticks[0].step").value("handcream"));
         // Ticking twice keeps one tick.
-        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"lotion\",\"done\":true}"))
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"handcream\",\"done\":true}"))
                 .andExpect(jsonPath("$.ticks", hasSize(1)));
-        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"lotion\",\"done\":false}"))
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"handcream\",\"done\":false}"))
                 .andExpect(jsonPath("$.ticks", hasSize(0)));
     }
 
     @Test
     void aStepIsSkippedUnskippedAndDoneAfterAll() throws Exception {
-        String lotion = "{\"date\":\"2026-09-14\",\"step\":\"lotion\"";
-        mvc.perform(json(put("/api/ticks"), lotion + ",\"done\":true}"));
+        String handcream = "{\"date\":\"2026-09-14\",\"step\":\"handcream\"";
+        mvc.perform(json(put("/api/ticks"), handcream + ",\"done\":true}"));
         // Skipping a done step takes its tick away; a step is either done or skipped, never both.
-        mvc.perform(json(put("/api/skips"), lotion + ",\"skipped\":true}"))
+        mvc.perform(json(put("/api/skips"), handcream + ",\"skipped\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.skips", hasSize(1)))
-                .andExpect(jsonPath("$.skips[0].step").value("lotion"))
+                .andExpect(jsonPath("$.skips[0].step").value("handcream"))
                 .andExpect(jsonPath("$.ticks", hasSize(0)));
-        mvc.perform(json(put("/api/skips"), lotion + ",\"skipped\":false}"))
+        mvc.perform(json(put("/api/skips"), handcream + ",\"skipped\":false}"))
                 .andExpect(jsonPath("$.skips", hasSize(0)));
         // Ticking a skipped step means it got done after all.
-        mvc.perform(json(put("/api/skips"), lotion + ",\"skipped\":true}"));
-        mvc.perform(json(put("/api/ticks"), lotion + ",\"done\":true}"))
+        mvc.perform(json(put("/api/skips"), handcream + ",\"skipped\":true}"));
+        mvc.perform(json(put("/api/ticks"), handcream + ",\"done\":true}"))
                 .andExpect(jsonPath("$.skips", hasSize(0)))
                 .andExpect(jsonPath("$.ticks", hasSize(1)));
         mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"moisturise-the-cat\"}"))
@@ -254,9 +254,9 @@ class ApiTest {
     void nonsenseTicksAreRefused() throws Exception {
         mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"moisturise-the-cat\"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-20\",\"step\":\"lotion\"}"))
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-20\",\"step\":\"handcream\"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(json(put("/api/ticks"), "{\"date\":\"yesterday\",\"step\":\"lotion\"}"))
+        mvc.perform(json(put("/api/ticks"), "{\"date\":\"yesterday\",\"step\":\"handcream\"}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -282,7 +282,7 @@ class ApiTest {
 
     @Test
     void cartBeingDownIsSaidPlainly() throws Exception {
-        mvc.perform(json(post("/api/cart"), "{\"product\":\"lotion\"}"))
+        mvc.perform(json(post("/api/cart"), "{\"product\":\"handcream\"}"))
                 .andExpect(status().isBadGateway());
         mvc.perform(json(post("/api/cart"), "{\"product\":\"unicorn-tears\"}"))
                 .andExpect(status().isBadRequest());

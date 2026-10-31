@@ -343,34 +343,6 @@
       "how": "Towel-dry first. 1–2 pumps, rubbed between the palms, middle to ends."
     },
     {
-      "id": "lotion",
-      "moment": "after",
-      "area": "body",
-      "title": "Body lotion",
-      "product": "lotion",
-      "days": {
-        "treatment": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ],
-        "maintenance": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ]
-      },
-      "how": "All over, after the shower."
-    },
-    {
       "id": "handcream",
       "moment": "day",
       "area": "hands",
@@ -515,14 +487,6 @@
       "id": "washgel",
       "name": "Body wash",
       "detail": "300 ml",
-      "area": "body",
-      "use": "Body",
-      "shop": "Online shop"
-    },
-    {
-      "id": "lotion",
-      "name": "Body lotion",
-      "detail": "150 ml",
       "area": "body",
       "use": "Body",
       "shop": "Online shop"
