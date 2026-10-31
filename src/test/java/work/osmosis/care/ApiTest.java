@@ -92,6 +92,7 @@ class ApiTest {
                 + " WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_TYPE = 'BASE TABLE'", String.class)) {
             jdbc.execute("TRUNCATE TABLE \"" + table + "\" RESTART IDENTITY");
         }
+        routine.seed();
         api.useClock(Clock.fixed(MONDAY.toInstant(), Reminders.HOME));
         when(ntfy.send(anyString(), anyString(), anyString())).thenReturn(true);
         clearInvocations(push);
@@ -128,6 +129,58 @@ class ApiTest {
         assertThat(routine.due(LocalDate.of(2026, 10, 8))).doesNotContain("scrub", "nightcream", "fourweeks");
         assertThat(routine.due(LocalDate.of(2026, 10, 26))).doesNotContain("fourweeks");
         assertThat(routine.phase(LocalDate.of(2026, 9, 6))).isNull();
+    }
+
+    @Test
+    void aStepChangesFromTodayOnwardAndPastDaysKeepTheirSchedule() throws Exception {
+        // Night cream moves from Wednesday, Saturday and Sunday to Monday only, on Monday 14 September.
+        mvc.perform(json(put("/api/steps"), "{\"step\":\"nightcream\",\"title\":\" Renamed step \",\"moment\":\"bed\","
+                        + "\"minutes\":\"\",\"how\":\"Dry skin.\",\"days\":{\"treatment\":[1,1],\"maintenance\":[1]}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.routine.steps[?(@.id == 'nightcream')].title").value(contains("Renamed step")))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", hasItem("nightcream")))
+                .andExpect(jsonPath("$.days[?(@.date == '2026-09-16')].due[*]", not(hasItem("nightcream"))));
+        // The Saturday before still had it; the Monday before still did not.
+        assertThat(routine.due(LocalDate.of(2026, 9, 12))).contains("nightcream");
+        assertThat(routine.due(LocalDate.of(2026, 9, 7))).doesNotContain("nightcream");
+        assertThat(routine.due(LocalDate.of(2026, 10, 5))).contains("nightcream");
+        // A second change the same day replaces the first rather than stacking up.
+        mvc.perform(json(put("/api/steps"), "{\"step\":\"nightcream\",\"title\":\"Night cream\",\"moment\":\"bed\","
+                        + "\"days\":{\"treatment\":[3],\"maintenance\":[3]}}"))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM step_version WHERE step_id = 'nightcream'", Integer.class)).isEqualTo(2);
+        assertThat(routine.due(LocalDate.of(2026, 9, 14))).doesNotContain("nightcream");
+        assertThat(routine.due(LocalDate.of(2026, 9, 16))).contains("nightcream");
+    }
+
+    @Test
+    void aStepCanEndOnADay() throws Exception {
+        mvc.perform(json(put("/api/steps"), "{\"step\":\"lipam\",\"title\":\"Lip balm\",\"moment\":\"morning\","
+                        + "\"days\":{\"treatment\":[1,2,3,4,5,6,7],\"maintenance\":[1,2,3,4,5,6,7]},\"until\":\"2026-09-28\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.routine.steps[?(@.id == 'lipam')].until").value(contains("2026-09-28")));
+        assertThat(routine.due(LocalDate.of(2026, 9, 28))).contains("lipam");
+        assertThat(routine.due(LocalDate.of(2026, 9, 30))).doesNotContain("lipam").contains("lippm");
+        // Clearing the last day brings it back.
+        mvc.perform(json(put("/api/steps"), "{\"step\":\"lipam\",\"title\":\"Lip balm\",\"moment\":\"morning\","
+                        + "\"days\":{\"treatment\":[1,2,3,4,5,6,7],\"maintenance\":[1,2,3,4,5,6,7]},\"until\":null}"))
+                .andExpect(status().isOk());
+        assertThat(routine.due(LocalDate.of(2026, 9, 30))).contains("lipam");
+    }
+
+    @Test
+    void nonsenseStepChangesAreRefused() throws Exception {
+        String days = ",\"days\":{\"treatment\":[1],\"maintenance\":[1]}";
+        for (String body : List.of(
+                "{\"step\":\"nope\",\"title\":\"X\",\"moment\":\"bed\"" + days + "}",
+                "{\"step\":\"nightcream\",\"title\":\" \",\"moment\":\"bed\"" + days + "}",
+                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"noon\"" + days + "}",
+                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"bed\",\"days\":{\"treatment\":[8]}}",
+                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"bed\",\"days\":{\"holiday\":[1]}}",
+                "{\"step\":\"nightcream\",\"title\":\"X\",\"moment\":\"bed\"" + days + ",\"until\":\"2026-08-29\"}")) {
+            mvc.perform(json(put("/api/steps"), body)).andExpect(status().isBadRequest());
+        }
+        assertThat(routine.due(LocalDate.of(2026, 9, 16))).contains("nightcream");
     }
 
     @Test

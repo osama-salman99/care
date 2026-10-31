@@ -6,9 +6,14 @@ Page: https://care.example.test (behind the example.test sign-in).
 
 ## How it works
 
-- **The routine** lives in `src/main/resources/routine.json`: the phases (treatment 7 Sep – 4 Oct 2026, then
-  maintenance from 5 Oct, which starts by itself), the steps and the weekdays each is due on in each phase, the
-  and the products. Changing the routine means editing that file and pushing.
+- **The routine's frame** lives in `src/main/resources/routine.json`: the phases (treatment 7 Sep – 4 Oct 2026, then
+  maintenance from 5 Oct, which starts by itself), the moments of the day and the products.
+- **The steps** live in the database (table `step_version`). The file's steps fill it on first start, and a step
+  the database has never had is added from the file on a later start; after that, editing a step in the file
+  changes nothing. Tapping a step on the Plan changes its name, moment, days in each phase, last day, how long
+  and how. A change counts from that day onward: it is saved as a new version from today, so earlier days keep
+  the schedule they had, and a second change on the same day replaces the first. A step with a last day drops
+  out of the routine after it (a lip balm used for two weeks).
 - **Today** opens on today's steps, grouped by moment (in the morning, in the shower, after it, during the day, at bedtime); the moment
   to look at now is marked, and bedtime takes over from nine in the evening. Tapping a step shows how to do it and its
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps

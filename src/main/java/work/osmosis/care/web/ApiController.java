@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import work.osmosis.care.domain.Added;
 import work.osmosis.care.domain.AddedRepository;
 import work.osmosis.care.domain.Rating;
@@ -95,7 +97,7 @@ public class ApiController {
         LocalDate today = today();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("today", today.toString());
-        out.put("routine", routine.plan());
+        out.put("routine", routine.plan(today));
         var extra = added.findByAddedOnGreaterThanEqual(today.minusDays(DAYS_BACK));
         Map<LocalDate, Set<String>> extraOn = extra.stream()
                 .collect(Collectors.groupingBy(Added::getAddedOn, Collectors.mapping(Added::getStepId, Collectors.toSet())));
@@ -193,6 +195,94 @@ public class ApiController {
         return everything();
     }
 
+    /**
+     * {step, title, moment, minutes, how, days: {phase: [1..7]}, until}: changes a step from today onward, so the
+     * days before keep the schedule they had. {@code until} is the step's last day, for something taken for a while. A step set to one date (the four-week check) keeps its date.
+     */
+    @PutMapping("/api/steps")
+    public Map<String, Object> changeStep(@RequestBody Map<String, Object> body) {
+        LocalDate today = today();
+        if (!(body.get("step") instanceof String id) || !routine.hasStep(id)) {
+            throw bad("There is no such step in the routine.");
+        }
+        JsonNode now = routine.step(id, today);
+        // Only before the routine began does a step not stand yet; then its latest version is the one to change.
+        ObjectNode step = (ObjectNode) (now != null ? now : routine.step(id, LocalDate.MAX)).deepCopy();
+        if (!(body.get("title") instanceof String title) || title.isBlank() || title.strip().length() > 60) {
+            throw bad("A step needs a name of up to 60 letters.");
+        }
+        step.put("title", title.strip());
+        if (!(body.get("moment") instanceof String moment) || !routine.hasMoment(moment)) {
+            throw bad("Pick when in the day it is.");
+        }
+        step.put("moment", moment);
+        Object how = body.get("how");
+        if (how != null && (!(how instanceof String h) || h.strip().length() > 1000)) {
+            throw bad("The instructions can be up to 1000 letters.");
+        }
+        if (how == null || ((String) how).isBlank()) {
+            step.remove("how");
+        } else {
+            step.put("how", ((String) how).strip());
+        }
+        Object minutes = body.get("minutes");
+        if (minutes != null && (!(minutes instanceof String m) || m.strip().length() > 20)) {
+            throw bad("How long it takes is a few words, as 3–5 min.");
+        }
+        if (minutes == null || ((String) minutes).isBlank()) {
+            step.remove("minutes");
+        } else {
+            step.put("minutes", ((String) minutes).strip());
+        }
+        Object until = body.get("until");
+        if (until == null || "".equals(until)) {
+            step.remove("until");
+        } else {
+            LocalDate last;
+            try {
+                last = LocalDate.parse(String.valueOf(until));
+            } catch (DateTimeParseException e) {
+                throw bad("The last day is a date, as 2026-09-28.");
+            }
+            if (last.isBefore(today.minusDays(1))) {
+                throw bad("The last day can't be before yesterday: past days keep the schedule they had.");
+            }
+            step.put("until", last.toString());
+        }
+        if (!step.has("on")) {
+            if (!(body.get("days") instanceof Map<?, ?> days)) {
+                throw bad("Pick the days for each phase.");
+            }
+            ObjectNode out = step.putObject("days");
+            for (String phase : routine.phases()) {
+                Object list = days.get(phase);
+                if (list == null) {
+                    list = List.of();
+                }
+                if (!(list instanceof List<?> raw)) {
+                    throw bad("The days of a phase are a list.");
+                }
+                java.util.TreeSet<Integer> picked = new java.util.TreeSet<>();
+                for (Object d : raw) {
+                    if (!(d instanceof Integer n) || n < 1 || n > 7) {
+                        throw bad("A day runs from 1 (Monday) to 7 (Sunday).");
+                    }
+                    picked.add(n);
+                }
+                ArrayNode a = out.putArray(phase);
+                picked.forEach(a::add);
+            }
+            for (Object phase : days.keySet()) {
+                if (!routine.phases().contains(String.valueOf(phase))) {
+                    throw bad("There is no such phase.");
+                }
+            }
+        }
+        routine.change(id, today, step);
+        log.info("Step {} changed from {}", id, today);
+        return everything();
+    }
+
     /** {week (a Monday), question, score}: how bad a problem was that week; a null score clears the answer. */
     @PutMapping("/api/ratings")
     public Map<String, Object> rate(@RequestBody Map<String, Object> body) {
@@ -231,7 +321,7 @@ public class ApiController {
         }
         List<String> ids = new ArrayList<>();
         List<String> bought = new ArrayList<>();
-        for (JsonNode p : routine.plan().path("products")) {
+        for (JsonNode p : routine.products()) {
             String name = p.path("name").asString().toLowerCase();
             if (shop.open().contains(name)) {
                 ids.add(p.path("id").asString());
@@ -246,7 +336,7 @@ public class ApiController {
     @PostMapping("/api/cart")
     public Map<String, Object> toCart(@RequestBody Map<String, Object> body) {
         JsonNode product = null;
-        for (JsonNode p : routine.plan().path("products")) {
+        for (JsonNode p : routine.products()) {
             if (p.path("id").asString().equals(body.get("product"))) {
                 product = p;
             }

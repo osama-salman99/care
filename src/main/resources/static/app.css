@@ -428,6 +428,31 @@ a { color: var(--gold-ink); }
     font-weight: 500;
 }
 .switch { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.plan .chip { font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; touch-action: manipulation; }
+.endchip { padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(var(--lift), .18); color: var(--soft); font-weight: 500; }
+
+/* ── Changing a step ── */
+.edithead { display: flex; align-items: center; gap: 4px; margin: 4px 0 10px -8px; }
+.edithead h2 { margin: 0; }
+.editor { display: grid; gap: 8px; padding: 14px; }
+.editor .switch { margin-bottom: 4px; }
+.efield { display: grid; gap: 6px; }
+.elabel { color: var(--soft); font-size: 13px; font-weight: 500; margin-top: 4px; }
+/* 16px, or iOS zooms the page when it is tapped. */
+.ein {
+    font: inherit; font-size: 16px; font-weight: 300; line-height: 1.45; color: var(--text);
+    background: rgba(var(--lift), .05); border: 1px solid rgba(var(--lift), .16); border-radius: 10px;
+    padding: 8px 10px; width: 100%; box-sizing: border-box; resize: vertical; color-scheme: inherit;
+}
+.ein:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+.dpicks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+.dpick {
+    font: inherit; font-size: 13px; font-weight: 500; padding: 8px 0; border-radius: 10px; cursor: pointer;
+    color: var(--soft); background: transparent; border: 1px solid rgba(var(--lift), .14); touch-action: manipulation;
+}
+.dpick.on { color: var(--text); background: color-mix(in srgb, var(--c) 20%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.editor .askbtns { margin-top: 8px; }
+.btn.save { background: color-mix(in srgb, var(--gold) 22%, transparent); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
 
 /* ── Products ── */
 .pname { font-weight: 800; font-size: 16px; line-height: 1.35; }
@@ -518,11 +543,13 @@ a { color: var(--gold-ink); }
     .nav:not(:disabled):hover { color: var(--text); background: rgba(var(--lift), .06); }
     .segbtn:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
     .bellbtn:hover { color: var(--text); background: rgba(var(--lift), .08); }
+    .dpick:hover, .plan .chip:hover { border-color: rgba(var(--lift), .30); }
     .cartbtn:not(:disabled):not(.done):hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
 }
 .cartbtn:not(:disabled):not(.done):active { background: color-mix(in srgb, var(--gold) 24%, transparent); transform: scale(.97); transition-duration: 60ms; }
 .btn:active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
 .card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
+.dpick:active, .plan .chip:active { border-color: rgba(var(--lift), .30); transition-duration: 60ms; }
 .tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); transition-duration: 60ms; }
 .tab:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
 .day:active { background: rgba(var(--lift), .06); transition-duration: 60ms; }
