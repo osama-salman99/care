@@ -33,7 +33,8 @@ Page: https://care.example.test (behind the example.test sign-in).
   its step is still neither ticked nor skipped; on Sunday at 19:00 (or the time set on Check-in) the
   week's check-in when it is still empty. Each is sent once a day, and not at all if the service was down for more
   than two hours past its time. Ticking or skipping an item takes its notification away, and so does its day ending (at the next reminder or when the app is next opened); tapping one opens the app and leaves it there; every item still to do today has a small
-  bell that puts a notification for it in the panel when there is none (only the items above are sent on their own). Opening the app can clear its notifications, so when it closes it puts back today's
+  bell that puts a notification for it in the panel when there is none (only the items above are sent on their own); a step with a
+  reminder time has no bell before that time, and nothing for it stays in the panel or comes back before then. Opening the app can clear its notifications, so when it closes it puts back today's
   daily reminders that are still to do, and takes away those that are done or skipped. They have no off switch in the app; the Sunday check-in reminder has one, with its time, at the foot of Check-in.
 - **Notifications** go straight to the home-screen app (standard Web Push, through Apple's push service, encrypted
   so only the phone can read them), with no sound or vibration. Each time the home-screen app opens it checks: if

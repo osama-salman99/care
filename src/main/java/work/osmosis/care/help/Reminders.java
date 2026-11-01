@@ -120,11 +120,14 @@ public class Reminders {
         return out;
     }
 
-    /** What each daily reminder says, {title, body} by its tag (the step's id): the page's bell sends it again from these. */
+    /**
+     * What each daily reminder says and when it is due, {title, body, at} by its tag (the step's id): the page's bell
+     * sends it again from these, and neither the page nor the phone shows one before its time.
+     */
     public Map<String, Map<String, String>> dailyTexts(LocalDate day) {
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
         for (Daily d : daily(day)) {
-            out.put(d.which(), Map.of("title", d.title(), "body", d.hint()));
+            out.put(d.which(), Map.of("title", d.title(), "body", d.hint(), "at", d.at().toString()));
         }
         return out;
     }

@@ -291,6 +291,14 @@ class ApiTest {
     }
 
     @Test
+    void thePageIsToldWhenEachReminderIsDueSoItHoldsItBackUntilThen() throws Exception {
+        mvc.perform(get("/api/care").cookie(SIGNED_IN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.daily.multivitamin.at").value("07:00"))
+                .andExpect(jsonPath("$.daily.multivitamin.title").value("Multivitamin"));
+    }
+
+    @Test
     void aStepIsTickedAndUnticked() throws Exception {
         mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"handcream\",\"done\":true}"))
                 .andExpect(status().isOk())

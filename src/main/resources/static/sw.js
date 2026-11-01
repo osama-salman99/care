@@ -28,7 +28,7 @@ self.addEventListener('push', function (event) {
 // A tap opens the app on the page the notification is about, and leaves the reminder in the panel: only ticking
 // or skipping its item, or its day ending, takes it away. iOS removes a tapped notification itself, so one of
 // today's that is gone a moment later is shown again (quietly, with the same words), unless its step is already
-// ticked or skipped that day.
+// ticked or skipped that day, or its reminder time hasn't come yet.
 function keep(n) {
   var d = n.data || {};
   if (d.tag === 'welcome' || (d.day && d.day < today())) { return Promise.resolve(); }
@@ -45,11 +45,17 @@ function keep(n) {
   }).catch(function () {});
 }
 
-// Whether a step is ticked or skipped on a day, asked of the server; when it can't be asked, it isn't.
+// Now in Amsterdam as hh:mm, to compare with a reminder's time.
+function nowTime() { return new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }); }
+
+// Whether a step is done with for now on a day, asked of the server: ticked or skipped, or its reminder time not come
+// yet today. When the server can't be asked, it isn't.
 function finished(step, day) {
   if (!step) { return Promise.resolve(false); }
   return fetch('/api/care', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
     var same = function (x) { return x.date === day && x.step === step; };
+    var at = c.daily && c.daily[step] && c.daily[step].at;
+    if (at && day === today() && nowTime() < at) { return true; }
     return (c.ticks || []).some(same) || (c.skips || []).some(same);
   }).catch(function () { return false; });
 }

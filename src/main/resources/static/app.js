@@ -998,9 +998,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // Every item still to do today gets a small bell while it has no notification in the panel: one tap puts one
   // there (the daily reminder's own words for the items that have one), so it waits there until the item is done.
+  // A step with a reminder time gets no bell before that time: its reminder comes by itself then.
   function bellButton(s, finished, when) {
     var text = (data.daily && data.daily[s.id]) || { title: s.title, body: when };
-    if (finished || chosen !== data.today || !pushReg || !panelKnown || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
+    if (finished || notYet(s.id) || chosen !== data.today || !pushReg || !panelKnown || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
     var b = button('bellbtn', null, 'Remind me again', function () {
       inPanel[s.id] = true;
       remindAgain(s.id, text);
@@ -1008,6 +1009,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     b.innerHTML = BELL_ICON;
     return b;
+  }
+
+  // Whether a step's daily reminder is still to come today (its time, as hh:mm on this phone, is later than now).
+  function notYet(tag) {
+    var at = data.daily && data.daily[tag] && data.daily[tag].at;
+    if (!at) { return false; }
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) < at;
   }
 
   function showReminder(tag, text) {
@@ -1038,7 +1047,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // Which notifications are in the panel; draws again only when that changed, so the bells match. Runs after every
   // load too: the first look can come before the routine is there, and is then skipped. A reminder from a day
-  // that is over goes, and so does one whose step is ticked or skipped today, however it came back.
+  // that is over goes, and so does one whose step is ticked or skipped today, however it came back, or whose reminder
+  // time hasn't come yet.
   function refreshPanel() {
     if (!pushReg || !pushReg.getNotifications || !data) { return; }
     pushReg.getNotifications().then(function (shown) {
@@ -1046,7 +1056,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       shown.forEach(function (n) {
         if (n.data && n.data.day && n.data.day < data.today) { n.close(); return; }
         var tag = tagOf(n);
-        if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag])) { n.close(); return; }
+        if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag] || notYet(tag))) { n.close(); return; }
         if (tag) { now[tag] = true; }
       });
       if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { panelKnown = true; inPanel = now; render(); }
@@ -1061,7 +1071,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var again = asked();
       var all = data.waiting.slice();
       Object.keys(again).forEach(function (tag) {
-        if (data.steps[tag] && !all.some(function (w) { return w.tag === tag; })) {
+        if (data.steps[tag] && !notYet(tag) && !all.some(function (w) { return w.tag === tag; })) {
           all.push({ tag: tag, title: again[tag].title, body: again[tag].body, url: '/', steps: [tag] });
         }
       });
