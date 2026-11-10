@@ -1,5 +1,6 @@
 package work.osmosis.care.web;
 
+import eu.osmosis.auth.core.RequiresPrivilege;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -46,10 +47,12 @@ import work.osmosis.care.help.Weather;
 /**
  * What the page reads and changes. A change answers with everything, so the page redraws from what the
  * server now holds. Which steps fall on which day is worked out here, from the same rules the reminders
- * use, so the page and the pushes can never disagree.
+ * use, so the page and the pushes can never disagree. Changing anything needs care:edit; reading needs
+ * care:view.
  */
 @RestController
 @Transactional
+@RequiresPrivilege("care:edit")
 public class ApiController {
 
     /** How far back the page is sent days and ticks: the week strip, the history and the four-week check. */
@@ -93,6 +96,7 @@ public class ApiController {
 
     @GetMapping("/api/care")
     @Transactional(readOnly = true)
+    @RequiresPrivilege("care:view")
     public Map<String, Object> everything() {
         ticks.flush();
         skips.flush();
@@ -249,6 +253,7 @@ public class ApiController {
      * as already added, and the ones ticked off there, so the page counts them as at home.
      */
     @GetMapping("/api/cart")
+    @RequiresPrivilege("care:view")
     public Map<String, Object> inCart() {
         CartClient.Shopping shop;
         try {
@@ -270,7 +275,10 @@ public class ApiController {
         return Map.of("inCart", ids, "bought", bought);
     }
 
-    /** {product}: it is running low, so it goes on Cart's list, with the shop as the note. */
+    /**
+     * {product}: it is running low, so it goes on Cart's list, with the shop as the note. Only the routine's own
+     * products, by name, onto the one Care list, so care:edit (the class's) is enough.
+     */
     @PostMapping("/api/cart")
     public Map<String, Object> toCart(@RequestBody Map<String, Object> body) {
         JsonNode product = null;
@@ -316,6 +324,7 @@ public class ApiController {
 
     /** The token the page needs before it may change anything, as on the fleet's other pages. */
     @GetMapping("/api/csrf")
+    @RequiresPrivilege("care:*")
     public Map<String, String> csrf(CsrfToken token) {
         return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }

@@ -4,6 +4,12 @@ Taking care of yourself, day by day: medicine and vitamins, teeth, scalp, hair a
 
 Page: https://care.example.test (behind the example.test sign-in).
 
+Who may do what: the owner everything; anyone else only what osmosis-auth gives them. Any `care:`
+privilege opens the page; `care:view` reads the routine, what Cart holds of it and the notification key,
+`care:edit` makes every change: ticks, skips, the routine setup, check-in answers, settings, a phone's
+notification sign-up, and "Add to Cart" (only the routine's own products, onto Cart's "Care" list).
+Someone holding no `care:` privilege sees a "no access" page. The service worker, manifest and icons stay public.
+
 ## How it works
 
 - **The whole routine lives in the database** and is changed on the page, never by a deploy. Under the Plan,
