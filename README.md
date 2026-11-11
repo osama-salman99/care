@@ -33,7 +33,7 @@ Someone holding no `care:` privilege sees a "no access" page. The service worker
   "Undo skip" puts it back, and ticking it marks it done after all. Once a day is over, whatever was left
   unticked shows as skipped too. Skipped steps, either kind, count as missed in the day's ring.
   The "Add a step" card at the bottom puts a step from another weekday on that day too (the scalp scrub on a Tuesday,
-  say): it joins its moment and the day's ring like the day's own steps, and "Remove" takes it off again.
+  say), or one with no fixed days at all (shampoo, when needed): it joins its moment and the day's ring like the day's own steps, and "Remove" takes it off again.
 - **Phone reminders**: each step with a reminder time gets a notification at that time (now 07:00 for multivitamin, omega-3,
   vitamin and the morning lip balm, 23:00 for the evening one), titled with the step and its time of day underneath, each only while
   its step is still neither ticked nor skipped; on Sunday at 19:00 (or the time set on Check-in) the

@@ -343,10 +343,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (chosen <= addDays(data.today, 1)) { page.appendChild(addCard(day)); }
   }
 
-  // The last card of the day: opens a list of the steps that fall on other days, to put one on this day too.
+  // The last card of the day: opens a list of the steps that fall on other days, or on no fixed day at all
+  // (shampoo when needed), to put one on this day too. Steps tied to set dates (the four-week check) stay out.
   function addCard(day) {
     var more = data.routine.steps.filter(function (s) {
-      return s.days && Object.keys(s.days).length && !ended(s, day.date) && day.due.indexOf(s.id) < 0;
+      var weekly = s.days && Object.keys(s.days).length, dated = s.on && s.on.length;
+      return (weekly || !dated) && !ended(s, day.date) && day.due.indexOf(s.id) < 0;
     });
     var card = el('div', 'card addcard' + (picking ? ' open' : ''));
     var row = el('div', 'row');
@@ -540,10 +542,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     about.appendChild(button('btn small', 'Change', 'Change ' + phase.name, function () { edit('phases', phase); }));
     page.appendChild(about);
 
-    var daily = [];
+    var daily = [], needed = [];
     var byDay = [[], [], [], [], [], [], []];
     data.routine.steps.forEach(function (s) {
       var days = (s.days || {})[planPhase];
+      // No weekdays in any phase and no set dates: a step put on a day by hand, when needed.
+      if (!(s.days && Object.keys(s.days).length) && !(s.on && s.on.length) && !ended(s, data.today)) {
+        needed.push(s);
+        return;
+      }
       if (!days || !days.length || ended(s, data.today)) { return; }
       if (days.length === 7) { daily.push(s); return; }
       days.forEach(function (d) { byDay[d - 1].push(s); });
@@ -573,25 +580,34 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
     page.appendChild(el('h2', null, 'Every day'));
     var every = el('div', 'list');
-    daily.forEach(function (s) {
-      var card = el('div', 'card ' + areaClass(s.area));
-      var grow = el('div', 'grow');
-      grow.appendChild(el('div', 'title', s.title));
-      var sub = el('div', 'sub');
-      var m = data.routine.moments.filter(function (x) { return x.id === s.moment; })[0];
-      // Just when; the colour already says which body part.
-      if (m) { sub.appendChild(el('span', 'area', m.name)); }
-      if (s.until) { sub.appendChild(endChip(s.until)); }
-      grow.appendChild(sub);
-      grow.setAttribute('role', 'button');
-      grow.tabIndex = 0;
-      grow.addEventListener('click', function () { edit('steps', s); });
-      card.appendChild(grow);
-      every.appendChild(card);
-    });
+    daily.forEach(function (s) { every.appendChild(planCard(s)); });
     page.appendChild(every);
+    if (needed.length) {
+      page.appendChild(el('h2', null, 'When needed'));
+      var whenNeeded = el('div', 'list');
+      needed.forEach(function (s) { whenNeeded.appendChild(planCard(s)); });
+      page.appendChild(whenNeeded);
+    }
     page.appendChild(button('btn newbtn', 'New step', null, function () { edit('steps', null); }));
     setup(page);
+  }
+
+  // A step as a card on Plan: its name and when in the day, opening it to change it.
+  function planCard(s) {
+    var card = el('div', 'card ' + areaClass(s.area));
+    var grow = el('div', 'grow');
+    grow.appendChild(el('div', 'title', s.title));
+    var sub = el('div', 'sub');
+    var m = data.routine.moments.filter(function (x) { return x.id === s.moment; })[0];
+    // Just when; the colour already says which body part.
+    if (m) { sub.appendChild(el('span', 'area', m.name)); }
+    if (s.until) { sub.appendChild(endChip(s.until)); }
+    grow.appendChild(sub);
+    grow.setAttribute('role', 'button');
+    grow.tabIndex = 0;
+    grow.addEventListener('click', function () { edit('steps', s); });
+    card.appendChild(grow);
+    return card;
   }
 
   function endChip(until) {
