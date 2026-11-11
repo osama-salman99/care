@@ -76,7 +76,7 @@ class AccessTest {
     }
 
     static final String[] PUBLIC_FILES = {"/sw.js", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png",
-            "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/startup-light.png",
+            "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
             "/startup-dark.png", "/app.css", "/app.js", "/brand.css", "/version"};
 
     static final String TICK = "{\"date\":\"2026-09-14\",\"step\":\"handcream\",\"done\":%s}";

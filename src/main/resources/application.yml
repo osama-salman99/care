@@ -43,7 +43,7 @@ osmosis:
   auth:
     # The privilege prefix: care:view reads the routine, care:edit changes it (the owner holds both).
     service: care
-    public-paths: /sw.js,/favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-light.png,/startup-dark.png
+    public-paths: /sw.js,/favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-dark.png
 
 care:
   reminders:
