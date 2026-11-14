@@ -417,10 +417,10 @@ class ApiTest {
 
     @Test
     void eachReminderIsPushedOnceADay() {
-        // A whole Monday and a whole Sunday, minute by minute: the five daily ones each day, the check-in on Sunday.
+        // A whole Monday and a whole Sunday, six to six, minute by minute: the five daily ones each day, the check-in on Sunday.
         for (ZonedDateTime day : List.of(MONDAY, MONDAY.plusDays(6))) {
             for (int minute = 0; minute < 24 * 60; minute++) {
-                reminders.runAt(day.withHour(minute / 60).withMinute(minute % 60));
+                reminders.runAt(day.withHour(6).withMinute(0).plusMinutes(minute));
             }
         }
         verify(ntfy, times(11)).send(anyString(), anyString(), anyString());
@@ -430,6 +430,23 @@ class ApiTest {
         verify(ntfy, times(2)).send(eq("Lip balm"), eq("Morning"), anyString());
         verify(ntfy, times(2)).send(eq("Lip balm"), eq("Before bed"), anyString());
         verify(ntfy).send(eq("Care: how was this week?"), anyString(), anyString());
+    }
+
+    @Test
+    void theDayRunsFromSixInTheMorning() throws Exception {
+        // Half past one on Tuesday night is still Monday: Today shows Monday, and Monday's steps can be ticked.
+        api.useClock(Clock.fixed(MONDAY.plusDays(1).withHour(1).withMinute(30).toInstant(), Reminders.HOME));
+        mvc.perform(get("/api/care").cookie(SIGNED_IN)).andExpect(jsonPath("$.today").value("2026-09-14"));
+        api.useClock(Clock.fixed(MONDAY.plusDays(1).withHour(6).toInstant(), Reminders.HOME));
+        mvc.perform(get("/api/care").cookie(SIGNED_IN)).andExpect(jsonPath("$.today").value("2026-09-15"));
+        // Monday's 23:00 reminder, missed while the service was down, still goes out at half past midnight, and only once.
+        reminders.runAt(MONDAY.plusDays(1).withHour(0).withMinute(30));
+        reminders.runAt(MONDAY.plusDays(1).withHour(0).withMinute(45));
+        verify(ntfy, times(1)).send(eq("Lip balm"), eq("Before bed"), anyString());
+        // Nothing of Monday's goes out after six, and Tuesday's morning ones wait for seven.
+        clearInvocations(ntfy);
+        reminders.runAt(MONDAY.plusDays(1).withHour(6).withMinute(30));
+        verify(ntfy, never()).send(anyString(), anyString(), anyString());
     }
 
     @Test

@@ -6,6 +6,7 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -92,7 +93,7 @@ public class ApiController {
     /** For tests: pretend it is another day. */
     public void useClock(Clock clock) { this.clock = clock; }
 
-    private LocalDate today() { return LocalDate.now(clock.withZone(Reminders.HOME)); }
+    private LocalDate today() { return Reminders.careDay(ZonedDateTime.now(clock.withZone(Reminders.HOME))); }
 
     @GetMapping("/api/care")
     @Transactional(readOnly = true)
@@ -130,7 +131,7 @@ public class ApiController {
         out.put("ratings", ratings.findAllByOrderByWeekOfAscQuestionAsc().stream()
                 .map(r -> Map.of("week", r.getWeekOf().toString(), "question", r.getQuestion(), "score", r.getScore()))
                 .toList());
-        Weather.Today w = weather.known(today);
+        Weather.Today w = weather.known(LocalDate.now(clock.withZone(Reminders.HOME)));
         out.put("weather", w == null ? null : w.advice(routine.weather()));
         out.put("checkinReminder", !settings.existsById(Reminders.CHECKIN_OFF));
         out.put("checkinTime", reminders.checkinTime().toString());

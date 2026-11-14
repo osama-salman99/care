@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -35,6 +36,8 @@ import work.osmosis.care.web.Routine;
 public class Reminders {
 
     public static final ZoneId HOME = ZoneId.of("Europe/Amsterdam");
+    /** A day in Care runs from six in the morning to six the next morning, so a late night still counts as the evening before. */
+    public static final LocalTime DAY_STARTS = LocalTime.of(6, 0);
     public static final String CHECKIN_OFF = "checkin-off";
     public static final String CHECKIN_TIME = "checkin-time";
     static final String SITE = "https://care.example.test/";
@@ -79,11 +82,22 @@ public class Reminders {
         }
     }
 
+    /** The day {@code now} (Amsterdam time) belongs to: before six in the morning it is still the day before. */
+    public static LocalDate careDay(ZonedDateTime now) {
+        LocalDateTime local = now.toLocalDateTime();
+        return local.toLocalTime().isBefore(DAY_STARTS) ? local.toLocalDate().minusDays(1) : local.toLocalDate();
+    }
+
+    /** Seconds from six in the morning to {@code t}, so 01:00 comes after 23:00 within a day. */
+    static int intoDay(LocalTime t) {
+        return Math.floorMod(t.toSecondOfDay() - DAY_STARTS.toSecondOfDay(), 24 * 60 * 60);
+    }
+
     /** One pass of the scheduler as if it were {@code now} (Amsterdam time). */
     @Transactional
     public void runAt(ZonedDateTime now) {
-        LocalDate today = now.toLocalDate();
-        weather.refresh(today);
+        LocalDate today = careDay(now);
+        weather.refresh(now.toLocalDate());
         for (Daily d : daily(today)) {
             maybe(d.which(), d.at(), now, () -> step(today, d.title(), d.hint(), d.steps()));
         }
@@ -150,11 +164,11 @@ public class Reminders {
     }
 
     private void maybe(String which, LocalTime at, ZonedDateTime now, java.util.function.Supplier<String[]> message) {
-        LocalTime t = now.toLocalTime();
+        int late = intoDay(now.toLocalTime()) - intoDay(at);
         String key = "reminder-" + which;
-        String today = now.toLocalDate().toString();
-        // Within two hours of its time, and the same day: a 23:00 reminder's window ends at midnight, not 01:00.
-        if (t.isBefore(at) || Duration.between(at, t).compareTo(Duration.ofHours(2)) > 0 || settings.findById(key).map(Setting::getValue).filter(today::equals).isPresent()) {
+        String today = careDay(now).toString();
+        // Within two hours of its time, and the same day (which ends at six in the morning): a 23:00 one can go until 01:00.
+        if (late < 0 || late > Duration.ofHours(2).toSeconds() || settings.findById(key).map(Setting::getValue).filter(today::equals).isPresent()) {
             return;
         }
         String[] m = message.get();

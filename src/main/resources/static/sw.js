@@ -4,8 +4,17 @@
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 
-// Today in Amsterdam, as the server writes it (2026-10-29).
-function today() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }); }
+// Today in Amsterdam, as the server writes it (2026-10-29). A day runs from six in the morning to six the next
+// morning, so before six it is still the day before.
+var DAY_STARTS = 6;
+function today() {
+  var now = new Date();
+  var early = intoDay(nowTime()) >= (24 - DAY_STARTS) * 60;
+  return new Date(now.getTime() - (early ? 12 * 3600 * 1000 : 0)).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+}
+
+// Minutes since six in the morning for an hh:mm time, so 01:00 comes after 23:00 within a day.
+function intoDay(hhmm) { return (+hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5) - DAY_STARTS * 60 + 1440) % 1440; }
 
 // Each push first clears the reminders of days that are over, so yesterday's never pile up under today's.
 self.addEventListener('push', function (event) {
@@ -55,7 +64,7 @@ function finished(step, day) {
   return fetch('/api/care', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
     var same = function (x) { return x.date === day && x.step === step; };
     var at = c.daily && c.daily[step] && c.daily[step].at;
-    if (at && day === today() && nowTime() < at) { return true; }
+    if (at && day === today() && intoDay(nowTime()) < intoDay(at)) { return true; }
     return (c.ticks || []).some(same) || (c.skips || []).some(same);
   }).catch(function () { return false; });
 }

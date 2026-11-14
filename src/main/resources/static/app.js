@@ -123,6 +123,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── dates ──
 
+  // A day runs from six in the morning to six the next morning, as on the server.
+  var DAY_STARTS = 6;
   function parse(s) { var p = s.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
   function iso(d) { return d.toISOString().slice(0, 10); }
   function addDays(s, n) { var d = parse(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); }
@@ -281,10 +283,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── Today ──
 
-  // The moment to look at now: bedtime from nine in the evening, else the first one with something left.
+  // The moment to look at now: bedtime from nine in the evening until the day ends at six, else the first one with something left.
   function nowMoment(day) {
     if (chosen !== data.today) { return null; }
-    if (new Date().getHours() >= 21) { return 'bed'; }
+    var h = new Date().getHours();
+    if (h >= 21 || h < DAY_STARTS) { return 'bed'; }
     for (var i = 0; i < data.routine.moments.length; i++) {
       var m = data.routine.moments[i].id;
       var left = day.due.some(function (id) { return data.steps[id].moment === m && !data.steps[id].optional && !data.done[chosen + '|' + id]
@@ -1028,12 +1031,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // Whether a step's daily reminder is still to come today (its time, as hh:mm on this phone, is later than now).
+  // The day runs from six to six, so at one at night a 23:00 reminder has already been.
   function notYet(tag) {
     var at = data.daily && data.daily[tag] && data.daily[tag].at;
     if (!at) { return false; }
     var d = new Date();
-    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) < at;
+    return intoDay(d.getHours() * 60 + d.getMinutes()) < intoDay(+at.slice(0, 2) * 60 + +at.slice(3, 5));
   }
+
+  // Minutes since the day began at six in the morning.
+  function intoDay(minutes) { return (minutes - DAY_STARTS * 60 + 1440) % 1440; }
 
   function showReminder(tag, text) {
     return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/', tag: tag, day: data.today } });

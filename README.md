@@ -26,7 +26,8 @@ Someone holding no `care:` privilege sees a "no access" page. The service worker
   time of day, days per phase (or only some dates), a last day, how long and how, whether it is optional, a
   reminder time with its own title and text, and whether it shows the four-week check-in trend.
 - **Today** opens on today's steps, grouped by moment (in the morning, in the shower, after it, during the day, at bedtime); the moment
-  to look at now is marked, and bedtime takes over from nine in the evening. Tapping a step shows how to do it and its
+  to look at now is marked, and bedtime takes over from nine in the evening. A day runs from six in the morning, so
+  until then Today still shows the evening before, and its bedtime steps can still be ticked. Tapping a step shows how to do it and its
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
   that are optional (the scalp water rinse) don't count towards the ring. Ticking works up to one day ahead.
   A step can also be skipped for the day (no product, or not today): it moves down with the done ones;
