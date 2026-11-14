@@ -183,6 +183,8 @@ h2 .aside {
     letter-spacing: .04em;
     text-transform: none;
 }
+/* On the pale page Care's ink on its own tint read at 4.4:1; a touch deeper there. */
+@media (prefers-color-scheme: light) { h2 .aside { color: color-mix(in srgb, var(--gold-ink) 85%, var(--text)); } }
 
 /* ── buttons ── glass, except the one you are most likely to want. */
 .btn {
@@ -391,7 +393,8 @@ a { color: var(--gold-ink); }
 .day.full .ring span { background: color-mix(in srgb, var(--gold) 26%, var(--night)); }
 .day.today .dn { color: var(--gold-ink); font-weight: 800; }
 .day.on { border-color: rgba(var(--lift), .16); background: rgba(var(--lift), .06); color: var(--text); }
-.day.later { opacity: .45; }
+/* Days still to come: a softer number on an empty ring, rather than see-through (45% opacity read at 2.8:1). */
+.day.later .ring { color: var(--soft); font-weight: 500; background: rgba(var(--lift), .07); }
 .day:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nav { width: 30px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; padding: 0; }
 .nav:disabled { opacity: .25; cursor: default; }
