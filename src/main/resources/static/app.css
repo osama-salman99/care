@@ -427,6 +427,47 @@ a { color: var(--gold-ink); }
 .nav { width: 30px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; padding: 0; }
 .nav:disabled { opacity: .25; cursor: default; }
 
+/* ── Today at a glance: what is left as a ring, the next step, and one big Done. The card takes the next
+   step's colour. ── */
+.hero {
+    --c: var(--gold); --c-ink: var(--gold-ink);
+    position: relative; isolation: isolate; overflow: hidden;
+    display: grid; grid-template-columns: 76px minmax(0, 1fr) 60px; align-items: center; gap: 16px;
+    margin: 18px 0 0; padding: 16px; border-radius: 24px;
+    background: var(--glass); border: 1px solid var(--glass-edge);
+}
+.hero::before {
+    content: ''; position: absolute; z-index: -1; inset: -40%; pointer-events: none;
+    background: radial-gradient(50% 55% at 88% 50%, var(--c) 0%, transparent 70%); opacity: .2;
+}
+.bigring { position: relative; width: 76px; height: 76px; display: grid; place-content: center; text-align: center; }
+.bigring::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(var(--gold) calc(var(--p) * 360deg), rgba(var(--lift), .14) 0);
+    -webkit-mask: radial-gradient(circle, transparent 31px, #000 32px);
+    mask: radial-gradient(circle, transparent 31px, #000 32px);
+}
+.bigring b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.bigring span { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--soft); }
+/* Everything done: a full ring around a tick. */
+.hero.all .bigring::after { content: ''; width: 24px; height: 12px; border-left: 3px solid var(--gold-ink); border-bottom: 3px solid var(--gold-ink); transform: translateY(-3px) rotate(-45deg); }
+.hero .next { font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.hero .sub { margin-top: 4px; font-size: 14px; }
+.herodone {
+    width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    background: var(--c); box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 35%, transparent);
+    transition: transform 140ms ease;
+}
+.herodone .mark { width: 22px; height: 11px; border-left: 3.5px solid #0B1A1E; border-bottom: 3.5px solid #0B1A1E; transform: translateY(-3px) rotate(-45deg); }
+.herodone:active { transform: scale(.92); transition-duration: 60ms; }
+.herodone:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+@media (prefers-color-scheme: light) {
+    /* The bright colours fade into a light card: the button takes the darker ink with a white tick. */
+    .herodone { background: var(--c-ink); }
+    .herodone .mark { border-color: #fff; }
+}
+
 .dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 0; }
 .dayhead .when { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .dayhead .when .date { margin-left: .45em; font-weight: 300; color: var(--soft); letter-spacing: 0; }
@@ -612,7 +653,7 @@ select.ein { appearance: none; -webkit-appearance: none; }
 /* Touch: backdrop blur over an animating field is the one expensive thing here;
    a phone gets tinted glass instead, as on the launcher. */
 @media (hover: none) {
-    .card { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
+    .card, .hero { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
     .card::before { opacity: .26; }
 }
 

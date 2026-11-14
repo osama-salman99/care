@@ -308,27 +308,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function renderToday(page) {
     var day = data.dayMap[chosen];
-    var head = el('div', 'dayhead');
-    var when = chosen === data.today ? 'Today' : chosen === addDays(data.today, 1) ? 'Tomorrow'
-      : chosen === addDays(data.today, -1) ? 'Yesterday' : LONG_DAYS[weekday(chosen)];
-    var w = el('span', 'when', when);
-    w.appendChild(el('span', 'date', dayMonth(chosen)));
-    head.appendChild(w);
-    if (day) {
-      var total = required(day).length;
-      // The day's progress as a pill whose ring fills as steps are done, so the count reads as one figure, not loose text.
-      var done = doneCount(chosen);
-      var count = el('span', 'count' + (total && done >= total ? ' all' : ''));
-      count.style.setProperty('--p', total ? Math.min(done / total, 1) : 0);
-      count.appendChild(el('span', 'ring'));
-      count.appendChild(document.createTextNode(done + ' of ' + total + ' done'));
-      head.appendChild(count);
-    }
-    page.appendChild(head);
+    if (chosen === data.today && required(day).length) { page.appendChild(hero(day)); } else { page.appendChild(dayHead(day)); }
 
     if (chosen === data.today && data.weather) {
-      var w = el('div', 'notice calm', data.weather);
-      page.appendChild(w);
+      page.appendChild(el('div', 'notice calm', data.weather));
     }
     if (!day) { page.appendChild(el('p', 'empty', 'Nothing.')); return; }
     if (chosen > addDays(data.today, 1)) {
@@ -353,6 +336,75 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       page.appendChild(section);
     });
     if (chosen <= addDays(data.today, 1)) { page.appendChild(addCard(day)); }
+  }
+
+  // Today at a glance: how many steps are left, in a ring that fills, and the one to do next with a big Done
+  // button, so the most common thing in the app is one tap at the top of the screen. The next step is the
+  // earliest one still open (left-over morning steps come before the evening ones). Optional steps don't count.
+  function hero(day) {
+    var t = data.today;
+    var all = required(day);
+    var open = function (id) { return !data.done[t + '|' + id] && !isSkipped(t, id); };
+    var left = all.filter(open);
+    var next = null;
+    layout(day).some(function (g) {
+      next = g.ids.filter(function (id) { return !data.steps[id].optional && open(id); })[0] || null;
+      return !!next;
+    });
+    var s = next && data.steps[next];
+    var box = el('div', 'hero' + (s ? ' ' + areaClass(s.area) : ' all'));
+    var ring = el('div', 'bigring');
+    ring.style.setProperty('--p', (all.length - left.length) / all.length);
+    ring.setAttribute('role', 'img');
+    ring.setAttribute('aria-label', left.length ? left.length + ' of ' + all.length + ' left' : 'All done');
+    if (left.length) {
+      ring.appendChild(el('b', null, String(left.length)));
+      ring.appendChild(el('span', null, 'left'));
+    }
+    box.appendChild(ring);
+    var what = el('div', 'what');
+    if (s) {
+      what.appendChild(el('div', 'next', s.title));
+      var area = data.areas[s.area];
+      if (area) { what.appendChild(el('div', 'sub area', area.name)); }
+    } else {
+      what.appendChild(el('div', 'next', 'All done'));
+    }
+    box.appendChild(what);
+    if (s) {
+      var key = t + '|' + s.id;
+      var go = button('herodone', null, 'Done: ' + s.title, function () {
+        holdOrder();
+        data.done[key] = true;
+        delete data.skipped[key];
+        clearReminder(s.id);
+        render();
+        send('PUT', '/api/ticks', { date: t, step: s.id, done: true });
+      });
+      go.appendChild(el('span', 'mark'));
+      box.appendChild(go);
+    }
+    return box;
+  }
+
+  function dayHead(day) {
+    var head = el('div', 'dayhead');
+    var when = chosen === data.today ? 'Today' : chosen === addDays(data.today, 1) ? 'Tomorrow'
+      : chosen === addDays(data.today, -1) ? 'Yesterday' : LONG_DAYS[weekday(chosen)];
+    var w = el('span', 'when', when);
+    w.appendChild(el('span', 'date', dayMonth(chosen)));
+    head.appendChild(w);
+    if (day) {
+      var total = required(day).length;
+      // The day's progress as a pill whose ring fills as steps are done, so the count reads as one figure, not loose text.
+      var done = doneCount(chosen);
+      var count = el('span', 'count' + (total && done >= total ? ' all' : ''));
+      count.style.setProperty('--p', total ? Math.min(done / total, 1) : 0);
+      count.appendChild(el('span', 'ring'));
+      count.appendChild(document.createTextNode(done + ' of ' + total + ' done'));
+      head.appendChild(count);
+    }
+    return head;
   }
 
   // The last card of the day: opens a list of the steps that fall on other days, or on no fixed day at all
