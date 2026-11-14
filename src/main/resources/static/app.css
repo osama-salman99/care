@@ -23,6 +23,8 @@
     --glass-touch: rgba(22, 28, 18, .42);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
+    --dock: rgba(24, 30, 20, .72);
+    --dock-solid: #1A2016;
 }
 @media (prefers-color-scheme: light) {
     :root {
@@ -36,6 +38,8 @@
         --glass-touch: rgba(255, 255, 255, .66);
         --shadow: rgba(40, 70, 20, .18);
         --field-opacity: .34;
+        --dock: rgba(255, 255, 255, .74);
+        --dock-solid: #FFFFFF;
     }
 }
 
@@ -113,7 +117,7 @@ body {
     /* Full window width, so the scroll bar runs along the screen's edge rather than the column's. */
     margin: 0 calc(50% - 50vw);
     /* The top padding is as tall as the fade below, so nothing sits half-faded before you scroll. */
-    padding: 14px calc(50vw - 50%) calc(80px + env(safe-area-inset-bottom));
+    padding: 14px calc(50vw - 50%) calc(104px + env(safe-area-inset-bottom));
     /* Steps fade out under the bar instead of being cut off at a hard line. */
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
     mask-image: linear-gradient(to bottom, transparent, #000 14px);
@@ -347,11 +351,7 @@ a { color: var(--gold-ink); }
     .c-ice    { --c-ink: #3E6688; }
 }
 
-/* ── The sections, as a row of tabs ── */
-/* The 5px above and below are room for the tabs' finger-sized hit areas (a scrolling row clips them); the margins
-   take it back, so nothing moves. */
-.tabs { display: flex; gap: 6px; margin: 7px 0 -5px; padding: 5px 0; overflow-x: auto; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
+/* ── A row of choices (the editor's switches) ── */
 .tab {
     flex: 1 1 auto;
     font: inherit;
@@ -368,9 +368,37 @@ a { color: var(--gold-ink); }
     transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 .tab.on { color: var(--text); background: color-mix(in srgb, var(--gold) 20%, transparent); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
-/* Check-in still to do: a small dot after the tab name. */
-.tab .due { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
 .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── The sections: a floating glass bar at the foot of the screen, in reach of the thumb. Centred and no
+   wider than it needs, so it stays clear of the version badge in the bottom-left corner. The only glass
+   that blurs on a phone: it sits over the steps scrolling under it. ── */
+.dock {
+    position: absolute; z-index: 30; left: 50%; bottom: max(calc(env(safe-area-inset-bottom) - 6px), 12px);
+    transform: translateX(-50%);
+    display: grid; grid-template-columns: repeat(4, 64px); gap: 2px; padding: 4px;
+    border-radius: 999px;
+    background: var(--dock);
+    border: 1px solid var(--glass-edge);
+    box-shadow: 0 10px 30px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+}
+.dt {
+    position: relative; display: grid; justify-items: center; align-content: center; gap: 3px;
+    height: 52px; padding: 0; border: 0; border-radius: 999px;
+    font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .01em; color: var(--soft);
+    background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: background 200ms ease, color 200ms ease;
+}
+.dt svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dt.on { color: var(--gold-ink); background: color-mix(in srgb, var(--gold) 16%, transparent); }
+@media (prefers-color-scheme: light) { .dt.on { color: color-mix(in srgb, var(--gold-ink) 85%, var(--text)); } }
+/* Check-in still to do: a dot on the icon's shoulder. */
+.dt.due::after { content: ''; position: absolute; top: 7px; left: calc(50% + 8px); width: 7px; height: 7px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 0 2px var(--dock-solid); }
+.dt:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.dt:active { color: var(--text); transition-duration: 60ms; }
 
 /* ── The week strip: seven days, each with a ring that fills as its steps are ticked ── */
 .week { display: grid; grid-template-columns: auto repeat(7, 1fr) auto; align-items: center; gap: 2px; margin-top: 12px; }
@@ -597,6 +625,7 @@ select.ein { appearance: none; -webkit-appearance: none; }
     .card:has(.grow):hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
     .tick:hover { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
     .tab:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
+    .dt:not(.on):hover { color: var(--text); background: rgba(var(--lift), .06); }
     .day:hover { background: rgba(var(--lift), .06); }
     .nav:not(:disabled):hover { color: var(--text); background: rgba(var(--lift), .06); }
     .segbtn:hover { color: var(--text); border-color: rgba(var(--lift), .22); }

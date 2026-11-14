@@ -258,19 +258,29 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function renderTabs() {
-    var nav = $('tabs');
-    nav.textContent = '';
-    TABS.forEach(function (t) {
-      var b = button('tab' + (t.id === tab ? ' on' : ''), t.name, null, function () {
-        // The Today tab always means today, whichever day the week strip was on.
-        if (t.id === 'today') { chosen = data.today; }
-        if (t.id === 'products') { lookInCart(); }
-        setTab(t.id);
-      });
-      if (t.id === 'checkin' && needsCheckin()) { b.appendChild(el('span', 'due')); b.title = 'Check-in not done'; }
-      nav.appendChild(b);
+    $('tabs').querySelectorAll('.dt').forEach(function (b) {
+      var on = b.dataset.tab === tab;
+      b.classList.toggle('on', on);
+      if (on) { b.setAttribute('aria-current', 'page'); } else { b.removeAttribute('aria-current'); }
+      if (b.dataset.tab === 'checkin' && data) {
+        var due = needsCheckin();
+        b.classList.toggle('due', due);
+        b.title = due ? 'Check-in not done' : '';
+      }
     });
   }
+
+  // Once: a tap on a section opens it. The Today tab always means today, whichever day the week strip was on.
+  $('tabs').querySelectorAll('.dt').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!data) { return; }
+      var id = b.dataset.tab;
+      if (id === 'today') { chosen = data.today; }
+      if (id === 'products') { lookInCart(); }
+      setTab(id);
+    });
+  });
+  renderTabs();
 
   function setTab(id) {
     tab = id;
