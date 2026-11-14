@@ -31,8 +31,25 @@ self.addEventListener('push', function (event) {
       silent: true,
       data: { url: m.url || '/', tag: m.tag || null, day: day }
     });
-  }));
+  }).then(badge));
 });
+
+// The number on the home-screen icon, brought up to date with each reminder, so it is right on a new day before
+// the app is opened: today's steps not yet ticked or skipped, leaving out the optional ones. The page keeps it
+// right while it is open.
+function badge() {
+  if (!('setAppBadge' in self.navigator)) { return Promise.resolve(); }
+  return fetch('/api/care', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+    var day = c && c.days && c.days.filter(function (d) { return d.date === c.today; })[0];
+    if (!day) { return; }
+    var optional = {};
+    c.routine.steps.forEach(function (s) { if (s.optional) { optional[s.id] = true; } });
+    var gone = {};
+    (c.ticks || []).concat(c.skips || []).forEach(function (t) { if (t.date === c.today) { gone[t.step] = true; } });
+    var left = day.due.filter(function (id) { return !optional[id] && !gone[id]; }).length;
+    return left ? self.navigator.setAppBadge(left) : self.navigator.clearAppBadge();
+  }).catch(function () {});
+}
 
 // A tap opens the app on the page the notification is about, and leaves the reminder in the panel: only ticking
 // or skipping its item, or its day ending, takes it away. iOS removes a tapped notification itself, so one of

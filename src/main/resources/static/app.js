@@ -203,6 +203,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     renderPhase();
     renderWeek();
     renderTabs();
+    showBadge();
     var page = $('page');
     page.textContent = '';
     if (editing) { renderEditor(page); return; }
@@ -211,6 +212,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (tab === 'plan') { renderPlan(page); }
     if (tab === 'products') { renderProducts(page); }
     if (tab === 'checkin') { renderCheckin(page); }
+  }
+
+  // The number on the home-screen icon: today's steps still to do (optional ones and skipped ones don't count).
+  // Gone at zero. Only where the phone supports it; on iOS once notifications are allowed.
+  var badgeShown = null;
+  function showBadge() {
+    if (!('setAppBadge' in navigator)) { return; }
+    var t = data.today;
+    var left = required(data.dayMap[t]).filter(function (id) { return !data.done[t + '|' + id] && !isSkipped(t, id); }).length;
+    if (left === badgeShown) { return; }
+    badgeShown = left;
+    (left ? navigator.setAppBadge(left) : navigator.clearAppBadge()).catch(function () {});
   }
 
   function renderPhase() {
