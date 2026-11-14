@@ -131,12 +131,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function weekday(s) { return (parse(s).getUTCDay() + 6) % 7; }   // 0 = Monday
   function monday(s) { return addDays(s, -weekday(s)); }
   function short(s) { var d = parse(s); return DAY_NAMES[weekday(s)] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
-  // The week of the year as calendars number it: weeks start on Monday, and week 1 holds the first Thursday.
-  function isoWeek(s) {
-    var thursday = parse(addDays(s, 3 - weekday(s)));
-    var jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
-    return Math.floor((thursday - jan1) / 86400000 / 7) + 1;
-  }
   function dayMonth(s) { var d = parse(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
 
   // ── helpers ──
@@ -200,7 +194,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function render() {
     if (!data) { return; }
-    renderPhase();
     renderWeek();
     renderTabs();
     showBadge();
@@ -224,13 +217,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (left === badgeShown) { return; }
     badgeShown = left;
     (left ? navigator.setAppBadge(left) : navigator.clearAppBadge()).catch(function () {});
-  }
-
-  function renderPhase() {
-    var line = $('phase');
-    // Just the week of the year: the phases belong to some steps, not to the whole routine.
-    line.textContent = '';
-    line.appendChild(el('b', null, 'Week ' + isoWeek(data.today)));
   }
 
   // Seven days, Monday to Sunday, each with a ring that fills as its steps are ticked.
