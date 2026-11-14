@@ -348,7 +348,9 @@ a { color: var(--gold-ink); }
 }
 
 /* ── The sections, as a row of tabs ── */
-.tabs { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+/* The 5px above and below are room for the tabs' finger-sized hit areas (a scrolling row clips them); the margins
+   take it back, so nothing moves. */
+.tabs { display: flex; gap: 6px; margin: 7px 0 -5px; padding: 5px 0; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
     flex: 1 1 auto;
@@ -422,7 +424,7 @@ a { color: var(--gold-ink); }
 .plan .card { padding: 11px 14px; }
 .plan .card.now { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
 .plan .dname { font-weight: 800; font-size: 15px; }
-.plan .items { display: flex; flex-wrap: wrap; gap: 6px; color: var(--soft); font-size: 14px; font-weight: 300; margin-top: 8px; }
+.plan .items { display: flex; flex-wrap: wrap; gap: 8px 6px; color: var(--soft); font-size: 14px; font-weight: 300; margin-top: 8px; }
 .plan .chip {
     padding: 3px 10px;
     border-radius: 999px;
@@ -490,6 +492,8 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .phaseabout .empty { flex: 1; margin: 0; }
 .phaseabout .btn { flex: none; margin-top: 6px; }
 .setup .card { display: flex; align-items: center; gap: 12px; }
+.card.opens { cursor: pointer; }
+.card.opens:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .countchip { flex: none; min-width: 28px; text-align: center; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(var(--lift), .18); color: var(--soft); font-size: 13px; font-weight: 500; }
 .pwhat[role="button"] { cursor: pointer; }
 
@@ -534,10 +538,12 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; color: var(--soft); font-size: 13px; font-weight: 300; }
 .reminders .btn { flex: none; }
 /* 16px, or iOS zooms the page when it is tapped. */
-.timein { font: inherit; font-size: 16px; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid rgba(var(--lift), .25); padding: 2px 0; margin-left: 4px; }
+/* 44pt tall to tap, with its underline drawn just under the time rather than at the foot of that height. */
+.timein { font: inherit; font-size: 16px; color: var(--text); border: 0; padding: 10px 0; margin: -8px 0 -8px 4px; min-height: 44px;
+    background: linear-gradient(rgba(var(--lift), .25), rgba(var(--lift), .25)) no-repeat left calc(100% - 9px) / 100% 1px; }
 
 /* ── Check-in: four answers in a row, the chosen one lit in the problem's colour ── */
-.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .segbtn {
     font: inherit;
     font-size: 13px;
@@ -553,6 +559,19 @@ select.ein { appearance: none; -webkit-appearance: none; }
 }
 .segbtn.on { color: var(--text); background: color-mix(in srgb, var(--c) 24%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
 .segbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── Finger-sized: every control the thumb uses takes a tap anywhere in at least 44x44pt (Apple's minimum),
+   through an invisible layer centred on it, so the controls keep their size and nothing on the page moves. ── */
+.tick, .bellbtn, .tab, .nav, .btn.small, .cartbtn, .segbtn, .plan .chip, .toggle, .dpick, .datechip { position: relative; }
+.tick::before, .bellbtn::before, .tab::before, .nav::before, .btn.small::before, .cartbtn::before, .segbtn::before,
+.plan .chip::before, .toggle::before, .dpick::before, .datechip::before {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+/* The week's arrows sit between the days and the screen edge: theirs grows outward, into the margin. */
+.week > .nav::before { width: 44px; transform: translateY(-50%); }
+.week > .nav:first-child::before { left: auto; right: 0; }
+.week > .nav:last-child::before { left: 0; }
 
 /* ── The weeks as dots: the fuller the dot, the worse that week was ── */
 .trend { display: grid; gap: 10px; }

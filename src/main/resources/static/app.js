@@ -864,9 +864,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', title));
     if (sub) { var s = el('div', 'sub'); s.appendChild(el('span', 'area', sub)); grow.appendChild(s); }
-    grow.setAttribute('role', 'button');
-    grow.tabIndex = 0;
-    grow.addEventListener('click', onOpen);
+    // The whole card opens it, not just the line of text, so a tap anywhere on it lands.
+    card.classList.add('opens');
+    card.setAttribute('role', 'button');
+    card.tabIndex = 0;
+    card.addEventListener('click', onOpen);
     card.appendChild(grow);
     return card;
   }
