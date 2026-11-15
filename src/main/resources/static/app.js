@@ -58,16 +58,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       return r.json().then(function (answer) {
         problem(null);
-        if (answer.routine) { take(answer); render(); }
+        if (answer.routine) { glide(function () { take(answer); render(); }); }
         return answer;
       });
     }).catch(function (e) { problem(e.message); return null; });
   }
 
+  var lastAnswer = null;
   function load() {
     return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the routine (' + r.status + ').')); })
-      .then(function (answer) { problem(null); take(answer); render(); lookInCart(); refreshPanel(); })
+      .then(function (answer) {
+        // Coming back to the app reloads the routine; an unchanged answer keeps the page as drawn, so nothing flickers.
+        var same = JSON.stringify(answer) === lastAnswer;
+        lastAnswer = JSON.stringify(answer);
+        problem(null);
+        if (!same) { take(answer); render(); }
+        lookInCart(); refreshPanel();
+      })
       .catch(function (e) { problem(e.message); });
   }
 
@@ -79,11 +87,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (answer) {
         if (!answer) { return; }
+        var was = JSON.stringify([carted, bought]);
         carted = {};
         answer.inCart.forEach(function (id) { carted[id] = true; });
         bought = {};
         (answer.bought || []).forEach(function (id) { bought[id] = true; });
-        if (tab === 'products') { render(); }
+        // Redrawn only when Cart changed something: a redraw for nothing redrew the Cart buttons a frame late.
+        if (tab === 'products' && JSON.stringify([carted, bought]) !== was) { render(); }
       })
       .catch(function () {});
   }
@@ -194,6 +204,70 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function render() {
     if (!data) { return; }
+    var rings = ringsNow();
+    draw();
+    tweenRings(rings);
+  }
+
+  // The rings fill from where they were to where they are now, instead of jumping (--p is registered in app.css).
+  function ringEls() {
+    var out = {};
+    document.querySelectorAll('.week .day .ring').forEach(function (r, i) { out['d' + i] = r; });
+    var big = document.querySelector('#page .bigring'), count = document.querySelector('#page .dayhead .count');
+    if (big) { out.big = big; }
+    if (count) { out.count = count; }
+    return out;
+  }
+  function ringsNow() {
+    var els = ringEls(), out = {};
+    Object.keys(els).forEach(function (k) { out[k] = parseFloat(getComputedStyle(els[k]).getPropertyValue('--p')) || 0; });
+    return out;
+  }
+  function tweenRings(was) {
+    if (!Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var els = ringEls();
+    Object.keys(els).forEach(function (k) {
+      var to = parseFloat(els[k].style.getPropertyValue('--p')) || 0;
+      if (was[k] === undefined || Math.abs(was[k] - to) < 0.001) { return; }
+      els[k].animate([{ '--p': was[k] }, { '--p': to }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  }
+
+  // A change in the list of steps (a card opened or closed, a step moved, added or taken off): each card glides from
+  // where it was to its new place, a card that grew unfolds downward, and a new one fades in, so the cards below glide
+  // instead of jumping. Less motion: new cards still fade, nothing moves.
+  function glide(update) {
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate;
+    var keyed = function () {
+      var out = {};
+      document.querySelectorAll('#page .card[data-step]').forEach(function (c) { out['s:' + c.dataset.step] = c; });
+      document.querySelectorAll('#page section[data-group] > h2').forEach(function (h) { out['h:' + h.parentNode.dataset.group] = h; });
+      var add = document.querySelector('#page .addcard');
+      if (add) { out.add = add; }
+      return out;
+    };
+    var from = {};
+    var was = keyed();
+    Object.keys(was).forEach(function (k) { var r = was[k].getBoundingClientRect(); from[k] = { top: r.top, h: r.height }; });
+    update();
+    var now = keyed();
+    var ease = 'cubic-bezier(.2,.8,.2,1)';
+    Object.keys(now).forEach(function (k) {
+      var x = now[k], r = x.getBoundingClientRect(), f = from[k];
+      if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); return; }
+      if (still) { return; }
+      var dy = f.top - r.top, dh = r.height - f.h, frames = [{}, {}];
+      if (Math.abs(dy) >= 1) { frames[0].transform = 'translateY(' + dy + 'px)'; frames[1].transform = 'none'; }
+      if (dh >= 1) {
+        var round = getComputedStyle(x).borderTopLeftRadius;
+        frames[0].clipPath = 'inset(0 0 ' + dh + 'px 0 round ' + round + ')';
+        frames[1].clipPath = 'inset(0 0 0 0 round ' + round + ')';
+      }
+      if (frames[0].transform || frames[0].clipPath) { x.animate(frames, { duration: 300, easing: ease }); }
+    });
+  }
+
+  function draw() {
     renderWeek();
     renderTabs();
     showBadge();
@@ -225,7 +299,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     strip.textContent = '';
     var mon = monday(chosen);
     var first = data.days.length ? data.days[0].date : data.today;
-    var prev = button('nav', '‹', 'Week before', function () { chosen = addDays(chosen, -7); if (chosen < first) { chosen = first; } render(); });
+    var prev = button('nav', '‹', 'Week before', function () {
+      swap(tab === 'today' && !editing && !listing ? -1 : 0, function () { chosen = addDays(chosen, -7); if (chosen < first) { chosen = first; } render(); });
+    });
     prev.disabled = mon <= first;
     strip.appendChild(prev);
     for (var i = 0; i < 7; i++) {
@@ -234,8 +310,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var total = required(day).length;
         var done = doneCount(date);
         var b = button('day', null, short(date) + (total ? ': ' + done + ' of ' + total + ' done' : ''), function () {
-          chosen = date;
-          if (tab !== 'today') { setTab('today'); } else { render(); }
+          var away = tab !== 'today' || editing || listing;
+          swap(away ? (tabDir('today') || -1) : dayDir(date), function () {
+            chosen = date;
+            if (away) { setTab('today'); } else { render(); }
+          });
         });
         b.appendChild(el('span', 'dn', DAY_NAMES[i]));
         var ring = el('span', 'ring');
@@ -251,7 +330,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       })(addDays(mon, i));
     }
     var last = data.days.length ? data.days[data.days.length - 1].date : data.today;
-    var next = button('nav', '›', 'Week after', function () { chosen = addDays(chosen, 7); if (chosen > last) { chosen = last; } render(); });
+    var next = button('nav', '›', 'Week after', function () {
+      swap(tab === 'today' && !editing && !listing ? 1 : 0, function () { chosen = addDays(chosen, 7); if (chosen > last) { chosen = last; } render(); });
+    });
     next.disabled = addDays(mon, 7) > last;
     strip.appendChild(next);
   }
@@ -274,12 +355,40 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     b.addEventListener('click', function () {
       if (!data) { return; }
       var id = b.dataset.tab;
-      if (id === 'today') { chosen = data.today; }
+      var dir = tabDir(id) || (id === 'today' && !editing && !listing ? dayDir(data.today) : 0) || (editing || listing ? -1 : 0);
       if (id === 'products') { lookInCart(); }
-      setTab(id);
+      swap(dir, function () {
+        if (id === 'today') { chosen = data.today; }
+        setTab(id);
+      });
     });
   });
   renderTabs();
+
+  // ── Moving between screens ──
+  // The old screen's picture slides 24px away from where you are going and fades out (170 ms) while the new one
+  // slides in from its own side (280 ms). Only the pictures move, never the live page; the top bar, the dock and
+  // the version badge sit on layers of their own (app.css) and stay still. Less motion: a plain fade.
+  // dir: +1 = forward (the next tab, a later day, into an item), -1 = back, 0 = no switch, just redraw.
+  var txRules = document.createElement('style');
+  document.head.appendChild(txRules);
+  function swap(dir, update) {
+    if (!dir || !document.startViewTransition) { update(); return; }
+    var dx = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 24 * dir;
+    var page = $('page');
+    try {
+      txRules.textContent = '::view-transition-old(tx-page){--dx:' + (-dx) + 'px;animation:care-tx-out 170ms cubic-bezier(.4,0,1,1) both}'
+        + '::view-transition-new(tx-page){--dx:' + dx + 'px;animation:care-tx-in 280ms cubic-bezier(.2,.8,.2,1) both}';
+      page.style.viewTransitionName = 'tx-page';
+      document.startViewTransition(update).finished.finally(function () {
+        txRules.textContent = '';
+        page.style.viewTransitionName = '';
+      });
+    } catch (e) { page.style.viewTransitionName = ''; update(); }
+  }
+  function sign(n) { return n > 0 ? 1 : n < 0 ? -1 : 0; }
+  function tabDir(id) { return sign(TABS.map(function (t) { return t.id; }).indexOf(id) - TABS.map(function (t) { return t.id; }).indexOf(tab)); }
+  function dayDir(date) { return date > chosen ? 1 : date < chosen ? -1 : 0; }
 
   function setTab(id) {
     tab = id;
@@ -418,7 +527,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var row = el('div', 'row');
     row.appendChild(el('span', 'plus'));
     row.appendChild(el('div', 'grow title', 'Add a step'));
-    row.addEventListener('click', function () { picking = !picking; render(); });
+    row.addEventListener('click', function () { glide(function () { picking = !picking; render(); }); });
     card.appendChild(row);
     if (picking) {
       var list = el('div', 'detail picks');
@@ -466,30 +575,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     clearTimeout(holdTimer);
     holdTimer = setTimeout(function () {
       // Headings and cards slide from where they were to where they now are.
-      var top = function (x) { return x.getBoundingClientRect().top; };
-      var from = {};
-      document.querySelectorAll('#page section[data-group]').forEach(function (g) {
-        from['h:' + g.dataset.group] = top(g.firstChild);
-      });
-      document.querySelectorAll('#page .card[data-step]').forEach(function (c) { from[c.dataset.step] = top(c); });
-      held = null;
-      render();
-      var slide = function (x, dy) {
-        if (!dy || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
-        x.style.transition = 'none';
-        x.style.transform = 'translateY(' + dy + 'px)';
-        requestAnimationFrame(function () { requestAnimationFrame(function () {
-          x.style.transition = 'transform .35s cubic-bezier(.22,.61,.36,1)';
-          x.style.transform = '';
-        }); });
-      };
-      document.querySelectorAll('#page section[data-group]').forEach(function (g) {
-        var was = from['h:' + g.dataset.group];
-        if (was !== undefined) { slide(g.firstChild, was - top(g.firstChild)); }
-      });
-      document.querySelectorAll('#page .card[data-step]').forEach(function (c) {
-        if (from[c.dataset.step] !== undefined) { slide(c, from[c.dataset.step] - top(c)); }
-      });
+      glide(function () { held = null; render(); });
     }, 1200);
   }
 
@@ -519,7 +605,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (skipped) { sub.appendChild(el('span', 'skip-tag', 'Skipped')); }
     else if (area) { sub.appendChild(el('span', 'area', area.name)); }
     grow.appendChild(sub);
-    grow.addEventListener('click', function () { open[s.id] = !open[s.id]; render(); });
+    grow.addEventListener('click', function () { glide(function () { open[s.id] = !open[s.id]; render(); }); });
     row.appendChild(grow);
     if (s.minutes) { row.appendChild(el('span', 'mins', s.minutes)); }
     if (bell) { row.appendChild(bell); }
@@ -597,7 +683,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var sw = el('div', 'switch');
     data.routine.phases.forEach(function (p) {
       sw.appendChild(button('tab' + (p.id === planPhase ? ' on' : ''), p.name, null,
-        function () { planPhase = p.id; render(); }));
+        function () {
+          var ids = data.routine.phases.map(function (x) { return x.id; });
+          swap(sign(ids.indexOf(p.id) - ids.indexOf(planPhase)), function () { planPhase = p.id; render(); });
+        }));
     });
     page.appendChild(sw);
     var phase = phaseOf(planPhase);
@@ -707,17 +796,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (!it && f.required && f.type === 'REF' && data.routine[f.ref].length) { draft[f.key] = data.routine[f.ref][0].id; }
       if (!it && f.required && f.choices && f.choices.length) { draft[f.key] = f.choices[0]; }
     });
-    editing = { kind: kindId, id: it && !kind.single ? it.id : null, draft: draft, sure: false };
-    render();
-    $('page').scrollTop = 0;
+    swap(1, function () {
+      editing = { kind: kindId, id: it && !kind.single ? it.id : null, draft: draft, sure: false };
+      render();
+      $('page').scrollTop = 0;
+    });
   }
 
-  function stopEditing() { editing = null; render(); }
+  function stopEditing() { swap(-1, function () { editing = null; render(); }); }
 
   function showList(kindId) {
     if (kindOf(kindId).single) { edit(kindId, null); return; }
-    listing = kindId;
-    render();
+    swap(1, function () { listing = kindId; render(); });
     $('page').scrollTop = 0;
   }
 
@@ -898,7 +988,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function renderList(page) {
     var kind = kindOf(listing);
     var head = el('div', 'edithead');
-    head.appendChild(button('nav', '‹', 'Back', function () { listing = null; render(); }));
+    head.appendChild(button('nav', '‹', 'Back', function () { swap(-1, function () { listing = null; render(); }); }));
     head.appendChild(el('h2', null, kind.name));
     page.appendChild(head);
     var list = el('div', 'list');

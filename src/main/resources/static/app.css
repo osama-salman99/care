@@ -682,6 +682,24 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .nav:not(:disabled):active { color: var(--text); background: rgba(var(--lift), .06); }
 .segbtn:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
 
+/* The rings' fill as a number the browser can animate (app.js tweens it from the old value to the new). */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+/* ── Switching screens (app.js swap()): only #page's pictures move. The root has no picture of its own, so
+   the glow behind stays live; the bar, the dock and the badge are drawn live on layers of their own, never
+   moved, faded or swapped for a picture of themselves. ── */
+:root { view-transition-name: none; }
+:root::view-transition { pointer-events: none; }
+#topbar { view-transition-name: tx-bar; }
+#tabs { view-transition-name: tx-dock; }
+#osmosis-ver { view-transition-name: tx-badge; }
+::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
+::view-transition-group(tx-dock), ::view-transition-new(tx-dock),
+::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge) { display: none; }
+@keyframes care-tx-out { to { opacity: 0; transform: translateX(var(--dx)); } }
+@keyframes care-tx-in { from { opacity: 0; transform: translateX(var(--dx)); } }
+
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
     .btn, .btn:active { transition: none; transform: none; }
