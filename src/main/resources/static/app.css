@@ -98,14 +98,12 @@ body {
 }
 /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
    anything fixed or sized to the window there, which left a dark band at the bottom. 100vh is the real
-   height there, so the body, the glow and the page take that instead (as Transport does), and the
-   badge is lifted by the same difference. */
+   height there, so the body, the glow and the page take that instead (as Transport does). */
 @media (display-mode: standalone) {
     html, body { overflow: hidden; }
     body { height: 100vh; }
     .field { position: absolute; }
     .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
-    html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
 }
 #page {
     flex: 1;
@@ -369,7 +367,7 @@ a { color: var(--gold-ink); }
 .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ── The sections: a floating glass bar at the foot of the screen, in reach of the thumb. Centred and no
-   wider than it needs, so it stays clear of the version badge in the bottom-left corner. The only glass
+   wider than it needs. The only glass
    that blurs on a phone: it sits over the steps scrolling under it. ── */
 .dock {
     position: absolute; z-index: 30; left: 50%; bottom: max(calc(env(safe-area-inset-bottom) - 6px), 12px);
@@ -686,17 +684,15 @@ select.ein { appearance: none; -webkit-appearance: none; }
 @property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 /* ── Switching screens (app.js swap()): only #page's pictures move. The root has no picture of its own, so
-   the glow behind stays live; the bar, the dock and the badge are drawn live on layers of their own, never
+   the glow behind stays live; the bar and the dock are drawn live on layers of their own, never
    moved, faded or swapped for a picture of themselves. ── */
 :root { view-transition-name: none; }
 :root::view-transition { pointer-events: none; }
 #topbar { view-transition-name: tx-bar; }
 #tabs { view-transition-name: tx-dock; }
-#osmosis-ver { view-transition-name: tx-badge; }
 ::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
-::view-transition-group(tx-dock), ::view-transition-new(tx-dock),
-::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
-::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge) { display: none; }
+::view-transition-group(tx-dock), ::view-transition-new(tx-dock) { animation: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-dock) { display: none; }
 @keyframes care-tx-out { to { opacity: 0; transform: translateX(var(--dx)); } }
 @keyframes care-tx-in { from { opacity: 0; transform: translateX(var(--dx)); } }
 

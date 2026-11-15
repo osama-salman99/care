@@ -367,8 +367,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── Moving between screens ──
   // The old screen's picture slides 24px away from where you are going and fades out (170 ms) while the new one
-  // slides in from its own side (280 ms). Only the pictures move, never the live page; the top bar, the dock and
-  // the version badge sit on layers of their own (app.css) and stay still. Less motion: a plain fade.
+  // slides in from its own side (280 ms). Only the pictures move, never the live page; the top bar and the dock
+  // sit on layers of their own (app.css) and stay still. Less motion: a plain fade.
   // dir: +1 = forward (the next tab, a later day, into an item), -1 = back, 0 = no switch, just redraw.
   var txRules = document.createElement('style');
   document.head.appendChild(txRules);
