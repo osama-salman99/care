@@ -718,3 +718,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     animation: ghost 1.6s linear infinite; }
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
+
+/* Text inside a notice and the New button starts on the same line as the headings' text (16 + dot + gap = 30). */
+#page > .notice { padding-left: 11px; }
+.btn.newbtn { padding-left: 13px; padding-right: 13px; }
