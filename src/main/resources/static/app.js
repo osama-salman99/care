@@ -496,23 +496,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var what = el('div', 'what');
     if (s) {
       what.appendChild(el('div', 'next', s.title));
+      // Its body part, and Skip: not today (no product, or just not now), as often needed as Done.
+      var line = el('div', 'sub');
       var area = data.areas[s.area];
-      if (area) { what.appendChild(el('div', 'sub area', area.name)); }
+      if (area) { line.appendChild(el('span', 'area', area.name)); }
+      line.appendChild(button('btn small heroskip', 'Skip', 'Skip ' + s.title + ' today', function () { heroDid(s, false); }));
+      what.appendChild(line);
     } else {
       what.appendChild(el('div', 'next', 'All done'));
     }
     box.appendChild(what);
     if (s) {
-      var key = t + '|' + s.id;
-      var go = button('herodone', null, 'Done: ' + s.title, function () {
-        focus = null;
-        holdOrder();
-        data.done[key] = true;
-        delete data.skipped[key];
-        clearReminder(s.id);
-        render();
-        send('PUT', '/api/ticks', { date: t, step: s.id, done: true });
-      });
+      var go = button('herodone', null, 'Done: ' + s.title, function () { heroDid(s, true); });
       go.appendChild(el('span', 'mark'));
       box.appendChild(go);
     }
@@ -534,6 +529,45 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return box;
   }
   var lastHero = null;
+
+  // Done or Skip on the Next card: the step leaves the card at once, so a slip can be taken back for a few seconds.
+  function heroDid(s, done) {
+    var t = data.today, key = t + '|' + s.id, led = focus === s.id;
+    focus = null;
+    holdOrder();
+    if (done) { data.done[key] = true; delete data.skipped[key]; } else { data.skipped[key] = true; }
+    clearReminder(s.id);
+    render();
+    if (done) { send('PUT', '/api/ticks', { date: t, step: s.id, done: true }); }
+    else { send('PUT', '/api/skips', { date: t, step: s.id, skipped: true }); }
+    toast(s.title + (done ? ' done' : ' skipped'), function () {
+      if (!data || data.today !== t) { return; }
+      if (led) { focus = s.id; }
+      holdOrder();
+      if (done) { delete data.done[key]; send('PUT', '/api/ticks', { date: t, step: s.id, done: false }); }
+      else { delete data.skipped[key]; send('PUT', '/api/skips', { date: t, step: s.id, skipped: false }); }
+      render();
+    });
+  }
+
+  // A glass pill above the sections for five seconds, with an Undo; a new one replaces it.
+  var toastTimer = null;
+  function toast(text, undo) {
+    var old = document.querySelector('.toast');
+    if (old) { old.remove(); }
+    clearTimeout(toastTimer);
+    var box = el('div', 'toast');
+    box.setAttribute('role', 'status');
+    box.appendChild(el('span', 'tt', text));
+    var hide = function () {
+      clearTimeout(toastTimer);
+      box.classList.add('out');
+      setTimeout(function () { box.remove(); }, 200);
+    };
+    box.appendChild(button('tundo', 'Undo', null, function () { hide(); undo(); }));
+    document.querySelector('.wrap').appendChild(box);
+    toastTimer = setTimeout(hide, 5000);
+  }
 
   function dayHead(day) {
     var head = el('div', 'dayhead');

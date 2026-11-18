@@ -453,6 +453,37 @@ a { color: var(--gold-ink); }
 .hero.all .bigring::after { content: ''; width: 24px; height: 12px; border-left: 3px solid var(--gold-ink); border-bottom: 3px solid var(--gold-ink); transform: translateY(-3px) rotate(-45deg); }
 .hero .next { font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .hero .sub { margin-top: 4px; font-size: 14px; }
+/* Skip, beside the step's body part: quieter than Done, the same small button as everywhere else. */
+.hero .sub { gap: 4px 12px; }
+.heroskip { padding: 3px 12px; font-size: 13px; }
+
+/* Undo after Done or Skip on the Next card: a glass pill floating just above the sections. */
+.toast {
+    position: absolute; z-index: 31; left: 50%; transform: translateX(-50%);
+    bottom: calc(max(calc(env(safe-area-inset-bottom) - 6px), 12px) + 74px);
+    display: flex; align-items: center; gap: 4px; max-width: calc(100% - 32px);
+    padding: 4px 4px 4px 18px; border-radius: 999px;
+    background: var(--dock); border: 1px solid var(--glass-edge);
+    box-shadow: 0 10px 30px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
+    -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+    font-size: 15px; font-weight: 600; white-space: nowrap;
+    animation: toast-in 260ms cubic-bezier(.2, .8, .2, 1) both;
+    transition: opacity 180ms ease, transform 180ms cubic-bezier(.4, 0, 1, 1);
+}
+.toast.out { opacity: 0; transform: translate(-50%, 10px); }
+.toast .tt { overflow: hidden; text-overflow: ellipsis; }
+.tundo {
+    flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 15px; font-weight: 700; color: var(--gold-ink); background: transparent;
+    touch-action: manipulation; transition: background 200ms ease;
+}
+.tundo:active { background: color-mix(in srgb, var(--gold) 16%, transparent); transition-duration: 60ms; }
+.tundo:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+@media (prefers-color-scheme: light) { .tundo { color: color-mix(in srgb, var(--gold-ink) 85%, var(--text)); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation-name: toast-fade; } .toast.out { transform: translateX(-50%); } }
+@keyframes toast-fade { from { opacity: 0; } }
+
 .herodone {
     width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
     display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -693,10 +724,12 @@ select.ein { appearance: none; -webkit-appearance: none; }
 #topbar { view-transition-name: tx-bar; }
 #tabs { view-transition-name: tx-dock; }
 #osmosis-ver { view-transition-name: tx-badge; }
+.toast { view-transition-name: tx-toast; }
 ::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
 ::view-transition-group(tx-dock), ::view-transition-new(tx-dock),
-::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
-::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge) { display: none; }
+::view-transition-group(tx-badge), ::view-transition-new(tx-badge),
+::view-transition-group(tx-toast), ::view-transition-new(tx-toast) { animation: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge), ::view-transition-old(tx-toast) { display: none; }
 @keyframes care-tx-out { to { opacity: 0; transform: translateX(var(--dx)); } }
 @keyframes care-tx-in { from { opacity: 0; transform: translateX(var(--dx)); } }
 
