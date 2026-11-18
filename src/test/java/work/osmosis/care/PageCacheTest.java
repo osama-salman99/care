@@ -1,6 +1,7 @@
 package work.osmosis.care;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,14 +37,24 @@ class PageCacheTest {
     @Autowired private MockMvc mvc;
 
     @Test
-    void thePageMayBeRestoredButItsFilesAndTheApiAreNeverStored() throws Exception {
+    void thePageMayBeRestoredItsReleasedFilesKeptAndTheApiNeverStored() throws Exception {
         Cookie owner = new Cookie(SsoCookie.NAME, SsoCookie.mint(KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
         for (String page : new String[] {"/", "/index.html"}) {
             mvc.perform(get(page).cookie(owner).accept(MediaType.TEXT_HTML, MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", "no-cache"));
         }
-        for (String kept : new String[] {"/app.css", "/brand.css", "/app.js", "/api/care"}) {
+        // With the release in the address, the page's files are kept by the phone (never by Cloudflare).
+        for (String file : new String[] {"/app.css?v=v9", "/brand.css?v=v9", "/app.js?v=v9"}) {
+            mvc.perform(get(file).cookie(owner).accept(MediaType.ALL))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", "private, max-age=31536000, immutable"));
+        }
+        // The page asks for them that way.
+        mvc.perform(get("/index.html").cookie(owner).accept(MediaType.TEXT_HTML))
+                .andExpect(content().string(Matchers.containsString("/app.js?v=")))
+                .andExpect(content().string(Matchers.containsString("/app.css?v=")));
+        for (String kept : new String[] {"/app.css", "/brand.css", "/app.js", "/app.js?v=", "/api/care", "/api/care?v=v9"}) {
             mvc.perform(get(kept).cookie(owner).accept(MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
