@@ -430,7 +430,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function renderToday(page) {
     var day = data.dayMap[chosen];
-    if (chosen === data.today && required(day).length) { page.appendChild(hero(day)); } else { page.appendChild(dayHead(day)); }
+    if (chosen === data.today && required(day).length) {
+      var top = page.appendChild(hero(day));
+      if (top.enter) { top.enter(); }
+    } else { page.appendChild(dayHead(day)); }
 
     if (chosen === data.today && data.weather) {
       page.appendChild(el('div', 'notice calm', data.weather));
@@ -513,8 +516,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       go.appendChild(el('span', 'mark'));
       box.appendChild(go);
     }
+    // A new step in the card (the last one was ticked, or the moment moved on) slides up into place and its Done
+    // button grows in, so the change is seen rather than a word swapped in place. Less motion: a fade.
+    var shown = s ? s.id : 'all';
+    if (lastHero !== null && lastHero !== shown) {
+      box.enter = function () {
+        if (!Element.prototype.animate) { return; }
+        var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var ease = { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' };
+        what.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], ease);
+        var count = ring.querySelector('b');
+        if (count) { count.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], ease); }
+        if (go) { go.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], ease); }
+      };
+    }
+    lastHero = shown;
     return box;
   }
+  var lastHero = null;
 
   function dayHead(day) {
     var head = el('div', 'dayhead');
