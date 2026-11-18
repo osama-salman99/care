@@ -726,21 +726,25 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function have(p) { return p.have || bought[p.id]; }
 
+  var CART_ADD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L20.4 9"/><path d="M14.5 3.5v6M11.5 6.5h6"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
   var CART_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L20.6 8H6.4"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
 
-  // A pill in Care's colour: "Running low" for what is at home, "Add to Cart" for what is still to buy.
-  function cartButton(p) {
+  // A pill in Care's colour: "Running low" for what is at home, "Add to Cart" for what is still to buy. In the
+  // Products list, what is at home gets just the trolley (quiet): a row of the same words on every product was noise.
+  function cartButton(p, quiet) {
     if (carted[p.id]) { return el('span', 'cartbtn done', '✓ In Cart'); }
-    var b = button('cartbtn', null, 'Put it on Cart’s ' + data.cartList + ' list', function () {
+    quiet = quiet && have(p);
+    var b = button('cartbtn' + (quiet ? ' quiet' : ''), null, quiet ? 'Running low: put ' + p.name + ' on Cart’s ' + data.cartList + ' list'
+      : 'Put it on Cart’s ' + data.cartList + ' list', function () {
         b.disabled = true;
-        label.textContent = 'Adding…';
+        label.textContent = quiet ? '' : 'Adding…';
         send('POST', '/api/cart', { product: p.id }).then(function (answer) {
           if (answer && answer.added) { carted[p.id] = true; }
           render();
         });
       });
-    b.innerHTML = CART_ICON;
-    var label = el('span', null, have(p) ? 'Running low' : 'Add to Cart');
+    b.innerHTML = quiet ? CART_ADD_ICON : CART_ICON;
+    var label = el('span', null, quiet ? '' : have(p) ? 'Running low' : 'Add to Cart');
     b.appendChild(label);
     return b;
   }
@@ -1112,10 +1116,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── Products ──
 
+  // What to buy first, then what is at home for the routine as it stands, then what no current step uses.
   function renderProducts(page) {
+    var used = {};
+    data.routine.steps.forEach(function (s) { if (s.product && !ended(s, data.today)) { used[s.product] = true; } });
     var mine = data.routine.products.filter(have);
     var toGet = data.routine.products.filter(function (p) { return !have(p); });
-    [['To buy', toGet], ['Have', mine]].forEach(function (group) {
+    [['To buy', toGet], ['Have', mine.filter(function (p) { return used[p.id]; })],
+      ['Not in routine', mine.filter(function (p) { return !used[p.id]; })]].forEach(function (group) {
       if (!group[1].length) { return; }
       page.appendChild(el('h2', null, group[0]));
       var list = el('div', 'list');
@@ -1129,7 +1137,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         what.title = 'Change ' + p.name;
         what.addEventListener('click', function () { edit('products', p); });
         card.appendChild(what);
-        card.appendChild(cartButton(p));
+        card.appendChild(cartButton(p, true));
         list.appendChild(card);
       });
       page.appendChild(list);

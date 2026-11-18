@@ -617,6 +617,10 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .cartbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .cartbtn svg circle { fill: currentColor; stroke: none; }
 .cartbtn:disabled { opacity: .6; cursor: default; }
+/* Running low, in the Products list: the trolley with a plus alone, a round button in Care's colour. */
+.cartbtn.quiet { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
+.cartbtn.quiet svg { width: 19px; height: 19px; }
+.cartbtn.quiet span:empty { display: none; }
 .cartbtn.done { cursor: default; background: transparent; border-color: transparent; color: var(--amber); padding-right: 4px; }
 .btn:disabled { opacity: .55; cursor: default; }
 
