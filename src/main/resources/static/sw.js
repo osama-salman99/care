@@ -75,8 +75,12 @@ function finished(step, day) {
   }).catch(function () { return false; });
 }
 
+// A step's reminder opens Today on that step (#do=<step>); older ones carry only the plain address, so their tag says which.
 self.addEventListener('notificationclick', function (event) {
-  var url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  var d = event.notification.data || {};
+  var to = d.url || '/';
+  if (to.indexOf('#') < 0 && d.tag && d.tag !== 'welcome' && d.tag !== 'checkin') { to += '#do=' + encodeURIComponent(d.tag); }
+  var url = new URL(to, self.location.origin).href;
   event.waitUntil(Promise.all([keep(event.notification), self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (open) {
     for (var i = 0; i < open.length; i++) {
       if ('focus' in open[i]) {

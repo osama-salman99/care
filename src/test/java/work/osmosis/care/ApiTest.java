@@ -452,7 +452,9 @@ class ApiTest {
     @Test
     void aDailyReminderWaitsOnlyForWhatIsStillToDo() throws Exception {
         LocalDate monday = MONDAY.toLocalDate();
-        assertThat(reminders.step(monday, "Omega-3", "Morning", "omega3")).isNotNull();
+        // A tap on it opens Today on that step.
+        assertThat(reminders.step(monday, "Omega-3", "Morning", "omega3")).containsExactly(
+                "Omega-3", "Morning", "https://care.example.test/#do=omega3");
         mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"omega3\",\"done\":true}"))
                 .andExpect(status().isOk());
         mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"vitamin\",\"skipped\":true}"))

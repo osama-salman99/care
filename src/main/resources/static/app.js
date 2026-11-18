@@ -19,6 +19,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // the phase shown on the Plan, and which products just went to Cart.
   var tab = tabFromHash();
   var chosen = null;
+  // The step a tapped reminder is about: Today opens with it in the Next card, ready to tick or skip.
+  var focus = null;
   var open = {};
   // Done steps move to a group of their own at the bottom, but not under the finger: the layout is held
   // for a moment after each tick, then the cards slide to their new places.
@@ -198,6 +200,21 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function tabFromHash() {
     var h = location.hash.replace('#', '');
     return ['today', 'plan', 'products', 'checkin'].indexOf(h) >= 0 ? h : 'today';
+  }
+
+  // The address says where to open: a section (#plan), or a reminder's step (#do=multivitamin), which opens today's Today
+  // with that step in the Next card. The step's address is then taken away again, so a reload opens plain Today.
+  function readHash() {
+    var h = location.hash.replace('#', '');
+    if (h.indexOf('do=') !== 0) { tab = tabFromHash(); return; }
+    focus = decodeURIComponent(h.slice(3));
+    tab = 'today';
+    editing = null;
+    listing = null;
+    chosen = data ? data.today : null;
+    history.replaceState(null, '', location.pathname);
+    var page = $('page');
+    if (page) { page.scrollTop = 0; }
   }
 
   // ── drawing ──
@@ -455,10 +472,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var next = null;
     var now = nowMoment(day);
     var groups = layout(day);
-    groups.filter(function (g) { return g.moment === now; }).concat(groups).some(function (g) {
-      next = g.ids.filter(function (id) { return !data.steps[id].optional && open(id); })[0] || null;
-      return !!next;
-    });
+    // A reminder just tapped: its step, while it is still to do today.
+    if (focus && data.steps[focus] && day.due.indexOf(focus) >= 0 && open(focus)) { next = focus; } else {
+      groups.filter(function (g) { return g.moment === now; }).concat(groups).some(function (g) {
+        next = g.ids.filter(function (id) { return !data.steps[id].optional && open(id); })[0] || null;
+        return !!next;
+      });
+    }
     var s = next && data.steps[next];
     var box = el('div', 'hero' + (s ? ' ' + areaClass(s.area) : ' all'));
     var ring = el('div', 'bigring');
@@ -482,6 +502,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (s) {
       var key = t + '|' + s.id;
       var go = button('herodone', null, 'Done: ' + s.title, function () {
+        focus = null;
         holdOrder();
         data.done[key] = true;
         delete data.skipped[key];
@@ -1195,7 +1216,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function intoDay(minutes) { return (minutes - DAY_STARTS * 60 + 1440) % 1440; }
 
   function showReminder(tag, text) {
-    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/', tag: tag, day: data.today } });
+    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/#do=' + encodeURIComponent(tag), tag: tag, day: data.today } });
   }
 
   // Which step a notification in the panel is for. iOS drops the tag, so the step's id also rides in the
@@ -1247,7 +1268,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var all = data.waiting.slice();
       Object.keys(again).forEach(function (tag) {
         if (data.steps[tag] && !notYet(tag) && !all.some(function (w) { return w.tag === tag; })) {
-          all.push({ tag: tag, title: again[tag].title, body: again[tag].body, url: '/', steps: [tag] });
+          all.push({ tag: tag, title: again[tag].title, body: again[tag].body, url: '/#do=' + encodeURIComponent(tag), steps: [tag] });
         }
       });
       all.forEach(function (w) {
@@ -1328,9 +1349,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return true;
   }
 
-  window.addEventListener('hashchange', function () { tab = tabFromHash(); render(); });
-  // Back on the page after a while (the phone's app switcher): fetch again, the day may have moved on.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { putBackReminders(); } else { load(); } });
+  // A reminder tapped while the app is open changes the address to its step.
+  window.addEventListener('hashchange', function () { readHash(); render(); });
+  // Back on the page after a while (the phone's app switcher): fetch again, the day may have moved on. A reminder's
+  // step only leads while the app is open from it.
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { focus = null; putBackReminders(); } else { load(); } });
+  readHash();
   // A reminder can arrive, or be swiped away, while the app is open: look at the panel again now and then.
   setInterval(function () { if (!document.hidden) { refreshPanel(); } }, 20000);
   load();

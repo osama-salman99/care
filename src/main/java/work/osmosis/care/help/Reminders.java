@@ -187,14 +187,14 @@ public class Reminders {
 
     /**
      * {title, body, click} for a daily step reminder, or null when none of its steps falls on that day or all of
-     * them are already ticked or skipped.
+     * them are already ticked or skipped. A tap opens Today with that step at the top, ready to tick or skip.
      */
     public String[] step(LocalDate day, String title, String hint, String... stepIds) {
         List<String> due = routine.due(day);
         for (String id : stepIds) {
             if (due.contains(id) && ticks.findByDoneOnAndStepId(day, id).isEmpty()
                     && skips.findBySkippedOnAndStepId(day, id).isEmpty()) {
-                return new String[] {title, hint, SITE};
+                return new String[] {title, hint, SITE + "#do=" + id};
             }
         }
         return null;
