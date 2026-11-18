@@ -1194,7 +1194,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     page.appendChild(foot);
   }
 
-  // Each problem as a row of weeks, a fuller dot for a worse week: is it getting better?
+  // Each problem as a row of small bars, one per week, taller for a worse week; the latest week fully lit. A chip
+  // says Better or Worse when the latest answer differs from the first; nothing when it is the same.
   function progress() {
     var weeks = [];
     data.ratings.forEach(function (r) { if (weeks.indexOf(r.week) < 0) { weeks.push(r.week); } });
@@ -1203,28 +1204,43 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!weeks.length) { box.appendChild(el('p', 'empty', 'No check-ins yet.')); return box; }
     var answers = data.routine.answers;
     var top = answers.length - 1;
+    var shown = weeks.slice(-12);
     data.routine.questions.forEach(function (q) {
       var row = el('div', 'trow ' + areaClass(q.area));
       row.appendChild(el('span', 'tname', q.name));
-      var dots = el('span', 'dots');
-      weeks.slice(-12).forEach(function (w) {
+      var bars = el('span', 'bars');
+      bars.setAttribute('role', 'img');
+      var said = [];
+      shown.forEach(function (w, i) {
         var s = score(w, q.id);
-        var d = el('span', 'dot');
-        d.title = 'Week of ' + dayMonth(w) + ': ' + (s === null ? 'no answer' : (answers[s] || {}).name);
-        if (s === null) { d.classList.add('none'); } else { d.style.setProperty('--s', top ? s / top : 0); }
-        dots.appendChild(d);
+        var b = el('span', 'wk' + (i === shown.length - 1 ? ' last' : ''));
+        var word = s === null ? 'no answer' : (answers[s] || {}).name;
+        b.title = 'Week of ' + dayMonth(w) + ': ' + word;
+        said.push(dayMonth(w) + ' ' + word);
+        if (s === null) { b.classList.add('none'); } else { b.style.setProperty('--s', top ? s / top : 0); }
+        bars.appendChild(b);
       });
-      row.appendChild(dots);
+      bars.setAttribute('aria-label', q.name + ': ' + said.join(', '));
+      row.appendChild(bars);
       var answered = weeks.filter(function (w) { return score(w, q.id) !== null; });
+      var change = el('span', 'tsay');
       if (answered.length >= 2) {
         var a = score(answered[0], q.id);
-        var b = score(answered[answered.length - 1], q.id);
-        row.appendChild(el('span', 'tsay', b < a ? 'better' : b > a ? 'worse' : 'same'));
+        var b2 = score(answered[answered.length - 1], q.id);
+        if (b2 !== a) {
+          change.className = 'tsay ' + (b2 < a ? 'up' : 'down');
+          change.innerHTML = b2 < a ? ARROW_DOWN : ARROW_UP;
+          change.appendChild(document.createTextNode(b2 < a ? 'Better' : 'Worse'));
+        }
       }
+      row.appendChild(change);
       box.appendChild(row);
     });
     return box;
   }
+  // Less of a problem is better, so better points down.
+  var ARROW_DOWN = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5"/></svg>';
+  var ARROW_UP = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5"/></svg>';
 
   // ── notifications, straight to the home-screen app ──
   // On every open: if they are on, make sure this phone is still signed up (iOS sometimes drops it quietly)

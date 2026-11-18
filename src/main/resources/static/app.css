@@ -635,6 +635,8 @@ select.ein { appearance: none; -webkit-appearance: none; }
 /* ── The check-in reminder, at the foot of Check-in ── */
 .reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; color: var(--soft); font-size: 13px; font-weight: 300; }
 .reminders .btn { flex: none; }
+/* The words and the time on one centre line. */
+.reminders > span { display: flex; align-items: center; flex-wrap: wrap; }
 /* 16px, or iOS zooms the page when it is tapped. */
 /* 44pt tall to tap, with its underline drawn just under the time rather than at the foot of that height. */
 .timein { font: inherit; font-size: 16px; color: var(--text); border: 0; padding: 10px 0; margin: -8px 0 -8px 4px; min-height: 44px;
@@ -671,15 +673,26 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .week > .nav:first-child::before { left: auto; right: 0; }
 .week > .nav:last-child::before { left: 0; }
 
-/* ── The weeks as dots: the fuller the dot, the worse that week was ── */
-.trend { display: grid; gap: 10px; }
-.trow { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+/* ── The weeks as small bars: the taller, the worse that week was; the latest week lit, the rest softer ── */
+.trend { display: grid; gap: 12px; }
+.trow { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 5.6em; align-items: center; gap: 10px; font-size: 14px; }
 .tname { color: var(--text); overflow-wrap: anywhere; }
-.dots { display: flex; gap: 6px; flex-wrap: wrap; }
-.dot { --s: 0; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c);
-    background: color-mix(in srgb, var(--c) calc(var(--s) * 100%), transparent); }
-.dot.none { border-style: dashed; opacity: .4; }
-.tsay { color: var(--soft); font-size: 12px; font-weight: 500; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; }
+.wk { --s: 0; flex: none; width: 10px; height: calc(4px + var(--s) * 18px); border-radius: 3px;
+    background: color-mix(in srgb, var(--c) 55%, transparent); }
+.wk.last { background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 45%, transparent); }
+.wk.none { height: 4px; background: none; border: 1px dashed color-mix(in srgb, var(--c) 50%, transparent); }
+/* Better or Worse as a chip with its arrow; nothing when it is the same. */
+.tsay { justify-self: end; }
+.tsay.up, .tsay.down { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tsay svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tsay.up { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 32%, transparent); }
+.tsay.down { color: #FF8A70; background: color-mix(in srgb, var(--ember) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent); }
+@media (prefers-color-scheme: light) {
+    .tsay.up { color: #1C7A4C; }
+    .tsay.down { color: #B83A20; }
+}
 
 /* Touch: backdrop blur over an animating field is the one expensive thing here;
    a phone gets tinted glass instead, as on the launcher. */
