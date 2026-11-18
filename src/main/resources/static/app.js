@@ -45,7 +45,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // Every change answers with everything; the page redraws from it.
+  // Every change counts up; an answer from before the latest change is old news and is not drawn, or it would
+  // bring back a step just skipped or ticked (a slow reload landing after a Skip did, 2026-11-18).
+  var changes = 0;
   function send(method, path, body, retry) {
+    var mine = retry ? changes : ++changes;
     return csrfToken(retry).then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       headers[token.headerName] = token.token;
@@ -60,7 +64,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       return r.json().then(function (answer) {
         problem(null);
-        if (answer.routine) { glide(function () { take(answer); render(); }); }
+        if (answer.routine && mine === changes) { glide(function () { take(answer); render(); }); }
         return answer;
       });
     }).catch(function (e) { problem(e.message); return null; });
@@ -68,12 +72,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   var lastAnswer = null;
   function load() {
+    var before = changes;
     return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the routine (' + r.status + ').')); })
       .then(function (answer) {
         // Coming back to the app reloads the routine; an unchanged answer keeps the page as drawn, so nothing flickers.
-        var same = JSON.stringify(answer) === lastAnswer;
-        lastAnswer = JSON.stringify(answer);
+        // A change made while it was on its way answers with fresher data itself.
+        var same = before !== changes || JSON.stringify(answer) === lastAnswer;
+        if (before === changes) { lastAnswer = JSON.stringify(answer); }
         problem(null);
         if (!same) { take(answer); render(); }
         lookInCart(); refreshPanel();
@@ -1341,6 +1347,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function putBackReminders() {
     if (!pushReg || !data || !data.waiting || Notification.permission !== 'granted' || !pushReg.getNotifications) { return; }
     pushReg.getNotifications().then(function (shown) {
+      // Any of today's reminders whose step is ticked or skipped goes, however it got there (the worker puts a tapped
+      // one back a moment later, which can land after the Skip).
+      shown = shown.filter(function (n) {
+        var tag = tagOf(n);
+        if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag])) { n.close(); return false; }
+        return true;
+      });
       var again = asked();
       var all = data.waiting.slice();
       Object.keys(again).forEach(function (tag) {
@@ -1361,12 +1374,21 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // Ticking or skipping today's step takes its reminder out of the panel at once (each daily reminder is tagged
   // with its step's id).
+  // And again a few seconds later: a reminder tapped to open the app is put back by the worker a moment after,
+  // which can be after the Skip (2026-11-18).
   function clearReminder(id) {
     if (chosen !== data.today || !pushReg || !pushReg.getNotifications) { return; }
     delete inPanel[id];
-    pushReg.getNotifications().then(function (shown) {
-      shown.forEach(function (n) { if (tagOf(n) === id) { n.close(); } });
-    }).catch(function () {});
+    var day = data.today;
+    var close = function () {
+      var key = day + '|' + id;
+      if (!data || data.today !== day || !(data.done[key] || data.skipped[key])) { return; }
+      pushReg.getNotifications().then(function (shown) {
+        shown.forEach(function (n) { if (tagOf(n) === id) { n.close(); } });
+      }).catch(function () {});
+    };
+    close();
+    setTimeout(close, 3000);
   }
 
   function setUpPush() {

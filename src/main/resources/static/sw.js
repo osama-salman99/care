@@ -54,7 +54,16 @@ function keep(n) {
     if (still) { return; }
     return finished(d.tag, d.day || today()).then(function (over) {
       if (!over) {
-        return self.registration.showNotification(n.title, { body: n.body, tag: n.tag || undefined, icon: '/icon-192.png', silent: true, data: d });
+        // Put back, then asked once more a few seconds on: a Skip made in the app just opened can land in between.
+        return self.registration.showNotification(n.title, { body: n.body, tag: n.tag || undefined, icon: '/icon-192.png', silent: true, data: d })
+          .then(function () { return new Promise(function (done) { setTimeout(done, 5000); }); })
+          .then(function () { return finished(d.tag, d.day || today()); })
+          .then(function (now) {
+            if (!now) { return; }
+            return self.registration.getNotifications().then(function (shown) {
+              shown.forEach(function (o) { if (o.title === n.title && o.body === n.body) { o.close(); } });
+            });
+          });
       }
     });
   }).catch(function () {});
