@@ -444,15 +444,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // Today at a glance: how many steps are left, in a ring that fills, and the one to do next with a big Done
-  // button, so the most common thing in the app is one tap at the top of the screen. The next step is the
-  // earliest one still open (left-over morning steps come before the evening ones). Optional steps don't count.
+  // button, so the most common thing in the app is one tap at the top of the screen. The next step is the first
+  // one still open in the moment marked Now (at bedtime, Night cream rather than a morning step left over), else the
+  // earliest one still open. Optional steps don't count.
   function hero(day) {
     var t = data.today;
     var all = required(day);
     var open = function (id) { return !data.done[t + '|' + id] && !isSkipped(t, id); };
     var left = all.filter(open);
     var next = null;
-    layout(day).some(function (g) {
+    var now = nowMoment(day);
+    var groups = layout(day);
+    groups.filter(function (g) { return g.moment === now; }).concat(groups).some(function (g) {
       next = g.ids.filter(function (id) { return !data.steps[id].optional && open(id); })[0] || null;
       return !!next;
     });
