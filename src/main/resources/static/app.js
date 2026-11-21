@@ -96,7 +96,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (data && mine === changes && !editing) {
         var pill = document.querySelector('.toast');
         if (pill) { clearTimeout(toastTimer); pill.remove(); }
-        glide(function () { take(data); render(); });
+        glide(function () { take(JSON.parse(taken)); render(); });
       }
       return null;
     });
@@ -144,7 +144,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .catch(function () {});
   }
 
+  // The last answer as the server sent it: take() reworks its lists in place, so a change that did not save is put
+  // back from this copy (taking the reworked one again threw "added.forEach is not a function" and drew nothing).
+  var taken = null;
   function take(answer) {
+    taken = JSON.stringify(answer);
     var newDay = !data || data.today !== answer.today;
     data = answer;
     data.dayMap = {};
