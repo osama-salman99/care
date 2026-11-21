@@ -1487,14 +1487,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }).catch(function () {});
   }
 
+  // "Not now" holds for a week: the banner came back on every open, the "off in Settings" note too.
+  var LATER = 7 * 24 * 3600 * 1000;
+  function askedLately() {
+    try { return Date.now() - Number(localStorage.getItem('care-push-later') || 0) < LATER; } catch (e) { return false; }
+  }
+
   function askForPush(reg, denied) {
     var box = $('pushask');
+    if (askedLately()) { box.hidden = true; return; }
     $('pushsay').textContent = denied
       ? 'Notifications are off for Care. Turn them on in Settings › Notifications › Care.'
       : "Get Care's reminders as quiet notifications.";
     $('pushon').hidden = denied;
     box.hidden = false;
-    $('pushlater').onclick = function () { box.hidden = true; };
+    $('pushlater').onclick = function () {
+      box.hidden = true;
+      try { localStorage.setItem('care-push-later', String(Date.now())); } catch (e) {}
+    };
     $('pushon').onclick = function () {
       // Straight from the tap, or iOS refuses to ask.
       Notification.requestPermission().then(function (p) {
