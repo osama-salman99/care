@@ -737,7 +737,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       holdOrder();
       data.done[key] = !done;   // shows at once; the answer from the server confirms it
       if (!done) { delete data.skipped[key]; clearReminder(s.id); }
-      render();
+      // A ticked step folds up too, like a skipped one.
+      glide(function () { if (!done) { delete open[s.id]; } render(); });
       send('PUT', '/api/ticks', { date: chosen, step: s.id, done: !done });
     });
     tick.disabled = chosen > addDays(data.today, 1);
@@ -775,7 +776,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         actions.appendChild(button('btn small', skipped ? 'Undo skip' : 'Skip', null, function () {
           holdOrder();
           if (skipped) { delete data.skipped[key]; } else { data.skipped[key] = true; clearReminder(s.id); }
-          render();
+          // A skipped step is dealt with: its card folds up rather than staying open at the bottom.
+          glide(function () { if (!skipped) { delete open[s.id]; } render(); });
           send('PUT', '/api/skips', { date: chosen, step: s.id, skipped: !skipped });
         }));
       }
