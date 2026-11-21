@@ -88,7 +88,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (answer.routine && mine === changes) { glide(function () { take(answer); render(); }); }
         return answer;
       });
-    }).catch(function (e) { failed(e); return null; });
+    }).catch(function (e) {
+      // No connection: the browser's own words ("Failed to fetch", iOS "Load failed") mean nothing to anyone.
+      failed(e instanceof TypeError ? new Error('No connection, so that was not saved.') : e);
+      // A tick or skip shows before the server answers; one that did not save goes back to what the server has,
+      // and its Undo pill goes too. A later change still on its way redraws everything itself.
+      if (data && mine === changes && !editing) {
+        var pill = document.querySelector('.toast');
+        if (pill) { clearTimeout(toastTimer); pill.remove(); }
+        glide(function () { take(data); render(); });
+      }
+      return null;
+    });
   }
 
   var lastAnswer = null;
@@ -111,7 +122,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (!same) { take(answer); render(); }
         lookInCart(); refreshPanel();
       })
-      .catch(function (e) { failed(e); });
+      .catch(function (e) { failed(e instanceof TypeError ? new Error(data ? 'No connection. This is what Care last loaded.' : 'No connection, so Care could not load.') : e); });
   }
 
   // What is still to buy in Cart, so a product added there (from here or in Cart itself) shows as added,
