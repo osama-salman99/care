@@ -1260,8 +1260,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var seg = el('div', 'seg');
       var now = score(week, q.id);
       answers.forEach(function (a, n) {
-        seg.appendChild(button('segbtn' + (now === n ? ' on' : ''), a.name, null, function () {
-          send('PUT', '/api/ratings', { week: week, question: q.id, score: now === n ? null : n });
+        seg.appendChild(button('segbtn' + (now === n ? ' on' : ''), a.name, null, function (ev) {
+          // Lit at once, from what is shown (a second tap before the answer counts too); a failed save puts it back.
+          var b = ev.currentTarget, off = b.classList.contains('on');
+          seg.querySelectorAll('.segbtn').forEach(function (x) { x.classList.toggle('on', x === b && !off); });
+          send('PUT', '/api/ratings', { week: week, question: q.id, score: off ? null : n });
         }));
       });
       card.appendChild(seg);
