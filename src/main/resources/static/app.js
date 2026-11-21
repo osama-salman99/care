@@ -32,6 +32,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var picking = false;    // the Add card's list of steps is open
   var editing = null;     // { kind, id, draft, sure }: the item being changed, and the change not saved yet
   var listing = null;     // the kind whose items are listed, from the Plan's setup
+  // Each section keeps the editor or list it was left on, unsaved change and all, until it is opened again:
+  // a tap on another section or a day in the week strip threw a half-made change away without a word.
+  var parked = {};
+  function park() { if (editing || listing) { parked[tab] = { editing: editing, listing: listing }; } }
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -265,6 +269,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var h = location.hash.replace('#', '');
     if (h.indexOf('do=') !== 0) { tab = tabFromHash(); return; }
     focus = decodeURIComponent(h.slice(3));
+    park();
     tab = 'today';
     editing = null;
     listing = null;
@@ -460,11 +465,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function tabDir(id) { return sign(TABS.map(function (t) { return t.id; }).indexOf(id) - TABS.map(function (t) { return t.id; }).indexOf(tab)); }
   function dayDir(date) { return date > chosen ? 1 : date < chosen ? -1 : 0; }
 
+  // Another section is opened where it was left; a tap on the open section takes it back to its start.
   function setTab(id) {
     if (editing) { problem(null); }
+    var back = id !== tab && parked[id];
+    if (id !== tab) { park(); }
+    delete parked[id];
     tab = id;
-    editing = null;
-    listing = null;
+    editing = back ? back.editing : null;
+    listing = back ? back.listing : null;
     history.replaceState(null, '', id === 'today' ? location.pathname : '#' + id);
     render();
     $('page').scrollTop = 0;
@@ -1105,14 +1114,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       actions.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
     };
     var mine = editing;
-    var back = function () { if (editing === mine) { editing.busy = false; render(); } };
+    var back = function () { mine.busy = false; if (editing === mine) { render(); } };
+    // Saved while its section was left: it is done, so it is not brought back.
+    var saved = function () {
+      if (editing === mine) { stopEditing(); return; }
+      Object.keys(parked).forEach(function (k) { if (parked[k].editing === mine) { parked[k].editing = null; } });
+    };
     actions.appendChild(button('btn save', 'Save', kind.versioned ? 'Save, from today onward' : 'Save', function (ev) {
       if (editing.busy) { return; }
       var body = {};
       if (editing.id) { body.id = editing.id; }
       kind.fields.forEach(function (f) { body[f.key] = draft[f.key] === undefined ? null : draft[f.key]; });
       rest(ev.currentTarget, 'Saving…');
-      send('PUT', '/api/routine/' + kind.id, body).then(function (answer) { if (answer) { stopEditing(); } else { back(); } });
+      send('PUT', '/api/routine/' + kind.id, body).then(function (answer) { if (answer) { saved(); } else { back(); } });
     }));
     actions.appendChild(button('btn', 'Cancel', null, stopEditing));
     // Taking one away asks once more: a second tap does it.
@@ -1123,7 +1137,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (!editing.sure) { editing.sure = true; render(); return; }
         rest(ev.currentTarget, kind.versioned ? 'Stopping…' : 'Removing…');
         send('DELETE', '/api/routine/' + kind.id + '/' + encodeURIComponent(editing.id)).then(function (answer) {
-          if (answer) { stopEditing(); } else if (editing === mine) { editing.sure = false; back(); }
+          if (answer) { saved(); } else { mine.sure = false; back(); }
         });
       }));
     }
