@@ -126,7 +126,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (!same) { take(answer); render(); }
         lookInCart(); refreshPanel();
       })
-      .catch(function (e) { failed(e instanceof TypeError ? new Error(data ? 'No connection. This is what Care last loaded.' : 'No connection, so Care could not load.') : e); });
+      .catch(function (e) {
+        var gone = e instanceof TypeError;
+        if (gone) { e = new Error(data ? 'No connection. This is what Care last loaded.' : 'No connection, so Care could not load.'); }
+        // The server down for a moment (a 502 mid-deploy) or no connection: one tap tries again, no need to leave the app.
+        if (gone || /\((5\d\d)\)/.test(e.message)) { problem(e.message, { label: 'Try again', run: load }); } else { failed(e); }
+      });
   }
 
   // What is still to buy in Cart, so a product added there (from here or in Cart itself) shows as added,
