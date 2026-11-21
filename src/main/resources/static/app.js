@@ -461,6 +461,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function dayDir(date) { return date > chosen ? 1 : date < chosen ? -1 : 0; }
 
   function setTab(id) {
+    if (editing) { problem(null); }
     tab = id;
     editing = null;
     listing = null;
@@ -937,7 +938,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
   }
 
-  function stopEditing() { swap(-1, function () { editing = null; render(); }); }
+  // Leaving the editor takes its refusal notice ("Name is needed.") along; it is about a form no longer there.
+  function stopEditing() { swap(-1, function () { editing = null; problem(null); render(); }); }
 
   function showList(kindId) {
     if (kindOf(kindId).single) { edit(kindId, null); return; }
@@ -1096,20 +1098,32 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
 
     var actions = el('div', 'askbtns');
-    actions.appendChild(button('btn save', 'Save', kind.versioned ? 'Save, from today onward' : 'Save', function () {
+    // One tap is one save: while it is on its way the buttons rest, or a second tap on a new item made a second one.
+    var rest = function (b, text) {
+      editing.busy = true;
+      b.textContent = text;
+      actions.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+    };
+    var mine = editing;
+    var back = function () { if (editing === mine) { editing.busy = false; render(); } };
+    actions.appendChild(button('btn save', 'Save', kind.versioned ? 'Save, from today onward' : 'Save', function (ev) {
+      if (editing.busy) { return; }
       var body = {};
       if (editing.id) { body.id = editing.id; }
       kind.fields.forEach(function (f) { body[f.key] = draft[f.key] === undefined ? null : draft[f.key]; });
-      send('PUT', '/api/routine/' + kind.id, body).then(function (answer) { if (answer) { stopEditing(); } });
+      rest(ev.currentTarget, 'Saving…');
+      send('PUT', '/api/routine/' + kind.id, body).then(function (answer) { if (answer) { stopEditing(); } else { back(); } });
     }));
     actions.appendChild(button('btn', 'Cancel', null, stopEditing));
     // Taking one away asks once more: a second tap does it.
     if (editing.id && !kind.fixed) {
       var word = kind.versioned ? 'Stop it' : 'Remove';
-      actions.appendChild(button('btn gone' + (editing.sure ? ' sure' : ''), editing.sure ? word + '? Tap again' : word, null, function () {
+      actions.appendChild(button('btn gone' + (editing.sure ? ' sure' : ''), editing.sure ? word + '? Tap again' : word, null, function (ev) {
+        if (editing.busy) { return; }
         if (!editing.sure) { editing.sure = true; render(); return; }
+        rest(ev.currentTarget, kind.versioned ? 'Stopping…' : 'Removing…');
         send('DELETE', '/api/routine/' + kind.id + '/' + encodeURIComponent(editing.id)).then(function (answer) {
-          if (answer) { stopEditing(); } else { editing.sure = false; render(); }
+          if (answer) { stopEditing(); } else if (editing === mine) { editing.sure = false; back(); }
         });
       }));
     }
