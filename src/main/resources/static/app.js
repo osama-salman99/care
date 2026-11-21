@@ -37,10 +37,25 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── talking to the server ──
 
+  // Signed out (the login expired): the wall answers every call with a redirect to the sign-in page, which a
+  // fetch can't follow across sites ("Failed to fetch", iOS "Load failed"). Asked not to follow it, the answer
+  // says so, and the notice offers the way back in. A signed-in account without Care gets 403 "no access".
+  var SIGNED_OUT = 'Signed out. Sign in again to carry on.';
+  function signedOut(r) { return r.type === 'opaqueredirect' || r.status === 401; }
+  function signIn() { location.reload(); }
+  function noAccess(r) {
+    if (r.status !== 403) { return Promise.resolve(false); }
+    return r.clone().json().then(function (e) { return e.error === 'no access'; }).catch(function () { return false; });
+  }
+  function failed(e) { problem(e.message, e.message === SIGNED_OUT ? { label: 'Sign in', run: signIn } : null); }
+
   function csrfToken(force) {
     if (csrf && !force) { return Promise.resolve(csrf); }
-    return fetch('/api/csrf', { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out. Reload.')); })
+    return fetch('/api/csrf', { credentials: 'same-origin', redirect: 'manual' })
+      .then(function (r) {
+        if (signedOut(r)) { throw new Error(SIGNED_OUT); }
+        return r.ok ? r.json() : Promise.reject(new Error('That did not save (' + r.status + ').'));
+      })
       .then(function (token) { csrf = token; return token; });
   }
 
@@ -53,10 +68,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return csrfToken(retry).then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       headers[token.headerName] = token.token;
-      return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: JSON.stringify(body) });
+      return fetch(path, { method: method, credentials: 'same-origin', redirect: 'manual', headers: headers, body: JSON.stringify(body) });
     }).then(function (r) {
+      if (signedOut(r)) { throw new Error(SIGNED_OUT); }
       // A token from before a deploy: the retry gets a fresh one and handles its own answer, so it is not taken twice.
       if (r.status === 403 && !retry) { return send(method, path, body, true); }
+      if (r.status === 403) {
+        return noAccess(r).then(function (none) {
+          throw new Error(none ? 'This account can look at Care but not change it.' : 'That did not save (403).');
+        });
+      }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
           throw new Error(e.message || 'That did not save (' + r.status + ').');
@@ -67,14 +88,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (answer.routine && mine === changes) { glide(function () { take(answer); render(); }); }
         return answer;
       });
-    }).catch(function (e) { problem(e.message); return null; });
+    }).catch(function (e) { failed(e); return null; });
   }
 
   var lastAnswer = null;
   function load() {
     var before = changes;
-    return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the routine (' + r.status + ').')); })
+    return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
+      .then(function (r) {
+        if (signedOut(r)) { throw new Error(SIGNED_OUT); }
+        if (r.ok) { return r.json(); }
+        return noAccess(r).then(function (none) {
+          throw new Error(none ? 'This account has no access to Care.' : 'Could not load the routine (' + r.status + ').');
+        });
+      })
       .then(function (answer) {
         // Coming back to the app reloads the routine; an unchanged answer keeps the page as drawn, so nothing flickers.
         // A change made while it was on its way answers with fresher data itself.
@@ -84,7 +111,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (!same) { take(answer); render(); }
         lookInCart(); refreshPanel();
       })
-      .catch(function (e) { problem(e.message); });
+      .catch(function (e) { failed(e); });
   }
 
   // What is still to buy in Cart, so a product added there (from here or in Cart itself) shows as added,
@@ -130,10 +157,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (newDay || !chosen) { chosen = data.today; }
   }
 
-  function problem(text) {
+  // A notice above the page; act {label, run} adds a button to it, the way out of what went wrong.
+  function problem(text, act) {
     var box = $('problem');
     box.hidden = !text;
-    box.textContent = text || '';
+    box.textContent = '';
+    box.classList.toggle('ask', !!act);
+    if (text && act) {
+      box.appendChild(el('span', null, text));
+      var b = button('btn small', act.label, null, act.run);
+      box.appendChild(b);
+    } else {
+      box.textContent = text || '';
+    }
     $('field').classList.toggle('fail', !!text);
     // If the routine can't be loaded, the faint shapes give way to the notice.
     if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
