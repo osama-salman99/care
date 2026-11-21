@@ -751,7 +751,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (skipped) { sub.appendChild(el('span', 'skip-tag', 'Skipped')); }
     else if (area) { sub.appendChild(el('span', 'area', area.name)); }
     grow.appendChild(sub);
-    grow.addEventListener('click', function () { glide(function () { open[s.id] = !open[s.id]; render(); }); });
+    // One card open at a time: opening one folds up the one that was open.
+    grow.addEventListener('click', function () {
+      glide(function () { var was = open[s.id]; open = {}; if (!was) { open[s.id] = true; } render(); });
+    });
     row.appendChild(grow);
     if (s.minutes) { row.appendChild(el('span', 'mins', s.minutes)); }
     if (bell) { row.appendChild(bell); }
