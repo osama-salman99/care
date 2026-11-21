@@ -1,4 +1,8 @@
 spring:
+  web:
+    error:
+      # Lets the page show why a change was refused. (Boot 4 no longer reads server.error.include-message.)
+      include-message: always
   application:
     name: care
   datasource:
@@ -20,9 +24,6 @@ server:
   address: 127.0.0.1
   # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
-  error:
-    # Lets the page show why a change was refused.
-    include-message: always
 
 management:
   server:
