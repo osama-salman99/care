@@ -152,6 +152,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     // (about 100 ms sooner); only once, and when that ask failed (no connection then) it asks again.
     var early = window.__boot;
     window.__boot = null;
+    // What Cart holds shows only on Products: asked alongside the routine when Products is the screen, otherwise
+    // after the opening (ready for a switch to Products), so it never competes with the routine's answer.
+    var cartNow = tab === 'products';
+    if (cartNow) { lookInCart(); }
     return (early ? early.catch(askForCare) : askForCare())
       .then(function (r) {
         if (signedOut(r)) { forgetKept(); throw new Error(SIGNED_OUT); }
@@ -179,7 +183,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
             afterOpening(function () { if (before === changes) { glide(function () { take(answer); render(); }); } });
           } else { take(answer); render(); }
         }
-        lookInCart(); refreshPanel();
+        if (!cartNow) { afterOpening(lookInCart); }
+        refreshPanel();
       })
       .catch(function (e) {
         var gone = e instanceof TypeError;
