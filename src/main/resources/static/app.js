@@ -87,9 +87,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           throw new Error(e.message || 'That did not save (' + r.status + ').');
         });
       }
-      return r.json().then(function (answer) {
+      return r.text().then(function (text) {
+        var answer = JSON.parse(text);
         problem(null);
-        if (answer.routine && mine === changes) { glide(function () { take(answer); render(); }); }
+        // The newest answer is the phone's copy for the next opening, and the one a reload compares against.
+        if (answer.routine && mine === changes) { lastAnswer = text; keep(text); glide(function () { take(answer); render(); }); }
         return answer;
       });
     }).catch(function (e) {
@@ -107,6 +109,32 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   var lastAnswer = null;
+
+  // ── the phone's copy of the routine ──
+  // The home-screen app keeps the last routine it was sent (osmosisSnap, from the shared opening script; absent in an
+  // older copy of that script or a browser tab), so an opening draws it at once instead of waiting for the server.
+  // It is your own routine and ticks, so a copy up to three days old is fine: the day it is for is moved on to
+  // today by the clock (rollDay) and the server's answer follows within a moment.
+  var KEPT = 'care', KEPT_FOR = 3 * 864e5;
+  var fromKept = false;   // what is on screen came from the phone's copy, not yet from the server
+  var fresh = false;      // the server has answered since the page opened
+  function keep(text) { if (window.osmosisSnap) { window.osmosisSnap.keep(KEPT, text); } }
+  function forgetKept() { if (window.osmosisSnap) { window.osmosisSnap.forget(); } }
+  function afterOpening(run) { (window.osmosisStartDone || Promise.resolve()).then(run, run); }
+  function drawKept() {
+    var snap = window.osmosisSnap, text = snap && snap.get(KEPT, KEPT_FOR);
+    if (!text || data) { return; }
+    try { take(JSON.parse(text)); } catch (e) { data = null; return; }
+    // A copy from before six this morning: drawn for today only when today is among its days; if not, wait for the server.
+    var now = dayOnClock(), moved = !!now && now > data.today;
+    if (moved && !rollDay()) { data = null; chosen = null; return; }
+    // The same answer from the server then changes nothing on screen; after the day moved on, any answer is drawn.
+    if (!moved) { lastAnswer = text; }
+    fromKept = true;
+    render();
+    snap.drawn();
+  }
+
   // The shared opening starts watching the placeholders once the page is parsed. Asked for early, the routine can
   // land before that, and an opening that never saw a placeholder waits for the page to sit still instead (~150 ms
   // more). So the first answer is drawn once the page is parsed, the moment the opening is watching.
@@ -123,20 +151,31 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     window.__boot = null;
     return (early ? early.catch(askForCare) : askForCare())
       .then(function (r) {
-        if (signedOut(r)) { throw new Error(SIGNED_OUT); }
-        if (r.ok) { return r.json(); }
+        if (signedOut(r)) { forgetKept(); throw new Error(SIGNED_OUT); }
+        if (r.ok) { return r.text(); }
+        if (r.status === 403) { forgetKept(); }
         return noAccess(r).then(function (none) {
           throw new Error(none ? 'This account has no access to Care.' : 'Could not load the routine (' + r.status + ').');
         });
       })
       .then(pageParsed)
-      .then(function (answer) {
+      .then(function (text) {
         // Coming back to the app reloads the routine; an unchanged answer keeps the page as drawn, so nothing flickers.
         // A change made while it was on its way answers with fresher data itself.
-        var same = before !== changes || JSON.stringify(answer) === lastAnswer;
-        if (before === changes) { lastAnswer = JSON.stringify(answer); }
+        var same = before !== changes || text === lastAnswer;
+        if (before === changes) { lastAnswer = text; keep(text); }
         problem(null);
-        if (!same) { take(answer); render(); }
+        fresh = true;
+        var overKept = fromKept;
+        fromKept = false;
+        if (!same) {
+          var answer = JSON.parse(text);
+          // Over the routine drawn from the phone's copy: after the opening, so nothing swaps while the parts spring in,
+          // and gliding, so a card that moved slides to its place.
+          if (overKept) {
+            afterOpening(function () { if (before === changes) { glide(function () { take(answer); render(); }); } });
+          } else { take(answer); render(); }
+        }
         lookInCart(); refreshPanel();
       })
       .catch(function (e) {
@@ -1476,14 +1515,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag] || notYet(tag))) { n.close(); return; }
         if (tag) { now[tag] = true; }
       });
-      if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) { panelKnown = true; inPanel = now; render(); }
+      // Redrawn only when bells can show (notifications allowed), and never while the opening's parts spring in:
+      // a redraw then swapped the moving parts for still ones.
+      if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) {
+        panelKnown = true; inPanel = now;
+        if (Notification.permission === 'granted') { afterOpening(render); }
+      }
     }).catch(function () {});
   }
 
   // Opening the app can clear its notifications from the panel. So on the way out, today's reminders that are
   // still to do go back in (by tag, so none shows twice), and those whose steps are now done or skipped go.
   function putBackReminders() {
-    if (!pushReg || !data || !data.waiting || Notification.permission !== 'granted' || !pushReg.getNotifications) { return; }
+    // Only from what the server said: the phone's copy may be from before a tick, and would put a done step's reminder back.
+    if (!fresh || !pushReg || !data || !data.waiting || Notification.permission !== 'granted' || !pushReg.getNotifications) { return; }
     pushReg.getNotifications().then(function (shown) {
       // Any of today's reminders whose step is ticked or skipped goes, however it got there (the worker puts a tapped
       // one back a moment later, which can land after the Skip).
@@ -1607,6 +1652,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     load();
   });
   readHash();
+  drawKept();
   // A reminder can arrive, or be swiped away, while the app is open: look at the panel again now and then. The page
   // left on screen across six in the morning moves on to the new day too.
   setInterval(function () {
