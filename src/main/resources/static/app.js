@@ -1125,6 +1125,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var box = el(f.type === 'TEXT' || f.type === 'LONG' || f.type === 'NUMBER' ? 'label' : 'div', 'efield' + (f.type === 'BOOL' ? ' ebool' : ''));
       box.appendChild(el('span', 'elabel', f.name));
       box.appendChild(input);
+      // A date, a time or a menu sits in a plain box (a label would also catch taps on its Clear button), so it is
+      // named on its own: VoiceOver read them as just "date picker" or "pop-up button".
+      if (box.tagName !== 'LABEL') {
+        var bare = input.matches('input, select') ? input : input.querySelector(':scope > input, :scope > select');
+        if (bare && !bare.hasAttribute('aria-label')) { bare.setAttribute('aria-label', f.name); }
+      }
       if (f.hint) { box.appendChild(el('span', 'ehint', f.hint)); }
       form.appendChild(box);
     });
