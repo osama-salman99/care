@@ -87,14 +87,14 @@ public final class Kinds {
                     Field.text("title", "Name", 60, true),
                     Field.ref("moment", "When", "moments", true),
                     Field.of("days", "Days", Type.DAYS),
-                    Field.of("on", "Only on these days", Type.DATES).saying("Instead of weekdays, as for a check on one day."),
+                    Field.of("on", "Only on these days", Type.DATES).saying("In place of the weekdays."),
                     Field.of("until", "Last day", Type.DATE).notBeforeYesterday().saying("Empty: no end."),
                     Field.ref("area", "Body part", "areas", true),
                     Field.ref("product", "Product", "products", false),
                     Field.text("minutes", "How long", 20, false),
                     Field.of("how", "How", Type.LONG).upTo(1000),
                     Field.of("optional", "Optional", Type.BOOL).saying("Not counted in the day's total."),
-                    Field.of("remind", "Reminder at", Type.TIME).saying("A notification while it is still to do that day."),
+                    Field.of("remind", "Reminder at", Type.TIME).saying("Only while still to do."),
                     Field.text("remindTitle", "Reminder title", 40, false).saying("Empty: the step's name."),
                     Field.text("remindBody", "Reminder text", 60, false).saying("Empty: when in the day it is."),
                     Field.of("progress", "Show the check-in trend", Type.BOOL))),
@@ -123,7 +123,7 @@ public final class Kinds {
             new Kind("weather", "Weather tip", "weather tip", null, true, false, false, List.of(
                     Field.of("cold", "Cold at or below (°C)", Type.NUMBER).needed().upTo(40),
                     Field.of("windy", "Windy from (km/h)", Type.NUMBER).needed().upTo(200),
-                    Field.text("say", "Tip", 80, true).saying("Shown after the temperatures on a cold or windy day."))));
+                    Field.text("say", "Tip", 80, true).saying("Shown on cold or windy days."))));
 
     public static Kind get(String id) {
         for (Kind k : ALL) {

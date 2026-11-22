@@ -1172,7 +1172,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
     form.appendChild(actions);
     page.appendChild(form);
-    if (kind.versioned) { page.appendChild(el('p', 'empty', 'Counts from today. Earlier days keep the schedule they had; stopping it takes it off from today.')); }
+    if (kind.versioned) { page.appendChild(el('p', 'empty', 'Changes count from today on.')); }
   }
 
   // Every item of a kind, each opening the editor, and a way to add one.
