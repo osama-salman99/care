@@ -119,7 +119,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var fromKept = false;   // what is on screen came from the phone's copy, not yet from the server
   var fresh = false;      // the server has answered since the page opened
   function keep(text) { if (window.osmosisSnap) { window.osmosisSnap.keep(KEPT, text); } }
-  function forgetKept() { if (window.osmosisSnap) { window.osmosisSnap.forget(); } }
+  function forgetKept() {
+    if (window.osmosisSnap) { window.osmosisSnap.forget(); }
+    try { localStorage.removeItem('care-push-sent'); } catch (e) {}
+  }
   function afterOpening(run) { (window.osmosisStartDone || Promise.resolve()).then(run, run); }
   function drawKept() {
     var snap = window.osmosisSnap, text = snap && snap.get(KEPT, KEPT_FOR);
@@ -1578,7 +1581,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
     navigator.serviceWorker.register('/sw.js').then(function (reg) {
       pushReg = reg;
-      if (Notification.permission === 'granted') { subscribe(reg); refreshPanel(); return; }
+      // Already allowed: the sign-up check waits for the opening, so it never holds up the routine.
+      if (Notification.permission === 'granted') { afterOpening(function () { subscribe(reg); }); refreshPanel(); return; }
       askForPush(reg, Notification.permission === 'denied');
     }).catch(function () {});
   }
@@ -1609,23 +1613,45 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     };
   }
 
+  // Signing this phone up for reminders. Quiet: it is not a change (counting it as one threw away the routine's
+  // answer when the sign-up went first), and a failure says nothing, as the phone tries again next time.
+  // Once a sign-up is told to the server, the next six hours of opens skip it: the server's key and the
+  // phone's sign-up are remembered, so an open asks the server nothing about notifications.
+  var SIGNED_UP = 'care-push-sent', TELL_EVERY = 6 * 3600 * 1000;
+  function remembered() {
+    try { return JSON.parse(localStorage.getItem(SIGNED_UP) || 'null'); } catch (e) { return null; }
+  }
   function subscribe(reg) {
-    return fetch('/api/push/key', { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('no key')); })
-      .then(function (answer) {
-        var key = bytes(answer.key);
-        return reg.pushManager.getSubscription().then(function (sub) {
+    var told = remembered();
+    return reg.pushManager.getSubscription().then(function (sub) {
+      var key = sub && sub.options.applicationServerKey && told && told.key;
+      if (key && told.endpoint === sub.endpoint && Date.now() - told.at < TELL_EVERY
+        && same(new Uint8Array(sub.options.applicationServerKey), bytes(told.key))) { return null; }
+      return fetch('/api/push/key', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('no key')); })
+        .then(function (answer) {
+          var wanted = bytes(answer.key);
           // Signed up with another key (the server's was replaced): sign up again, or nothing arrives.
-          if (sub && sub.options.applicationServerKey && !same(new Uint8Array(sub.options.applicationServerKey), key)) {
-            return sub.unsubscribe().then(function () { return null; });
-          }
-          return sub;
-        }).then(function (sub) {
-          return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+          var again = sub && sub.options.applicationServerKey && !same(new Uint8Array(sub.options.applicationServerKey), wanted)
+            ? sub.unsubscribe().then(function () { return null; }) : Promise.resolve(sub);
+          return again.then(function (had) {
+            return had || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted });
+          }).then(function (now) { return tellServer(now, answer.key); });
         });
-      })
-      .then(function (sub) { return send('PUT', '/api/push/subscription', sub.toJSON()); })
-      .catch(function () {});
+    }).catch(function () {});
+  }
+  function tellServer(sub, key, retry) {
+    return csrfToken(retry).then(function (token) {
+      var headers = { 'Content-Type': 'application/json' };
+      headers[token.headerName] = token.token;
+      return fetch('/api/push/subscription', { method: 'PUT', credentials: 'same-origin', redirect: 'manual', headers: headers,
+        body: JSON.stringify(sub.toJSON()) });
+    }).then(function (r) {
+      // A token from before a deploy: once more with a fresh one.
+      if (r.status === 403 && !retry) { return tellServer(sub, key, true); }
+      if (!r.ok) { return; }
+      try { localStorage.setItem(SIGNED_UP, JSON.stringify({ endpoint: sub.endpoint, key: key, at: Date.now() })); } catch (e) {}
+    });
   }
 
   function bytes(b64url) {
