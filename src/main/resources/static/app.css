@@ -327,7 +327,7 @@ h2 .aside {
 .pmore { color: var(--soft); font-size: 13px; line-height: 1.4; }
 .facts { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 
-.empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
+.empty { color: var(--soft); font-weight: 300; padding: 8px 0; }
 
 a { color: var(--gold-ink); }
 
