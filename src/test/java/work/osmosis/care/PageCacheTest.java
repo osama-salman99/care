@@ -16,7 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The page may be kept in the browser's back/forward cache (no-cache: still checked with the server),
+ * The page may be kept in the browser's back/forward cache (private, no-cache: still checked with the server,\n * and kept by the phone only), and the sign-in's redirect is never kept,
  * so coming back to the app shows the page where it was left. Its stylesheets, script and the API keep no-store.
  */
 @SpringBootTest(properties = {"SSO_SIGNING_KEY=" + PageCacheTest.KEY,
@@ -42,7 +42,7 @@ class PageCacheTest {
         for (String page : new String[] {"/", "/index.html"}) {
             mvc.perform(get(page).cookie(owner).accept(MediaType.TEXT_HTML, MediaType.ALL))
                     .andExpect(status().isOk())
-                    .andExpect(header().string("Cache-Control", "no-cache"));
+                    .andExpect(header().string("Cache-Control", "private, no-cache"));
         }
         // With the release in the address, the page's files are kept by the phone (never by Cloudflare).
         for (String file : new String[] {"/app.css?v=v9", "/brand.css?v=v9", "/app.js?v=v9", "/favicon.svg?v=v9"}) {
@@ -62,6 +62,16 @@ class PageCacheTest {
         for (String kept : new String[] {"/app.css", "/brand.css", "/app.js", "/app.js?v=", "/favicon.svg", "/api/care", "/api/care?v=v9"}) {
             mvc.perform(get(kept).cookie(owner).accept(MediaType.ALL))
                     .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
+        }
+    }
+
+    /** The sign-in's redirect is for a signed-out visitor: never kept by anyone, or a phone could open it again. */
+    @Test
+    void theSignInRedirectIsNeverStored() throws Exception {
+        for (String page : new String[] {"/", "/index.html"}) {
+            mvc.perform(get(page).accept(MediaType.TEXT_HTML, MediaType.ALL))
+                    .andExpect(status().is3xxRedirection())
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
         }
     }

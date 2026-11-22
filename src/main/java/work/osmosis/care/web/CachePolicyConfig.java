@@ -22,7 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * an API but wrong for a page: a document marked {@code no-store} is barred from the browser's
  * back/forward cache, so coming back to the app (or back from a link) re-runs the whole page — the routine is
  * fetched again and the page jumps back to its top, with everything that was open closed again. Marking the document {@code no-cache}
- * instead keeps the freshness guarantee (the browser still asks the server before reusing it) while
+ * (kept {@code private}, by the phone only) instead keeps the freshness guarantee (the browser still asks the server before reusing it) while
  * allowing the tab to be restored as it was left.
  *
  * <p>The stylesheet and the script are asked for by the page with the release in their address
@@ -54,6 +54,9 @@ class CachePolicyConfig {
     /** Kept by the phone for a year, as the address changes with every release. */
     static final String KEEP = "private, max-age=31536000, immutable";
 
+    /** The page: checked with the server before reuse, and kept by the phone only, never by Cloudflare. */
+    static final String PAGE = "private, no-cache";
+
     /** Headers that decide storability, and which nothing downstream may change on these paths. */
     private static final Set<String> PINNED = Set.of("cache-control", "pragma", "expires");
 
@@ -80,27 +83,25 @@ class CachePolicyConfig {
                 chain.doFilter(request, response);
                 return;
             }
-            response.setHeader(HttpHeaders.CACHE_CONTROL, versioned ? KEEP : "no-cache");
-            chain.doFilter(request, new PinnedCacheHeaders(response, versioned));
+            response.setHeader(HttpHeaders.CACHE_CONTROL, versioned ? KEEP : PAGE);
+            chain.doFilter(request, new PinnedCacheHeaders(response));
         }
     }
 
     /**
      * A response that has already decided how it may be cached and will not be talked out of it — except that
-     * a kept file only stays kept when it is actually sent: the sign-in's redirect, a refusal or an error for
-     * {@code /app.js?v=v109} goes back to {@code no-store}, or the phone would keep that answer for a year
-     * and the page would never get the file again until the next release.
+     * the page and its files only stay storable when they are actually sent: the sign-in's redirect, a refusal or
+     * an error goes back to {@code no-store}. A kept file would otherwise be kept for a year, and the page would
+     * never get it again until the next release; the signed-out redirect would be a page a visitor's browser holds.
      */
     private static class PinnedCacheHeaders extends HttpServletResponseWrapper {
-        private final boolean kept;
 
-        PinnedCacheHeaders(HttpServletResponse response, boolean kept) {
+        PinnedCacheHeaders(HttpServletResponse response) {
             super(response);
-            this.kept = kept;
         }
 
         private void unlessSent(int status) {
-            if (kept && status != SC_OK && status != SC_NOT_MODIFIED) {
+            if (status != SC_OK && status != SC_NOT_MODIFIED) {
                 ((HttpServletResponse) getResponse()).setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
             }
         }
