@@ -224,6 +224,33 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function short(s) { var d = parse(s); return DAY_NAMES[weekday(s)] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
   function dayMonth(s) { var d = parse(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
 
+  // Care's day by the clock now, worked out as the server does it: Amsterdam time, starting at six in the morning.
+  function dayOnClock() {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      var d = p.year + '-' + p.month + '-' + p.day;
+      return /^\d{4}-\d\d-\d\d$/.test(d) ? (+p.hour < DAY_STARTS ? addDays(d, -1) : d) : null;
+    } catch (e) { return null; }
+  }
+
+  // Back on the page after the day moved on (left open overnight, or the routine kept from yesterday): today becomes
+  // the new day at once, before the server answers, so yesterday's ticks never show as today's. What only the server
+  // knows about the new day (its reminders, the weather) waits for its answer. False when nothing changed, or when the
+  // new day is not among the days the page has (then the server's answer has to bring it).
+  function rollDay() {
+    var now = dayOnClock();
+    if (!data || !now || now <= data.today || !data.dayMap[now]) { return false; }
+    if (chosen === data.today) { chosen = now; }
+    data.today = now;
+    data.waiting = [];
+    data.daily = {};
+    data.weather = null;
+    lastAnswer = null;   // whatever the server says next is drawn, even if it is the answer already shown
+    return true;
+  }
+
   // ── helpers ──
 
   function el(tag, cls, text) {
@@ -1573,10 +1600,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   window.addEventListener('hashchange', function () { readHash(); render(); });
   // Back on the page after a while (the phone's app switcher): fetch again, the day may have moved on. A reminder's
   // step only leads while the app is open from it.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { focus = null; putBackReminders(); } else { load(); } });
+  // Back after the day moved on, the page moves on to the new day before the answer comes.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { focus = null; putBackReminders(); return; }
+    if (rollDay()) { render(); }
+    load();
+  });
   readHash();
-  // A reminder can arrive, or be swiped away, while the app is open: look at the panel again now and then.
-  setInterval(function () { if (!document.hidden) { refreshPanel(); } }, 20000);
+  // A reminder can arrive, or be swiped away, while the app is open: look at the panel again now and then. The page
+  // left on screen across six in the morning moves on to the new day too.
+  setInterval(function () {
+    if (document.hidden) { return; }
+    if (rollDay()) { render(); load(); }
+    refreshPanel();
+  }, 20000);
   load();
   setUpPush();
 })();
