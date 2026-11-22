@@ -1524,12 +1524,25 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (tag) { now[tag] = true; }
       });
       // Redrawn only when bells can show (notifications allowed), and never while the opening's parts spring in:
-      // a redraw then swapped the moving parts for still ones.
+      // a redraw then swapped the moving parts for still ones. Before the opening starts it draws at once, so the
+      // bells are there from the first frame instead of popping in after it.
       if (!panelKnown || Object.keys(now).sort().join() !== Object.keys(inPanel).sort().join()) {
         panelKnown = true; inPanel = now;
-        if (Notification.permission === 'granted') { afterOpening(render); }
+        if (Notification.permission === 'granted') { if (beforeOpening()) { render(); } else { afterOpening(render); } }
       }
-    }).catch(function () {});
+      panelLooked();
+    }).catch(panelLooked);
+  }
+  // The opening waits (at most 300 ms) for the first look at the panel, so the bells are drawn before the parts move.
+  var openingOver = false, panelLooked = function () {};
+  afterOpening(function () { openingOver = true; });
+  function beforeOpening() { return !openingOver && !(window.osmosisStart && window.osmosisStart.parts !== undefined); }
+  function holdForPanel() {
+    if (!window.osmosisStartDone || !beforeOpening()) { return; }
+    window.osmosisStartHold = new Promise(function (go) {
+      panelLooked = function () { panelLooked = function () {}; go(); };
+      setTimeout(function () { panelLooked(); }, 300);
+    });
   }
 
   // Opening the app can clear its notifications from the panel. So on the way out, today's reminders that are
@@ -1584,6 +1597,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function setUpPush() {
     if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
+    if (Notification.permission === 'granted') { holdForPanel(); }
     navigator.serviceWorker.register('/sw.js').then(function (reg) {
       pushReg = reg;
       // Already allowed: the sign-up check waits for the opening, so it never holds up the routine.
