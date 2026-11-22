@@ -45,7 +45,7 @@ class PageCacheTest {
                     .andExpect(header().string("Cache-Control", "no-cache"));
         }
         // With the release in the address, the page's files are kept by the phone (never by Cloudflare).
-        for (String file : new String[] {"/app.css?v=v9", "/brand.css?v=v9", "/app.js?v=v9"}) {
+        for (String file : new String[] {"/app.css?v=v9", "/brand.css?v=v9", "/app.js?v=v9", "/favicon.svg?v=v9"}) {
             mvc.perform(get(file).cookie(owner).accept(MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", "private, max-age=31536000, immutable"));
@@ -53,8 +53,13 @@ class PageCacheTest {
         // The page asks for them that way.
         mvc.perform(get("/index.html").cookie(owner).accept(MediaType.TEXT_HTML))
                 .andExpect(content().string(Matchers.containsString("/app.js?v=")))
-                .andExpect(content().string(Matchers.containsString("/app.css?v=")));
-        for (String kept : new String[] {"/app.css", "/brand.css", "/app.js", "/app.js?v=", "/api/care", "/api/care?v=v9"}) {
+                .andExpect(content().string(Matchers.containsString("/app.css?v=")))
+                .andExpect(content().string(Matchers.containsString("/favicon.svg?v=")));
+        // The header logo, a stencil of the favicon, asks for the same kept copy, so the page fetches it once.
+        mvc.perform(get("/app.css").cookie(owner).accept(MediaType.ALL))
+                .andExpect(content().string(Matchers.containsString("url(/favicon.svg?v=")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("@OSMOSIS_VERSION@"))));
+        for (String kept : new String[] {"/app.css", "/brand.css", "/app.js", "/app.js?v=", "/favicon.svg", "/api/care", "/api/care?v=v9"}) {
             mvc.perform(get(kept).cookie(owner).accept(MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));

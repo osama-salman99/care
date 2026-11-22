@@ -132,7 +132,7 @@ h1 { display: flex; align-items: center; gap: .3em; }
    redraws the header too; the colour stays the page's gold. The favicon leaves 1/8 of
    its box as margin, hence the slightly larger box. */
 h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.85em * -4 / 56); flex: none;
-  background: var(--gold-ink); -webkit-mask: url(/favicon.svg) center / contain no-repeat; mask: url(/favicon.svg) center / contain no-repeat; }
+  background: var(--gold-ink); -webkit-mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; mask: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; }
 
 /* ── The bar ── the name and the days. It sits above the page rather than over it:
    only the page below scrolls. */

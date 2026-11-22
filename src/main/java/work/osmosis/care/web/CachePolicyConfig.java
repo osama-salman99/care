@@ -28,7 +28,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * <p>The stylesheet and the script are asked for by the page with the release in their address
  * ({@code /app.js?v=v109}), and only those addresses may be kept, for a year: a new release changes the address,
  * so a phone can never run yesterday's script against today's page, and opening the app no longer fetches
- * ~30 KB it already has. Without the release in the address (an older page) they keep {@code no-store}:
+ * ~30 KB it already has. The favicon is asked for the same way, by the icon link and by the header logo's stencil,
+ * so the page fetches it once instead of twice on every opening. Without the release in the address (an older page) they keep {@code no-store}:
  * anything storable with a static file extension picks up Cloudflare's four-hour browser cache on the way out.
  * They are kept {@code private}, by the phone only, never by Cloudflare: they sit behind the sign-in.
  * Everything else — the API, the pictures, logout — keeps the {@code no-store} default, because the page always
@@ -48,7 +49,7 @@ class CachePolicyConfig {
     }
 
     /** The page's own stylesheets and script, which it asks for with the release in the address. */
-    private static final Set<String> VERSIONED = Set.of("/app.js", "/app.css", "/brand.css");
+    private static final Set<String> VERSIONED = Set.of("/app.js", "/app.css", "/brand.css", "/favicon.svg");
 
     /** Kept by the phone for a year, as the address changes with every release. */
     static final String KEEP = "private, max-age=31536000, immutable";

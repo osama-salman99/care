@@ -51,7 +51,7 @@ tasks.named('test') {
 processResources {
     def osmosisVersion = (project.findProperty('osmosisVersion') ?: 'dev').toString()
     inputs.property('osmosisVersion', osmosisVersion)
-    filesMatching(['**/*.html', 'osmosis-version']) {
+    filesMatching(['**/*.html', 'static/app.css', 'osmosis-version']) {
         filter(ReplaceTokens, tokens: [OSMOSIS_VERSION: osmosisVersion])
     }
 }
