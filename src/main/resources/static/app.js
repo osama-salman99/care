@@ -107,9 +107,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   var lastAnswer = null;
+  function askForCare() { return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }); }
   function load() {
     var before = changes;
-    return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
+    // The first load takes the answer the page asked for at the top of its head, before the styles and scripts
+    // (about 100 ms sooner); only once, and when that ask failed (no connection then) it asks again.
+    var early = window.__boot;
+    window.__boot = null;
+    return (early ? early.catch(askForCare) : askForCare())
       .then(function (r) {
         if (signedOut(r)) { throw new Error(SIGNED_OUT); }
         if (r.ok) { return r.json(); }
