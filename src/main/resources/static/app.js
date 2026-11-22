@@ -107,6 +107,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   var lastAnswer = null;
+  // The shared opening starts watching the placeholders once the page is parsed. Asked for early, the routine can
+  // land before that, and an opening that never saw a placeholder waits for the page to sit still instead (~150 ms
+  // more). So the first answer is drawn once the page is parsed, the moment the opening is watching.
+  function pageParsed(answer) {
+    if (document.readyState !== 'loading') { return answer; }
+    return new Promise(function (go) { document.addEventListener('DOMContentLoaded', function () { go(answer); }, { once: true }); });
+  }
   function askForCare() { return fetch('/api/care', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }); }
   function load() {
     var before = changes;
@@ -122,6 +129,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           throw new Error(none ? 'This account has no access to Care.' : 'Could not load the routine (' + r.status + ').');
         });
       })
+      .then(pageParsed)
       .then(function (answer) {
         // Coming back to the app reloads the routine; an unchanged answer keeps the page as drawn, so nothing flickers.
         // A change made while it was on its way answers with fresher data itself.
