@@ -789,7 +789,23 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     #page > .ghost > * { width: calc((100% - 24px) / 2); }
 }
 @media (min-width: 1120px) {
-    .wrap { max-width: 1440px; }
+    /* From here the page runs to the screen's edges; the columns stretch. */
+    .wrap { max-width: none; }
     #page.tiles .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #page > .ghost > * { width: calc((100% - 48px) / 3); }
 }
+
+/* The page zoom below scales everything except vw and vh, which keep measuring the real screen: anything sized by
+   them is divided by the zoom, or the page would run off the bottom and the sides. */
+html { --z: 1; }
+@media (min-width: 1800px) and (min-height: 1000px) {
+    body, .wrap { height: calc(100dvh / var(--z)); }
+    #page { margin-left: calc(50% - 50vw / var(--z)); margin-right: calc(50% - 50vw / var(--z)); padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%); }
+}
+
+/* Big monitors and TVs: the page grows as a whole to fill the screen. */
+@media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
+@media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
+@media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
+@media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
+@media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
