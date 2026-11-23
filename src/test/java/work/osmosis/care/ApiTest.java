@@ -336,9 +336,11 @@ class ApiTest {
     void aStepFromAnotherDayIsAddedTickedAndTakenOff() throws Exception {
         String mask = "{\"date\":\"2026-09-14\",\"step\":\"mask\"";
         // Hair mask is a Tuesday step; added to Monday it joins that day's steps, in the routine's order.
+        // Monday is today, so it comes ticked: a step is added to a day because it was done.
         mvc.perform(json(put("/api/added"), mask + ",\"added\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.added", hasSize(1)))
+                .andExpect(jsonPath("$.ticks[?(@.date == '2026-09-14')].step", hasItem("mask")))
                 .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", hasItem("mask")))
                 .andExpect(jsonPath("$.days[?(@.date == '2026-09-16')].due[*]", not(hasItem("mask"))));
         assertThat(routine.due(LocalDate.of(2026, 9, 14))).doesNotContain("mask");
@@ -349,6 +351,10 @@ class ApiTest {
                 .andExpect(jsonPath("$.added", hasSize(0)))
                 .andExpect(jsonPath("$.ticks", hasSize(0)))
                 .andExpect(jsonPath("$.days[?(@.date == '2026-09-14')].due[*]", not(hasItem("mask"))));
+        // Added to a day still to come, it is left to tick.
+        mvc.perform(json(put("/api/added"), "{\"date\":\"2026-09-15\",\"step\":\"scrub\",\"added\":true}"))
+                .andExpect(jsonPath("$.added", hasSize(1)))
+                .andExpect(jsonPath("$.ticks", hasSize(0)));
         // A step that already falls on the day can't be added again.
         mvc.perform(json(put("/api/added"), "{\"date\":\"2026-09-14\",\"step\":\"scrub\",\"added\":true}"))
                 .andExpect(status().isBadRequest());
