@@ -15,6 +15,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   var csrf = null;
   var data = null;
+  // The widths at which the page spreads into two and three columns (spread, below).
+  var wide = matchMedia('(min-width: 720px)'), wider = matchMedia('(min-width: 1120px)');
   // What the page shows, kept across redraws: the section, the chosen day, the opened cards,
   // the phase shown on the Plan, and which products just went to Cart.
   var tab = tabFromHash();
@@ -419,7 +421,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     };
     var from = {};
     var was = keyed();
-    Object.keys(was).forEach(function (k) { var r = was[k].getBoundingClientRect(); from[k] = { top: r.top, h: r.height }; });
+    Object.keys(was).forEach(function (k) { var r = was[k].getBoundingClientRect(); from[k] = { top: r.top, left: r.left, h: r.height }; });
     update();
     var now = keyed();
     var ease = 'cubic-bezier(.2,.8,.2,1)';
@@ -428,7 +430,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); return; }
       if (still) { return; }
       var dy = f.top - r.top, dh = r.height - f.h, frames = [{}, {}];
-      if (Math.abs(dy) >= 1) { frames[0].transform = 'translateY(' + dy + 'px)'; frames[1].transform = 'none'; }
+      // On a wide screen a group can move into the next column, so it glides sideways as well.
+      var dx = Math.abs(f.left - r.left) < 1 ? 0 : f.left - r.left;
+      if (dx) { frames[0].transform = 'translate(' + dx + 'px, ' + dy + 'px)'; frames[1].transform = 'none'; }
+      else if (Math.abs(dy) >= 1) { frames[0].transform = 'translateY(' + dy + 'px)'; frames[1].transform = 'none'; }
       if (dh >= 1) {
         var round = getComputedStyle(x).borderTopLeftRadius;
         frames[0].clipPath = 'inset(0 0 ' + dh + 'px 0 round ' + round + ')';
@@ -444,12 +449,73 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     showBadge();
     var page = $('page');
     page.textContent = '';
-    if (editing) { renderEditor(page); return; }
-    if (listing) { renderList(page); return; }
-    if (tab === 'today') { renderToday(page); }
-    if (tab === 'plan') { renderPlan(page); }
-    if (tab === 'products') { renderProducts(page); }
-    if (tab === 'checkin') { renderCheckin(page); }
+    if (editing) { renderEditor(page); }
+    else if (listing) { renderList(page); }
+    else {
+      if (tab === 'today') { renderToday(page); }
+      if (tab === 'plan') { renderPlan(page); }
+      if (tab === 'products') { renderProducts(page); }
+      if (tab === 'checkin') { renderCheckin(page); }
+    }
+    spread(page);
+  }
+
+  // From 720px wide the page's groups (the Next card, then each heading with its cards) sit side by side: two
+  // columns, three from 1120px. Each group stays whole and in the phone's order, down the first column and on into
+  // the next. The split is worked out from the groups' heights with every card closed, so opening a card never
+  // moves a group to another column. Products and the setup lists lay their cards out in rows instead; a form stays
+  // one column. A phone (under 720px) gets the page exactly as before. Turning the screen across 720 or 1120 lays
+  // the page out again.
+  [wide, wider].forEach(function (q) { if (q.addEventListener) { q.addEventListener('change', function () { render(); }); } });
+  function spread(page) {
+    page.classList.remove('tiles');
+    if (!wide.matches) { return; }
+    if (!editing && (listing || tab === 'products')) { page.classList.add('tiles'); return; }
+    var blocks = [];
+    [].slice.call(page.children).forEach(function (k) {
+      if (!blocks.length || k.tagName === 'H2' || k.tagName === 'SECTION') { blocks.push({ els: [], h: 0 }); }
+      var b = blocks[blocks.length - 1], open = 0;
+      k.querySelectorAll('.detail').forEach(function (d) { open += d.offsetHeight; });
+      b.els.push(k);
+      b.h += k.offsetHeight - open + (k.tagName === 'H2' ? 40 : 10);
+    });
+    var n = Math.min(editing || listing ? 1 : wider.matches ? 3 : 2, blocks.length);
+    if (n < 2) {
+      var solo = el('div', 'col solo');
+      blocks.forEach(function (b) { b.els.forEach(function (k) { solo.appendChild(k); }); });
+      page.appendChild(solo);
+      return;
+    }
+    var starts = [0].concat(split(blocks.map(function (b) { return b.h; }), n));
+    var grid = el('div', 'cols'), col = null;
+    grid.style.setProperty('--n', n);
+    blocks.forEach(function (b, i) {
+      if (starts.indexOf(i) >= 0) { col = grid.appendChild(el('div', 'col')); }
+      b.els.forEach(function (k) { col.appendChild(k); });
+    });
+    page.appendChild(grid);
+  }
+  // Where to start each column after the first, so the tallest column is as short as it can be.
+  function split(w, n) {
+    var memo = {};
+    function best(i, k) {
+      var key = i + ',' + k;
+      if (memo[key]) { return memo[key]; }
+      var r = null, sum = 0;
+      if (k === 1) {
+        for (var j = i; j < w.length; j++) { sum += w[j]; }
+        r = { max: sum, cuts: [] };
+      } else {
+        for (var e = i + 1; e <= w.length - k + 1; e++) {
+          sum += w[e - 1];
+          var rest = best(e, k - 1), m = Math.max(sum, rest.max);
+          if (!r || m < r.max) { r = { max: m, cuts: [e].concat(rest.cuts) }; }
+        }
+      }
+      memo[key] = r;
+      return r;
+    }
+    return best(0, n).cuts;
   }
 
   // No number on the home-screen icon: clear one an older version left there.
