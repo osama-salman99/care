@@ -1581,6 +1581,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // time hasn't come yet.
   function refreshPanel() {
     if (!pushReg || !pushReg.getNotifications || !data) { return; }
+    tellWorker();
     pushReg.getNotifications().then(function (shown) {
       var now = {};
       shown.forEach(function (n) {
@@ -1616,6 +1617,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function putBackReminders() {
     // Only from what the server said: the phone's copy may be from before a tick, and would put a done step's reminder back.
     if (!fresh || !pushReg || !data || !data.waiting || Notification.permission !== 'granted' || !pushReg.getNotifications) { return; }
+    tellWorker();
     pushReg.getNotifications().then(function (shown) {
       // Any of today's reminders whose step is ticked or skipped goes, however it got there (the worker puts a tapped
       // one back a moment later, which can land after the Skip).
@@ -1648,6 +1650,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // which can be after the Skip (2026-11-18).
   function clearReminder(id) {
     if (chosen !== data.today || !pushReg || !pushReg.getNotifications) { return; }
+    tellWorker();
     delete inPanel[id];
     var day = data.today;
     var close = function () {
@@ -1659,6 +1662,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     };
     close();
     setTimeout(close, 3000);
+  }
+
+  // Tells the service worker which of today's steps are ticked or skipped. It closes their reminders itself (on
+  // iOS the page's own close() can miss one the worker drew) and never puts one back after a tap (2026-11-24).
+  function tellWorker() {
+    var to = pushReg && pushReg.active;
+    if (!to || !data || !data.today) { return; }
+    var start = data.today + '|';
+    var tags = Object.keys(data.done).concat(Object.keys(data.skipped))
+      .filter(function (k) { return k.indexOf(start) === 0; })
+      .map(function (k) { return k.slice(start.length); });
+    try { to.postMessage({ type: 'dealt', day: data.today, tags: tags }); } catch (e) {}
   }
 
   function setUpPush() {

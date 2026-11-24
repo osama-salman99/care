@@ -43,31 +43,64 @@ function badge() {
 // A tap opens the app on the page the notification is about, and leaves the reminder in the panel: only ticking
 // or skipping its item, or its day ending, takes it away. iOS removes a tapped notification itself, so one of
 // today's that is gone a moment later is shown again (quietly, with the same words), unless its step is already
-// ticked or skipped that day, or its reminder time hasn't come yet.
+// ticked or skipped that day, or its reminder time hasn't come yet. It is put back only once the app is off the
+// screen: while it is open the user is dealing with that step there. Put back too early, a Skip made a few seconds
+// later could leave it in the panel for good (2026-11-24).
 function keep(n) {
   var d = n.data || {};
-  if (d.tag === 'welcome' || (d.day && d.day < today())) { return Promise.resolve(); }
+  var day = d.day || today();
+  if (d.tag === 'welcome' || day < today()) { return Promise.resolve(); }
   return new Promise(function (done) { setTimeout(done, 1000); }).then(function () {
     return self.registration.getNotifications();
   }).then(function (shown) {
     var still = shown.some(function (o) { return o.title === n.title && o.body === n.body; });
     if (still) { return; }
-    return finished(d.tag, d.day || today()).then(function (over) {
-      if (!over) {
+    return offScreen().then(function () {
+      if (dealtWith(d.tag, day)) { return; }
+      return finished(d.tag, day).then(function (over) {
+        if (over || dealtWith(d.tag, day)) { return; }
         // Put back, then asked once more a few seconds on: a Skip made in the app just opened can land in between.
         return self.registration.showNotification(n.title, { body: n.body, tag: n.tag || undefined, icon: '/icon-192.png', silent: true, data: d })
           .then(function () { return new Promise(function (done) { setTimeout(done, 5000); }); })
-          .then(function () { return finished(d.tag, d.day || today()); })
+          .then(function () { return dealtWith(d.tag, day) || finished(d.tag, day); })
           .then(function (now) {
             if (!now) { return; }
             return self.registration.getNotifications().then(function (shown) {
               shown.forEach(function (o) { if (o.title === n.title && o.body === n.body) { o.close(); } });
             });
           });
-      }
+      });
     });
   }).catch(function () {});
 }
+
+// Resolves once no window of the app is on the screen, looking every second for at most 30 seconds.
+function offScreen() {
+  var until = Date.now() + 30000;
+  var look = function () {
+    return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (open) {
+      var seen = open.some(function (c) { return c.visibilityState === 'visible'; });
+      if (!seen || Date.now() > until) { return; }
+      return new Promise(function (done) { setTimeout(done, 1000); }).then(look);
+    });
+  };
+  return look().catch(function () {});
+}
+
+// Today's steps the open app says are ticked or skipped, {day, tags}. The app tells the worker on every tick or
+// skip, on every look at the panel and on the way out, and the worker closes their reminders itself: a reminder it
+// drew may be one the page can't close on iOS, and a put-back after a tap must not need the server to know.
+var dealt = { day: null, tags: {} };
+self.addEventListener('message', function (event) {
+  var m = event.data || {};
+  if (m.type !== 'dealt' || !m.day) { return; }
+  dealt = { day: m.day, tags: {} };
+  (m.tags || []).forEach(function (t) { dealt.tags[t] = true; });
+  event.waitUntil(self.registration.getNotifications().then(function (shown) {
+    shown.forEach(function (n) { var d = n.data || {}; if (d.tag && d.day === m.day && dealt.tags[d.tag]) { n.close(); } });
+  }).catch(function () {}));
+});
+function dealtWith(tag, day) { return !!tag && dealt.day === day && !!dealt.tags[tag]; }
 
 // Now in Amsterdam as hh:mm, to compare with a reminder's time.
 function nowTime() { return new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }); }
