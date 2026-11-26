@@ -450,7 +450,7 @@ a { color: var(--gold-ink); }
 .bigring b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .bigring span { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--soft); }
 /* Everything done: a full ring around a tick. */
-.hero.all .bigring::after { content: ''; width: 24px; height: 12px; border-left: 3px solid var(--gold-ink); border-bottom: 3px solid var(--gold-ink); transform: translateY(-3px) rotate(-45deg); }
+.hero.full .bigring::after { content: ''; width: 24px; height: 12px; border-left: 3px solid var(--gold-ink); border-bottom: 3px solid var(--gold-ink); transform: translateY(-3px) rotate(-45deg); }
 .hero .next { font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .hero .sub { margin-top: 4px; font-size: 14px; }
 /* Skip, beside the step's body part: quieter than Done, the same small button as everywhere else. */

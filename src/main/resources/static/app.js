@@ -691,7 +691,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Today at a glance: how many steps are left, in a ring that fills, and the one to do next with a big Done
   // button, so the most common thing in the app is one tap at the top of the screen. The next step is the first
   // one still open in the moment marked Now (at bedtime, Night cream rather than a morning step left over), else the
-  // earliest one still open. Optional steps don't count.
+  // earliest one still open. Optional steps don't count in the ring, but once the counted ones are dealt with an
+  // optional one still open is offered next, so the card never says All done over a step still to do. The ring
+  // fills with what was done, as the week's rings do: a skipped step leaves it short, and the card then says
+  // Nothing left and how many were skipped rather than All done.
   function hero(day) {
     var t = data.today;
     var all = required(day);
@@ -701,21 +704,31 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var now = nowMoment(day);
     var groups = layout(day);
     // A reminder just tapped: its step, while it is still to do today.
-    if (focus && data.steps[focus] && day.due.indexOf(focus) >= 0 && open(focus)) { next = focus; } else {
+    var skipped = all.filter(function (id) { return isSkipped(t, id); }).length;
+    var done = all.length - left.length - skipped;
+    var pick = function (counted) {
       groups.filter(function (g) { return g.moment === now; }).concat(groups).some(function (g) {
-        next = g.ids.filter(function (id) { return !data.steps[id].optional && open(id); })[0] || null;
+        next = g.ids.filter(function (id) { return (!counted || !data.steps[id].optional) && open(id); })[0] || null;
         return !!next;
       });
+    };
+    if (focus && data.steps[focus] && day.due.indexOf(focus) >= 0 && open(focus)) { next = focus; } else {
+      pick(true);
+      if (!next) { pick(false); }
     }
     var s = next && data.steps[next];
-    var box = el('div', 'hero' + (s ? ' ' + areaClass(s.area) : ' all'));
+    var box = el('div', 'hero' + (s ? ' ' + areaClass(s.area) : '') + (done === all.length ? ' full' : ''));
     var ring = el('div', 'bigring');
-    ring.style.setProperty('--p', (all.length - left.length) / all.length);
+    ring.style.setProperty('--p', done / all.length);
     ring.setAttribute('role', 'img');
-    ring.setAttribute('aria-label', left.length ? left.length + ' of ' + all.length + ' left' : 'All done');
+    ring.setAttribute('aria-label', left.length ? left.length + ' of ' + all.length + ' left'
+      : done === all.length ? 'All done' : done + ' of ' + all.length + ' done');
     if (left.length) {
       ring.appendChild(el('b', null, String(left.length)));
       ring.appendChild(el('span', null, 'left'));
+    } else if (skipped) {
+      ring.appendChild(el('b', null, String(done)));
+      ring.appendChild(el('span', null, 'of ' + all.length));
     }
     box.appendChild(ring);
     var what = el('div', 'what');
@@ -727,6 +740,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (area) { line.appendChild(el('span', 'area', area.name)); }
       line.appendChild(button('btn small heroskip', 'Skip', 'Skip ' + s.title + ' today', function () { heroDid(s, false); }));
       what.appendChild(line);
+    } else if (skipped) {
+      what.appendChild(el('div', 'next', 'Nothing left'));
+      what.appendChild(el('div', 'sub', skipped + ' skipped'));
     } else {
       what.appendChild(el('div', 'next', 'All done'));
     }
