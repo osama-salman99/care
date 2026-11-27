@@ -853,7 +853,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           picking = false;
           held = null;
           clearTimeout(holdTimer);
-          send('PUT', '/api/added', { date: chosen, step: s.id, added: true });
+          send('PUT', '/api/added', { date: chosen, step: s.id, added: true, done: addedDone(s, day) });
         });
         b.appendChild(el('span', 'dot'));
         b.appendChild(el('span', 'pt', s.title));
@@ -863,6 +863,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       card.appendChild(list);
     }
     return card;
+  }
+
+  // Whether a step added to a day comes ticked. A day gone by: yes, it was added because it was done. A day to come:
+  // no. Today: only when its moment has already happened, which a step of that moment ticked today shows; else it
+  // is added to be done (shampoo added for a shower still to come, with the plain-water rinse skipped for it).
+  function addedDone(s, day) {
+    var t = data.today;
+    if (day.date !== t) { return day.date < t; }
+    return day.due.some(function (id) { return data.steps[id].moment === s.moment && !!data.done[t + '|' + id]; });
   }
 
   // Each moment splits into the steps still to do and the ones done, under the same heading; every

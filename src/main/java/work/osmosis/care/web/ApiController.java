@@ -178,9 +178,10 @@ public class ApiController {
     }
 
     /**
-     * {date, step, added}: added true puts a step on a day it does not usually fall on. On today or a day gone by
-     * it comes ticked: a step is added to that day because it was done, not to be skipped. On a day still to come
-     * it is left to tick. False takes it off again, with its tick or skip.
+     * {date, step, added, done}: added true puts a step on a day it does not usually fall on. On today or a day gone
+     * by it comes ticked: a step is added to that day because it was done, not to be skipped. done false leaves it to
+     * tick even then (the page sends it for a step whose moment today is still to come, like tonight's shower). On a
+     * day still to come it is always left to tick. False takes it off again, with its tick or skip.
      */
     @PutMapping("/api/added")
     public Map<String, Object> add(@RequestBody Map<String, Object> body) {
@@ -198,7 +199,7 @@ public class ApiController {
                 throw bad("That step is already on that day.");
             }
             added.save(new Added(date, id));
-            if (!date.isAfter(today()) && ticks.findByDoneOnAndStepId(date, id).isEmpty()) {
+            if (!Boolean.FALSE.equals(body.get("done")) && !date.isAfter(today()) && ticks.findByDoneOnAndStepId(date, id).isEmpty()) {
                 ticks.save(new Tick(date, id, Instant.now(clock)));
             }
         } else if (!on && existing.isPresent()) {

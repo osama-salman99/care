@@ -355,6 +355,11 @@ class ApiTest {
         mvc.perform(json(put("/api/added"), "{\"date\":\"2026-09-15\",\"step\":\"scrub\",\"added\":true}"))
                 .andExpect(jsonPath("$.added", hasSize(1)))
                 .andExpect(jsonPath("$.ticks", hasSize(0)));
+        // Added to today for later (its moment still to come), it is left to tick too.
+        mvc.perform(json(put("/api/added"), "{\"date\":\"2026-09-15\",\"step\":\"scrub\",\"added\":false}"));
+        mvc.perform(json(put("/api/added"), mask + ",\"added\":true,\"done\":false}"))
+                .andExpect(jsonPath("$.added", hasSize(1)))
+                .andExpect(jsonPath("$.ticks", hasSize(0)));
         // A step that already falls on the day can't be added again.
         mvc.perform(json(put("/api/added"), "{\"date\":\"2026-09-14\",\"step\":\"scrub\",\"added\":true}"))
                 .andExpect(status().isBadRequest());
