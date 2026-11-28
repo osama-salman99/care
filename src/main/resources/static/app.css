@@ -693,6 +693,13 @@ select.ein { appearance: none; -webkit-appearance: none; }
     background: color-mix(in srgb, var(--c) 55%, transparent); }
 .wk.last { background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 45%, transparent); }
 .wk.none { height: 4px; background: none; border: 1px dashed color-mix(in srgb, var(--c) 50%, transparent); }
+/* Done in 4 weeks: a bar filled by the share of times a step was done, and the count beside it. */
+.kbar { --k: 0; position: relative; height: 8px; border-radius: 999px; overflow: hidden;
+    background: color-mix(in srgb, var(--c) 16%, transparent); }
+.kbar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--k) * 100%); border-radius: inherit;
+    background: var(--c); }
+.kn { justify-self: end; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kn b { color: var(--text); font-weight: 700; }
 /* Better or Worse as a chip with its arrow; nothing when it is the same. */
 .tsay { justify-self: end; }
 .tsay.up, .tsay.down { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border-radius: 999px;

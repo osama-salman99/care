@@ -1507,6 +1507,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     page.appendChild(list);
     page.appendChild(el('h2', null, 'Over the weeks'));
     page.appendChild(progress());
+    var done = kept();
+    if (done) {
+      page.appendChild(el('h2', null, 'Done in 4 weeks'));
+      page.appendChild(done);
+    }
 
     // The Sunday reminder to do this, and when it comes.
     var foot = el('div', 'reminders');
@@ -1527,6 +1532,48 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       send('PUT', '/api/settings', { checkinReminder: !data.checkinReminder });
     }));
     page.appendChild(foot);
+  }
+
+  // How often each step was done over the last four weeks up to yesterday (today is still open), counted as the
+  // rings count: a skipped or forgotten step is a miss, optional steps are left out. Steps sharing a name (the same
+  // product at another time) make one row. Least done first, so what slips is on top; each row a bar and its count.
+  function kept() {
+    var first = null;
+    data.ticks.forEach(function (t) { if (first === null || t.date < first) { first = t.date; } });
+    if (first === null) { return null; }
+    var from = addDays(data.today, -28);
+    if (from < first) { from = first; }
+    var rows = {}, order = [];
+    for (var d = from; d < data.today; d = addDays(d, 1)) {
+      required(data.dayMap[d]).forEach(function (id) {
+        var s = data.steps[id];
+        if (!s) { return; }
+        var key = s.title;
+        if (!rows[key]) { rows[key] = { title: s.title, area: s.area, due: 0, done: 0 }; order.push(key); }
+        rows[key].due++;
+        if (data.done[d + '|' + id]) { rows[key].done++; }
+      });
+    }
+    if (!order.length) { return null; }
+    var list = order.map(function (k) { return rows[k]; });
+    list.sort(function (a, b) { return a.done / a.due - b.done / b.due || b.due - a.due; });
+    var box = el('div', 'trend');
+    list.forEach(function (r) {
+      var row = el('div', 'trow ' + areaClass(r.area));
+      row.appendChild(el('span', 'tname', r.title));
+      var bar = el('span', 'kbar');
+      bar.style.setProperty('--k', r.done / r.due);
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', r.title + ': done ' + r.done + ' of ' + r.due + ' times');
+      row.appendChild(bar);
+      var n = el('span', 'kn');
+      n.appendChild(el('b', null, String(r.done)));
+      n.appendChild(document.createTextNode('/' + r.due));
+      n.setAttribute('aria-hidden', 'true');
+      row.appendChild(n);
+      box.appendChild(row);
+    });
+    return box;
   }
 
   // Each problem as a row of small bars, one per week, taller for a worse week; the latest week fully lit. A chip
