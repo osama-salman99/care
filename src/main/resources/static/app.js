@@ -685,6 +685,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       section.appendChild(list);
       page.appendChild(section);
     });
+    // At the weekend, the check-in questions still open this week sit at the end of today's list; each one
+    // answered leaves, and the section goes once all are done (the Check-in tab keeps them all to change).
+    if (chosen === data.today && needsCheckin()) {
+      var open = unanswered(), checkin = el('section', 'moment');
+      checkin.dataset.group = 'checkin';
+      var head = el('h2', null, 'Check-in');
+      head.appendChild(el('span', 'aside', open.length + ' left'));
+      checkin.appendChild(head);
+      var qs = el('div', 'list');
+      open.forEach(function (q) { qs.appendChild(questionCard(q, monday(data.today))); });
+      checkin.appendChild(qs);
+      page.appendChild(checkin);
+    }
     if (chosen <= addDays(data.today, 1)) { page.appendChild(addCard(day)); }
   }
 
@@ -1443,27 +1456,30 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return null;
   }
 
+  // One problem with its four answers; a tap lights at once, from what is shown (a second tap before the answer
+  // counts too), and a failed save puts it back.
+  function questionCard(q, week) {
+    var card = el('div', 'card ' + areaClass(q.area));
+    card.dataset.question = q.id;
+    card.appendChild(el('div', 'title', q.name));
+    var seg = el('div', 'seg');
+    var now = score(week, q.id);
+    data.routine.answers.forEach(function (a, n) {
+      seg.appendChild(button('segbtn' + (now === n ? ' on' : ''), a.name, null, function (ev) {
+        var b = ev.currentTarget, off = b.classList.contains('on');
+        seg.querySelectorAll('.segbtn').forEach(function (x) { x.classList.toggle('on', x === b && !off); });
+        send('PUT', '/api/ratings', { week: week, question: q.id, score: off ? null : n });
+      }));
+    });
+    card.appendChild(seg);
+    return card;
+  }
+
   function renderCheckin(page) {
-    var answers = data.routine.answers;
     var week = monday(data.today);
     page.appendChild(el('h2', null, 'Week of ' + dayMonth(week)));
     var list = el('div', 'list');
-    data.routine.questions.forEach(function (q) {
-      var card = el('div', 'card ' + areaClass(q.area));
-      card.appendChild(el('div', 'title', q.name));
-      var seg = el('div', 'seg');
-      var now = score(week, q.id);
-      answers.forEach(function (a, n) {
-        seg.appendChild(button('segbtn' + (now === n ? ' on' : ''), a.name, null, function (ev) {
-          // Lit at once, from what is shown (a second tap before the answer counts too); a failed save puts it back.
-          var b = ev.currentTarget, off = b.classList.contains('on');
-          seg.querySelectorAll('.segbtn').forEach(function (x) { x.classList.toggle('on', x === b && !off); });
-          send('PUT', '/api/ratings', { week: week, question: q.id, score: off ? null : n });
-        }));
-      });
-      card.appendChild(seg);
-      list.appendChild(card);
-    });
+    data.routine.questions.forEach(function (q) { list.appendChild(questionCard(q, week)); });
     page.appendChild(list);
     page.appendChild(el('h2', null, 'Over the weeks'));
     page.appendChild(progress());
