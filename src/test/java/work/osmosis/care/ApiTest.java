@@ -262,7 +262,7 @@ class ApiTest {
         assertThat(routine.weather().path("cold").asInt()).isEqualTo(10);
         assertThat(routine.weather().path("windy").asInt()).isEqualTo(35);
         assertThat(new work.osmosis.care.help.Weather.Today(MONDAY.toLocalDate(), 8, 12, 5).advice(routine.weather()))
-                .isEqualTo("Cold, 8–12 °C: gloves.");
+                .isEqualTo(new work.osmosis.care.help.Weather.Advice(true, false, 8, 12, "gloves"));
         mvc.perform(json(put("/api/routine/weather"), "{\"cold\":400}")).andExpect(status().isBadRequest());
         mvc.perform(json(put("/api/routine/weather"), "{\"say\":\"\"}")).andExpect(status().isBadRequest());
     }

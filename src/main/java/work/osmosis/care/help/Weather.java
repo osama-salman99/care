@@ -23,18 +23,21 @@ public class Weather {
 
     public record Today(LocalDate date, double minC, double maxC, double windKmh) {
         /**
-         * One line of advice, or null on a mild day. The routine's weather tip says what counts as cold (at or
-         * below, °C) and windy (from, km/h), and what to do then.
+         * The advice for the page, or null on a mild day: {cold, windy, min, max, say}, the temperatures rounded
+         * to whole degrees. The routine's weather tip says what counts as cold (at or below, °C) and windy (from,
+         * km/h), and what to do then.
          */
-        public String advice(JsonNode tip) {
+        public Advice advice(JsonNode tip) {
             boolean cold = minC <= tip.path("cold").asDouble();
             boolean windy = windKmh >= tip.path("windy").asDouble();
             if (!cold && !windy) {
                 return null;
             }
-            String what = cold && windy ? "Cold and windy" : cold ? "Cold" : "Windy";
-            return String.format("%s, %d–%d °C: %s.", what, Math.round(minC), Math.round(maxC), tip.path("say").asString(""));
+            return new Advice(cold, windy, Math.round(minC), Math.round(maxC), tip.path("say").asString(""));
         }
+    }
+
+    public record Advice(boolean cold, boolean windy, long min, long max, String say) {
     }
 
     private static final Logger log = LoggerFactory.getLogger(Weather.class);

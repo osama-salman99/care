@@ -660,9 +660,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (top.enter) { top.enter(); }
     } else { page.appendChild(dayHead(day)); }
 
-    if (chosen === data.today && data.weather) {
-      page.appendChild(el('div', 'notice calm', data.weather));
-    }
+    if (chosen === data.today && data.weather) { page.appendChild(weatherTip(data.weather)); }
     if (!day) { page.appendChild(el('p', 'empty', 'Nothing.')); return; }
     if (chosen > addDays(data.today, 1)) {
       page.appendChild(el('p', 'empty', 'Upcoming.'));
@@ -699,6 +697,32 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       page.appendChild(checkin);
     }
     if (chosen <= addDays(data.today, 1)) { page.appendChild(addCard(day)); }
+  }
+
+  // Cold or windy today: the sign for it, the day's low and high, and what to do. (A copy saved on the phone before
+  // this came as one sentence; that is shown as it is.)
+  var SNOW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 6.5l2.5-2M9.5 19.5 12 17.5l2.5 2M4 10.6l3.1-.6-.9-3M20 13.4l-3.1.6.9 3M4 13.4l3.1.6-.9 3M20 10.6l-3.1-.6.9-3"/></svg>';
+  var WIND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11.5a2.5 2.5 0 1 0-2.4-3.2"/><path d="M3 13h15.5a2.5 2.5 0 1 1-2.4 3.2"/><path d="M3 17h7"/></svg>';
+  function weatherTip(w) {
+    if (typeof w === 'string') { return el('div', 'notice calm', w); }
+    var box = el('div', 'notice calm wx');
+    var sign = el('span', 'wxicon');
+    sign.innerHTML = w.cold ? SNOW_ICON : WIND_ICON;
+    sign.setAttribute('role', 'img');
+    sign.setAttribute('aria-label', w.cold && w.windy ? 'Cold and windy' : w.cold ? 'Cold' : 'Windy');
+    box.appendChild(sign);
+    var deg = function (n) { return (n < 0 ? '\u2212' + (-n) : String(n)) + '\u00b0'; };
+    var temp = el('span', 'wxtemp', deg(w.min) + (w.max !== w.min ? ' / ' + deg(w.max) : ''));
+    temp.setAttribute('aria-label', 'Low ' + w.min + ', high ' + w.max + ' degrees');
+    box.appendChild(temp);
+    if (w.cold && w.windy) {
+      var gust = el('span', 'wxicon');
+      gust.innerHTML = WIND_ICON;
+      gust.setAttribute('aria-hidden', 'true');
+      box.appendChild(gust);
+    }
+    if (w.say) { box.appendChild(el('span', 'wxsay', w.say.charAt(0).toUpperCase() + w.say.slice(1))); }
+    return box;
   }
 
   // Today at a glance: how many steps are left, in a ring that fills, and the one to do next with a big Done

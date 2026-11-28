@@ -226,6 +226,13 @@ h2 .aside {
     color: var(--text);
 }
 .notice[hidden] { display: none; }
+/* The weather tip: sign, low / high, then what to do, on one line. */
+.notice.wx { display: flex; align-items: center; gap: 10px; }
+.wxicon { display: grid; flex: none; color: var(--gold-ink); }
+.wxicon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wxicon + .wxtemp { margin-left: -2px; }
+.wxtemp { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wxsay { min-width: 0; color: var(--soft); }
 .notice.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .notice.ask[hidden] { display: none; }
 .askbtns { display: flex; gap: 8px; }
