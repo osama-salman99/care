@@ -414,6 +414,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var keyed = function () {
       var out = {};
       document.querySelectorAll('#page .card[data-step]').forEach(function (c) { out['s:' + c.dataset.step] = c; });
+      document.querySelectorAll('#page .card[data-question]').forEach(function (c) { out['q:' + c.dataset.question] = c; });
       document.querySelectorAll('#page section[data-group] > h2').forEach(function (h) { out['h:' + h.parentNode.dataset.group] = h; });
       var add = document.querySelector('#page .addcard');
       if (add) { out.add = add; }
@@ -685,14 +686,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     // At the weekend, the check-in questions still open this week sit at the end of today's list; each one
     // answered leaves, and the section goes once all are done (the Check-in tab keeps them all to change).
-    if (chosen === data.today && needsCheckin()) {
+    // Like a tick, an answer does not pull the next card up under the finger: the cards hold their places for a
+    // moment after each answer, then the answered ones fade and the rest glide up.
+    if (chosen === data.today && (heldQs ? heldQs.length : needsCheckin())) {
       var open = unanswered(), checkin = el('section', 'moment');
+      var shown = heldQs ? data.routine.questions.filter(function (q) { return heldQs.indexOf(q.id) >= 0; }) : open;
       checkin.dataset.group = 'checkin';
       var head = el('h2', null, 'Check-in');
-      head.appendChild(el('span', 'aside', open.length + ' left'));
+      if (open.length) { head.appendChild(el('span', 'aside', open.length + ' left')); }
       checkin.appendChild(head);
       var qs = el('div', 'list');
-      open.forEach(function (q) { qs.appendChild(questionCard(q, monday(data.today))); });
+      shown.forEach(function (q) { qs.appendChild(questionCard(q, monday(data.today), holdCheckin)); });
       checkin.appendChild(qs);
       page.appendChild(checkin);
     }
@@ -928,6 +932,25 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var rest = day.due.filter(function (id) { return known.indexOf(data.steps[id].moment) < 0; });
     if (rest.length) { todo.push({ key: 'other', moment: null, ids: rest }); }
     return todo.concat(done);
+  }
+
+  // Today's check-in cards as shown, held for a moment after each answer (each new answer restarts the wait).
+  var heldQs = null, qTimer = null;
+  function holdCheckin() {
+    if (!heldQs) {
+      heldQs = [].map.call(document.querySelectorAll('#page section[data-group=checkin] .card[data-question]'),
+        function (c) { return c.dataset.question; });
+    }
+    clearTimeout(qTimer);
+    qTimer = setTimeout(function () {
+      var mon = monday(data.today), still = matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate;
+      var going = [].filter.call(document.querySelectorAll('#page section[data-group=checkin] .card[data-question]'),
+        function (c) { return score(mon, c.dataset.question) !== null; });
+      var settle = function () { glide(function () { heldQs = null; render(); }); };
+      if (still || !going.length) { settle(); return; }
+      going.forEach(function (c) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }); });
+      setTimeout(settle, 180);
+    }, 1200);
   }
 
   function holdOrder() {
@@ -1481,8 +1504,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // One problem with its four answers; a tap lights at once, from what is shown (a second tap before the answer
-  // counts too), and a failed save puts it back.
-  function questionCard(q, week) {
+  // counts too), and a failed save puts it back. onAnswer runs on each tap (Today holds its cards in place).
+  function questionCard(q, week, onAnswer) {
     var card = el('div', 'card ' + areaClass(q.area));
     card.dataset.question = q.id;
     card.appendChild(el('div', 'title', q.name));
@@ -1492,6 +1515,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       seg.appendChild(button('segbtn' + (now === n ? ' on' : ''), a.name, null, function (ev) {
         var b = ev.currentTarget, off = b.classList.contains('on');
         seg.querySelectorAll('.segbtn').forEach(function (x) { x.classList.toggle('on', x === b && !off); });
+        if (onAnswer) { onAnswer(); }
         send('PUT', '/api/ratings', { week: week, question: q.id, score: off ? null : n });
       }));
     });
