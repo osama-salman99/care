@@ -518,11 +518,16 @@ class ApiTest {
     }
 
     @Test
-    void theSundayCheckInPushStopsOnceAnswered() throws Exception {
+    void theSundayCheckInPushStopsOnceEveryQuestionIsAnswered() throws Exception {
         LocalDate sunday = LocalDate.of(2026, 9, 20);
         assertThat(reminders.checkin(sunday)).isNotNull();
-        mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"shine\",\"score\":3}"))
-                .andExpect(status().isOk());
+        String[] questions = {"oily", "dryhair", "dryskin", "dryhands", "shine"};
+        for (String q : questions) {
+            // One answer missing still leaves the week to do.
+            assertThat(reminders.checkin(sunday)).as("before " + q).isNotNull();
+            mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"" + q + "\",\"score\":1}"))
+                    .andExpect(status().isOk());
+        }
         assertThat(reminders.checkin(sunday)).isNull();
         reminders.runAt(MONDAY.plusDays(6).withHour(19).withMinute(0));
         verify(ntfy, never()).send(org.mockito.ArgumentMatchers.contains("week"), anyString(), anyString());

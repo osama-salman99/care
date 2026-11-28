@@ -1426,9 +1426,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── Check-in: once a week, how bad each problem was ──
 
+  // From Saturday, until every question of this week has an answer (one answer alone does not finish the week).
   function needsCheckin() {
+    return weekday(data.today) >= 5 && unanswered().length > 0;
+  }
+
+  function unanswered() {
     var mon = monday(data.today);
-    return weekday(data.today) >= 5 && !data.ratings.some(function (r) { return r.week === mon; });
+    return data.routine.questions.filter(function (q) { return score(mon, q.id) === null; });
   }
 
   function score(week, q) {

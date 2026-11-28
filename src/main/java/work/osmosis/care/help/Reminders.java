@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -200,10 +202,12 @@ public class Reminders {
         return null;
     }
 
-    /** {title, body, click} for the weekly check-in, or null when this week is already answered. */
+    /** {title, body, click} for the weekly check-in, or null once every question of this week has an answer. */
     public String[] checkin(LocalDate day) {
         LocalDate monday = day.with(DayOfWeek.MONDAY);
-        if (!ratings.findByWeekOf(monday).isEmpty()) {
+        Set<String> open = new HashSet<>(routine.questions());
+        ratings.findByWeekOf(monday).forEach(r -> open.remove(r.getQuestion()));
+        if (open.isEmpty()) {
             return null;
         }
         return new String[] {"Care: how was this week?",
