@@ -51,7 +51,7 @@ care:
     # Notifications go straight to the home-screen app once it has signed up; until then, to the
     # fleet's ntfy topic, the one the phone already follows.
     ntfy-url: REDACTED
-    # Amsterdam time on Sundays; sent only if the week has no check-in answers yet.
+    # Amsterdam time on Sundays; sent only while a check-in question of the week has no answer yet.
     checkin: "19:00"
     # The daily reminders are set per step on the page (a step's "Reminder at").
   cart:

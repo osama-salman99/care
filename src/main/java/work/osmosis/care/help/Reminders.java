@@ -211,7 +211,7 @@ public class Reminders {
             return null;
         }
         return new String[] {"Care: how was this week?",
-                "Five taps.",
+                open.size() == 1 ? "One question left." : open.size() + " questions left.",
                 SITE + "#checkin"};
     }
 }
