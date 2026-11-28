@@ -1574,8 +1574,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Minutes since the day began at six in the morning.
   function intoDay(minutes) { return (minutes - DAY_STARTS * 60 + 1440) % 1440; }
 
+  // Asked for with the bell: marked so, so the worker puts it back after a tap even on a step with no reminder time.
   function showReminder(tag, text) {
-    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/#do=' + encodeURIComponent(tag), tag: tag, day: data.today } });
+    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/#do=' + encodeURIComponent(tag), tag: tag, day: data.today, asked: true } });
   }
 
   // Which step a notification in the panel is for. iOS drops the tag, so the step's id also rides in the
@@ -1587,6 +1588,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var found = Object.keys(texts).filter(function (id) { return texts[id].title === n.title && texts[id].body === n.body; })[0];
     if (found) { return found; }
     return Object.keys(data.steps).filter(function (id) { return data.steps[id].title === n.title; })[0] || null;
+  }
+
+  // A step's notification nobody wants any more: its reminder time was taken away and the bell didn't ask for it
+  // (only steps with a reminder time remind).
+  function unwanted(tag) {
+    return !!data.steps[tag] && !(data.daily && data.daily[tag]) && !asked()[tag];
   }
 
   // Asked for again today: kept in this phone's storage so the app also puts it back after it was cleared.
@@ -1612,7 +1619,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       shown.forEach(function (n) {
         if (n.data && n.data.day && n.data.day < data.today) { n.close(); return; }
         var tag = tagOf(n);
-        if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag] || notYet(tag))) { n.close(); return; }
+        if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag] || notYet(tag) || unwanted(tag))) { n.close(); return; }
         if (tag) { now[tag] = true; }
       });
       // Redrawn only when bells can show (notifications allowed), and never while the opening's parts spring in:
@@ -1663,7 +1670,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var there = shown.filter(function (n) { return tagOf(n) === w.tag; });
         if (!left) { there.forEach(function (n) { n.close(); }); return; }
         if (!there.length) {
-          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag, day: data.today } });
+          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag, day: data.today, asked: !!again[w.tag] } });
         }
       });
     }).catch(function () {});

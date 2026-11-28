@@ -57,12 +57,12 @@ function keep(n) {
     if (still) { return; }
     return offScreen().then(function () {
       if (dealtWith(d.tag, day)) { return; }
-      return finished(d.tag, day).then(function (over) {
+      return finished(d.tag, day, d.asked).then(function (over) {
         if (over || dealtWith(d.tag, day)) { return; }
         // Put back, then asked once more a few seconds on: a Skip made in the app just opened can land in between.
         return self.registration.showNotification(n.title, { body: n.body, tag: n.tag || undefined, icon: '/icon-192.png', silent: true, data: d })
           .then(function () { return new Promise(function (done) { setTimeout(done, 5000); }); })
-          .then(function () { return dealtWith(d.tag, day) || finished(d.tag, day); })
+          .then(function () { return dealtWith(d.tag, day) || finished(d.tag, day, d.asked); })
           .then(function (now) {
             if (!now) { return; }
             return self.registration.getNotifications().then(function (shown) {
@@ -105,12 +105,15 @@ function dealtWith(tag, day) { return !!tag && dealt.day === day && !!dealt.tags
 // Now in Amsterdam as hh:mm, to compare with a reminder's time.
 function nowTime() { return new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }); }
 
-// Whether a step is done with for now on a day, asked of the server: ticked or skipped, or its reminder time not come
-// yet today. When the server can't be asked, it isn't.
-function finished(step, day) {
+// Whether a step is done with for now on a day, asked of the server: ticked or skipped, its reminder time not come
+// yet today, or its reminder taken away (a step without one kept
+// coming back after its reminder was gone). One the user asked for with the bell stays. When the server can't be
+// asked, it isn't.
+function finished(step, day, asked) {
   if (!step) { return Promise.resolve(false); }
   return fetch('/api/care', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
     var same = function (x) { return x.date === day && x.step === step; };
+    if (c.today && step !== 'checkin' && !asked && !(c.daily && c.daily[step])) { return true; }
     var at = c.daily && c.daily[step] && c.daily[step].at;
     if (at && day === today() && intoDay(nowTime()) < intoDay(at)) { return true; }
     return (c.ticks || []).some(same) || (c.skips || []).some(same);
