@@ -727,6 +727,8 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); transition-duration: 60ms; }
 .tab:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
 .day:active { background: rgba(var(--lift), .06); transition-duration: 60ms; }
+/* The chosen day already wears that background, so a tap on it brightens further: a press always shows. */
+.day.on:active { background: rgba(var(--lift), .13); border-color: rgba(var(--lift), .26); }
 .nav:not(:disabled):active { color: var(--text); background: rgba(var(--lift), .06); }
 .segbtn:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
 
