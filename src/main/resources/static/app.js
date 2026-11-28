@@ -921,7 +921,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     tick.disabled = chosen > addDays(data.today, 1);
     row.appendChild(tick);
-    var bell = bellButton(s, done || skipped, when);
+    var bell = bellButton(s, done || skipped);
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', s.title));
     var sub = el('div', 'sub');
@@ -1547,12 +1547,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   var BELL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 
-  // Every item still to do today gets a small bell while it has no notification in the panel: one tap puts one
-  // there (the daily reminder's own words for the items that have one), so it waits there until the item is done.
-  // A step with a reminder time gets no bell before that time: its reminder comes by itself then.
-  function bellButton(s, finished, when) {
-    var text = (data.daily && data.daily[s.id]) || { title: s.title, body: when };
-    if (finished || notYet(s.id) || chosen !== data.today || !pushReg || !panelKnown || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
+  // A step with a reminder time gets a
+  // small bell while it is still to do and has no notification in the panel: one tap puts its reminder back there, so
+  // it waits until the step is done. No bell before that time: its reminder comes by itself then.
+  function bellButton(s, finished) {
+    var text = data.daily && data.daily[s.id];
+    if (!text || finished || notYet(s.id) || chosen !== data.today || !pushReg || !panelKnown || inPanel[s.id] || Notification.permission !== 'granted') { return null; }
     var b = button('bellbtn', null, 'Remind me again', function () {
       inPanel[s.id] = true;
       remindAgain(s.id, text);
@@ -1574,9 +1574,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Minutes since the day began at six in the morning.
   function intoDay(minutes) { return (minutes - DAY_STARTS * 60 + 1440) % 1440; }
 
-  // Asked for with the bell: marked so, so the worker puts it back after a tap even on a step with no reminder time.
   function showReminder(tag, text) {
-    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/#do=' + encodeURIComponent(tag), tag: tag, day: data.today, asked: true } });
+    return pushReg.showNotification(text.title, { body: text.body, tag: tag, icon: '/icon-192.png', silent: true, data: { url: '/#do=' + encodeURIComponent(tag), tag: tag, day: data.today } });
   }
 
   // Which step a notification in the panel is for. iOS drops the tag, so the step's id also rides in the
@@ -1590,10 +1589,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return Object.keys(data.steps).filter(function (id) { return data.steps[id].title === n.title; })[0] || null;
   }
 
-  // A step's notification nobody wants any more: its reminder time was taken away and the bell didn't ask for it
-  // (only steps with a reminder time remind).
+  // A step's notification nobody wants: the step has no reminder time (only those remind), however
+  // it got there (a bell tapped before, an older app's put-back).
   function unwanted(tag) {
-    return !!data.steps[tag] && !(data.daily && data.daily[tag]) && !asked()[tag];
+    return !!data.steps[tag] && !(data.daily && data.daily[tag]);
   }
 
   // Asked for again today: kept in this phone's storage so the app also puts it back after it was cleared.
@@ -1661,7 +1660,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var again = asked();
       var all = data.waiting.slice();
       Object.keys(again).forEach(function (tag) {
-        if (data.steps[tag] && !notYet(tag) && !all.some(function (w) { return w.tag === tag; })) {
+        if (data.steps[tag] && !unwanted(tag) && !notYet(tag) && !all.some(function (w) { return w.tag === tag; })) {
           all.push({ tag: tag, title: again[tag].title, body: again[tag].body, url: '/#do=' + encodeURIComponent(tag), steps: [tag] });
         }
       });
@@ -1670,7 +1669,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var there = shown.filter(function (n) { return tagOf(n) === w.tag; });
         if (!left) { there.forEach(function (n) { n.close(); }); return; }
         if (!there.length) {
-          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag, day: data.today, asked: !!again[w.tag] } });
+          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag, day: data.today } });
         }
       });
     }).catch(function () {});
