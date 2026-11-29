@@ -735,7 +735,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // earliest one still open. Optional steps don't count in the ring, but once the counted ones are dealt with an
   // optional one still open is offered next, so the card never says All done over a step still to do. The ring
   // fills with what was done, as the week's rings do: a skipped step leaves it short, and the card then says
-  // Nothing left and how many were skipped rather than All done.
+  // Nothing left and which counted steps were skipped (by name, up to two) rather than All done.
   function hero(day) {
     var t = data.today;
     var all = required(day);
@@ -745,7 +745,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var now = nowMoment(day);
     var groups = layout(day);
     // A reminder just tapped: its step, while it is still to do today.
-    var skipped = all.filter(function (id) { return isSkipped(t, id); }).length;
+    var missed = all.filter(function (id) { return isSkipped(t, id); });
+    var skipped = missed.length;
     var done = all.length - left.length - skipped;
     var pick = function (counted) {
       groups.filter(function (g) { return g.moment === now; }).concat(groups).some(function (g) {
@@ -783,7 +784,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       what.appendChild(line);
     } else if (skipped) {
       what.appendChild(el('div', 'next', 'Nothing left'));
-      what.appendChild(el('div', 'sub', skipped + ' skipped'));
+      // Name what was missed, so the line matches the cards: a bare count left out the optional steps also shown as
+      // Skipped (Water, a bedtime brush), and "1 skipped" sat over three Skipped cards. Optional steps don't count.
+      var names = missed.map(function (id) { return data.steps[id].title; });
+      var named = names.length <= 2 && names[0] !== names[1];
+      what.appendChild(el('div', 'sub', (named ? names.join(' and ') : skipped) + ' skipped'));
     } else {
       what.appendChild(el('div', 'next', 'All done'));
     }
