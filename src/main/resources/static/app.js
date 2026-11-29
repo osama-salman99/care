@@ -274,14 +274,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function dayMonth(s) { var d = parse(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
 
   // Care's day by the clock now, worked out as the server does it: Amsterdam time, starting at six in the morning.
-  function dayOnClock() {
-    try {
-      var p = {};
-      new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
-      var d = p.year + '-' + p.month + '-' + p.day;
-      return /^\d{4}-\d\d-\d\d$/.test(d) ? (+p.hour < DAY_STARTS ? addDays(d, -1) : d) : null;
-    } catch (e) { return null; }
+  // Amsterdam's clock is worked out by hand (one hour ahead of UTC, two in summer time: from 01:00 UTC on the last
+  // Sunday of March to 01:00 UTC on the last Sunday of October). Asking Intl for a time zone loads its zone data on
+  // first use, which held a reopen's kept routine back by ~40 ms on a phone before it could be drawn.
+  function lastSundayAt1(y, month) {   // month 0-11; 01:00 UTC on that month's last Sunday
+    var end = Date.UTC(y, month + 1, 0);
+    return end - new Date(end).getUTCDay() * 864e5 + 36e5;
+  }
+  function dayOnClock(now) {
+    var ms = now === undefined ? Date.now() : now, y = new Date(ms).getUTCFullYear();
+    var summer = ms >= lastSundayAt1(y, 2) && ms < lastSundayAt1(y, 9);
+    var here = new Date(ms + (summer ? 2 : 1) * 36e5);
+    var d = iso(here);
+    return here.getUTCHours() < DAY_STARTS ? addDays(d, -1) : d;
   }
 
   // Back on the page after the day moved on (left open overnight, or the routine kept from yesterday): today becomes
