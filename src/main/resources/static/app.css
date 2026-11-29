@@ -376,12 +376,13 @@ a { color: var(--gold-ink); }
 .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ── The sections: a floating glass bar at the foot of the screen, in reach of the thumb. Centred and no
-   wider than it needs, so it stays clear of the version badge in the bottom-left corner. The only glass
+   wider than it needs, so it stays clear of the version badge in the bottom-left corner. Each tab is as wide as
+   its label plus 12px a side, so the highlight never hugs the longer words. The only glass
    that blurs on a phone: it sits over the steps scrolling under it. ── */
 .dock {
     position: absolute; z-index: 30; left: 50%; bottom: max(calc(env(safe-area-inset-bottom) - 6px), 12px);
     transform: translateX(-50%);
-    display: grid; grid-template-columns: repeat(4, 64px); gap: 2px; padding: 4px;
+    display: grid; grid-template-columns: repeat(4, auto); gap: 2px; padding: 4px; width: max-content;
     border-radius: 999px;
     background: var(--dock);
     border: 1px solid var(--glass-edge);
@@ -391,8 +392,8 @@ a { color: var(--gold-ink); }
 }
 .dt {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 3px;
-    height: 52px; padding: 0; border: 0; border-radius: 999px;
-    font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .01em; color: var(--soft);
+    min-width: 66px; height: 52px; padding: 0 12px; border: 0; border-radius: 999px;
+    font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; color: var(--soft);
     background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     transition: background 200ms ease, color 200ms ease;
 }
