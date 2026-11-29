@@ -1934,6 +1934,29 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (rollDay()) { render(); }
     load();
   });
+  // Where the page was scrolled to, kept for this visit (as Home Control does): when iOS drops the app in the
+  // background and loads it again, it opens where it was instead of back at the top. Only for the same tab and day, not
+  // when a reminder opened it (that leads to its step); held while the page fills in, until the first touch or 5 s.
+  var SCROLL_KEY = 'care-scroll', keptPlace = null, scrollSave = 0;
+  try { keptPlace = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null'); } catch (e) {}
+  if (keptPlace && (keptPlace.tab !== tab || !(keptPlace.top > 0) || /^#do=/.test(location.hash))) { keptPlace = null; }
+  if (keptPlace && window.ResizeObserver) {
+    var holdPlace = new ResizeObserver(function () {
+      if (keptPlace && tab === keptPlace.tab && chosen === keptPlace.day) { $('page').scrollTop = keptPlace.top; }
+    });
+    Array.prototype.forEach.call($('page').children, function (c) { holdPlace.observe(c); });
+    var letGo = function () { keptPlace = null; holdPlace.disconnect(); };
+    $('page').addEventListener('touchstart', letGo, { passive: true, once: true });
+    $('page').addEventListener('wheel', letGo, { passive: true, once: true });
+    setTimeout(letGo, 5000);
+  }
+  $('page').addEventListener('scroll', function () {
+    if (scrollSave) { return; }
+    scrollSave = requestAnimationFrame(function () {
+      scrollSave = 0;
+      try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ tab: tab, day: chosen, top: Math.round($('page').scrollTop) })); } catch (e) {}
+    });
+  }, { passive: true });
   readHash();
   drawKept();
   // A reminder can arrive, or be swiped away, while the app is open: look at the panel again now and then. The page
