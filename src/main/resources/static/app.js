@@ -99,11 +99,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }).catch(function (e) {
       // No connection: the browser's own words ("Failed to fetch", iOS "Load failed") mean nothing to anyone.
       failed(e instanceof TypeError ? new Error('No connection, so that was not saved.') : e);
-      // A tick or skip shows before the server answers; one that did not save goes back to what the server has,
-      // and its Undo pill goes too. A later change still on its way redraws everything itself.
+      // A tick or skip shows before the server answers; one that did not save goes back to what the server has.
+      // A later change still on its way redraws everything itself.
       if (data && mine === changes && !editing) {
-        var pill = document.querySelector('.toast');
-        if (pill) { clearTimeout(toastTimer); pill.remove(); }
         glide(function () { take(JSON.parse(taken)); render(); });
       }
       return null;
@@ -822,9 +820,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   var lastHero = null;
 
-  // Done or Skip on the Next card: the step leaves the card at once, so a slip can be taken back for a few seconds.
+  // Done or Skip on the Next card: the step leaves the card at once.
   function heroDid(s, done) {
-    var t = data.today, key = t + '|' + s.id, led = focus === s.id;
+    var t = data.today, key = t + '|' + s.id;
     focus = null;
     holdOrder();
     if (done) { data.done[key] = true; delete data.skipped[key]; } else { data.skipped[key] = true; }
@@ -832,33 +830,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     render();
     if (done) { send('PUT', '/api/ticks', { date: t, step: s.id, done: true }); }
     else { send('PUT', '/api/skips', { date: t, step: s.id, skipped: true }); }
-    toast(s.title + (done ? ' done' : ' skipped'), function () {
-      if (!data || data.today !== t) { return; }
-      if (led) { focus = s.id; }
-      holdOrder();
-      if (done) { delete data.done[key]; send('PUT', '/api/ticks', { date: t, step: s.id, done: false }); }
-      else { delete data.skipped[key]; send('PUT', '/api/skips', { date: t, step: s.id, skipped: false }); }
-      render();
-    });
-  }
-
-  // A glass pill above the sections for five seconds, with an Undo; a new one replaces it.
-  var toastTimer = null;
-  function toast(text, undo) {
-    var old = document.querySelector('.toast');
-    if (old) { old.remove(); }
-    clearTimeout(toastTimer);
-    var box = el('div', 'toast');
-    box.setAttribute('role', 'status');
-    box.appendChild(el('span', 'tt', text));
-    var hide = function () {
-      clearTimeout(toastTimer);
-      box.classList.add('out');
-      setTimeout(function () { box.remove(); }, 200);
-    };
-    box.appendChild(button('tundo', 'Undo', null, function () { hide(); undo(); }));
-    document.querySelector('.wrap').appendChild(box);
-    toastTimer = setTimeout(hide, 5000);
   }
 
   function dayHead(day) {
