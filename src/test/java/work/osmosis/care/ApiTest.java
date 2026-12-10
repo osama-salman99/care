@@ -222,6 +222,20 @@ class ApiTest {
     }
 
     @Test
+    void aRoutineInUseNeverGetsTheFilesStepsAgain() throws Exception {
+        // A routine of its own: every starter step but one is removed, and a new one is added on the page.
+        for (String id : jdbc.queryForList("SELECT DISTINCT step_id FROM step_version WHERE step_id <> 'teeth'", String.class)) {
+            jdbc.update("DELETE FROM step_version WHERE step_id = ?", id);
+        }
+        routine.seed();
+        assertThat(jdbc.queryForObject("SELECT COUNT(DISTINCT step_id) FROM step_version", Integer.class)).isEqualTo(1);
+        // An empty one does get them.
+        jdbc.update("DELETE FROM step_version");
+        routine.seed();
+        assertThat(jdbc.queryForObject("SELECT COUNT(DISTINCT step_id) FROM step_version", Integer.class)).isGreaterThan(10);
+    }
+
+    @Test
     void phasesTimesOfDayAndBodyPartsAreEditedToo() throws Exception {
         // Keeping it up starts three days later: 5 October is now still treatment.
         mvc.perform(json(put("/api/routine/phases"), "{\"id\":\"treatment\",\"until\":\"2026-10-07\"}")).andExpect(status().isOk());

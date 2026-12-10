@@ -24,8 +24,8 @@ import work.osmosis.care.domain.StepVersionRepository;
 /**
  * The routine, all of it in the database: one row per kind of item (products, phases, times of day …, see
  * {@link Kinds}), and the steps as versions, each valid from a day onward, so a change made on the page leaves the
- * days before with the schedule they had. {@code routine.json} only fills an empty database, and adds a kind or a
- * step the database has never had. The server works out from the same rows which steps fall on which day, so the
+ * days before with the schedule they had. {@code routine.json} only fills an empty database: its steps go in only
+ * while there are none, and a kind (products, phases …) only while the database has none of that kind. The server works out from the same rows which steps fall on which day, so the
  * page and the reminders agree.
  */
 @Component
@@ -77,8 +77,9 @@ public class Routine {
     }
 
     /**
-     * Puts in each kind, and each step, of the file the database has never had; a step valid from the day the
-     * routine began. Run at start-up; two copies starting together may race, and the loser finds it already there.
+     * Puts in each kind of the file the database has none of, and, into a database without a single step, the file's
+     * steps, valid from the day the routine began. A routine already in use never gets the file's steps: they are
+     * only a starting point. Run at start-up; two copies starting together may race, and the loser finds it already there.
      */
     public void seed() {
         for (Kinds.Kind k : Kinds.ALL) {
@@ -99,14 +100,11 @@ public class Routine {
             LocalDate from = LocalDate.parse(p.path("from").asString());
             began = began == null || from.isBefore(began) ? from : began;
         }
-        for (JsonNode s : seed.path("steps")) {
-            String id = s.path("id").asString();
-            if (!known.contains(id)) {
-                try {
-                    versions.saveAndFlush(new StepVersion(id, began, json.writeValueAsString(s)));
-                } catch (DataIntegrityViolationException raced) {
-                    // The other copy put it in first.
-                }
+        for (JsonNode s : known.isEmpty() ? seed.path("steps") : json.createArrayNode()) {
+            try {
+                versions.saveAndFlush(new StepVersion(s.path("id").asString(), began, json.writeValueAsString(s)));
+            } catch (DataIntegrityViolationException raced) {
+                // The other copy put it in first.
             }
         }
         readAt = 0;
