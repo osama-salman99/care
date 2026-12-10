@@ -29,13 +29,16 @@ public class CartClient {
     private final Path portFile;
     private final String listName;
     private final String key;
+    private final String owner;
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public CartClient(@Value("${care.cart.url}") String base,
                       @Value("${care.cart.list}") String listName,
-                      @Value("${care.cart.port-file}") String portFile,
-                      @Value("${SSO_SIGNING_KEY:}") String key) {
+                      @Value("${care.cart.port-file:}") String portFile,
+                      @Value("${SSO_SIGNING_KEY:}") String key,
+                      @Value("${osmosis.auth.username:${ADMIN_USERNAME:}}") String owner) {
+        this.owner = owner;
         this.base = base;
         this.portFile = Path.of(portFile);
         this.listName = listName;
@@ -44,7 +47,7 @@ public class CartClient {
 
     public String listName() { return listName; }
 
-    /** Cart runs as two copies that take turns; the deployer writes the serving one's port to a file, read each time. */
+    /** Cart may run as two copies that take turns; then a file says which port serves (care.cart.port-file), read each time. */
     private String base() {
         try {
             return "http://127.0.0.1:" + Integer.parseInt(Files.readString(portFile).trim());
@@ -55,7 +58,7 @@ public class CartClient {
 
     /** Adds {title, note} to Cart's list; throws when Cart can't be reached or refuses. */
     public void add(String title, String note) throws Exception {
-        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, "owner", System.currentTimeMillis() / 1000 + 600);
+        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, owner, System.currentTimeMillis() / 1000 + 600);
         HttpResponse<String> csrfRes = send(HttpRequest.newBuilder(URI.create(base() + "/api/csrf")).header("Cookie", cookie).GET(), "the token");
         String session = csrfRes.headers().allValues("Set-Cookie").stream()
                 .map(c -> c.split(";", 2)[0]).filter(c -> c.startsWith("JSESSIONID=")).findFirst().orElse(null);
@@ -85,7 +88,7 @@ public class CartClient {
 
     /** What Cart holds, on any list; throws when Cart can't be reached. */
     public Shopping shopping() throws Exception {
-        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, "owner", System.currentTimeMillis() / 1000 + 600);
+        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, owner, System.currentTimeMillis() / 1000 + 600);
         Set<String> open = new HashSet<>();
         Set<String> bought = new HashSet<>();
         for (JsonNode i : json.readTree(send(get("/api/cart", cookie), "the lists").body()).path("items")) {

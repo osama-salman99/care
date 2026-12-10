@@ -67,7 +67,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // Every change answers with everything; the page redraws from it.
   // Every change counts up; an answer from before the latest change is old news and is not drawn, or it would
-  // bring back a step just skipped or ticked (a slow reload landing after a Skip did, 2026-11-18).
+  // bring back a step just skipped or ticked (a slow reload landing after a Skip did).
   var changes = 0;
   function send(method, path, body, retry) {
     var mine = retry ? changes : ++changes;
@@ -271,20 +271,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function short(s) { var d = parse(s); return DAY_NAMES[weekday(s)] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
   function dayMonth(s) { var d = parse(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
 
-  // Care's day by the clock now, worked out as the server does it: Amsterdam time, starting at six in the morning.
-  // Amsterdam's clock is worked out by hand (one hour ahead of UTC, two in summer time: from 01:00 UTC on the last
-  // Sunday of March to 01:00 UTC on the last Sunday of October). Asking Intl for a time zone loads its zone data on
-  // first use, which held a reopen's kept routine back by ~40 ms on a phone before it could be drawn.
-  function lastSundayAt1(y, month) {   // month 0-11; 01:00 UTC on that month's last Sunday
-    var end = Date.UTC(y, month + 1, 0);
-    return end - new Date(end).getUTCDay() * 864e5 + 36e5;
-  }
+  // Care's day by the phone's own clock, starting at six in the morning, as the server counts it in its time zone.
+  // The phone's local time needs no zone data, so a reopen's kept routine is drawn at once.
   function dayOnClock(now) {
-    var ms = now === undefined ? Date.now() : now, y = new Date(ms).getUTCFullYear();
-    var summer = ms >= lastSundayAt1(y, 2) && ms < lastSundayAt1(y, 9);
-    var here = new Date(ms + (summer ? 2 : 1) * 36e5);
-    var d = iso(here);
-    return here.getUTCHours() < DAY_STARTS ? addDays(d, -1) : d;
+    var here = new Date(now === undefined ? Date.now() : now);
+    var d = here.getFullYear() + '-' + String(here.getMonth() + 1).padStart(2, '0') + '-' + String(here.getDate()).padStart(2, '0');
+    return here.getHours() < DAY_STARTS ? addDays(d, -1) : d;
   }
 
   // Back on the page after the day moved on (left open overnight, or the routine kept from yesterday): today becomes
@@ -734,7 +726,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // Today at a glance: how many steps are left, in a ring that fills, and the one to do next with a big Done
   // button, so the most common thing in the app is one tap at the top of the screen. The next step is the first
-  // one still open in the moment marked Now (at bedtime, Night cream rather than a morning step left over), else the
+  // one still open in the moment marked Now (at bedtime, the night cream rather than a morning step left over), else the
   // earliest one still open. Optional steps don't count in the ring, but once the counted ones are dealt with an
   // optional one still open is offered next, so the card never says All done over a step still to do. The ring
   // fills with what was done, as the week's rings do: a skipped step leaves it short, and the card then says
@@ -1775,7 +1767,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Ticking or skipping today's step takes its reminder out of the panel at once (each daily reminder is tagged
   // with its step's id).
   // And again a few seconds later: a reminder tapped to open the app is put back by the worker a moment after,
-  // which can be after the Skip (2026-11-18).
+  // which can be after the Skip.
   function clearReminder(id) {
     if (chosen !== data.today || !pushReg || !pushReg.getNotifications) { return; }
     tellWorker();
@@ -1793,7 +1785,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // Tells the service worker which of today's steps are ticked or skipped. It closes their reminders itself (on
-  // iOS the page's own close() can miss one the worker drew) and never puts one back after a tap (2026-11-24).
+  // iOS the page's own close() can miss one the worker drew) and never puts one back after a tap.
   function tellWorker() {
     var to = pushReg && pushReg.active;
     if (!to || !data || !data.today) { return; }

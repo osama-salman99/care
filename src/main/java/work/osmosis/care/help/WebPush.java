@@ -57,8 +57,6 @@ public class WebPush {
 
     static final String KEY_PRIVATE = "vapid-private";
     static final String KEY_PUBLIC = "vapid-public";
-    /** Who the push services may contact about this sender. */
-    static final String CONTACT = "https://care.example.test";
     /** Only the push services of real phones and browsers: the server posts to whatever address is stored. */
     static final Set<String> PUSH_HOSTS = Set.of(".push.apple.com", ".googleapis.com", ".mozilla.com", ".notify.windows.com");
 
@@ -71,7 +69,11 @@ public class WebPush {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final SecureRandom random = new SecureRandom();
 
-    public WebPush(SettingRepository settings, PushSubscriptionRepository subscriptions) {
+    /** Who the push services may contact about this sender: the app's own address. */
+    private final String contact;
+
+    public WebPush(SettingRepository settings, PushSubscriptionRepository subscriptions, SiteAddress site) {
+        this.contact = site == null ? "" : site.url();
         this.settings = settings;
         this.subscriptions = subscriptions;
     }
@@ -170,7 +172,7 @@ public class WebPush {
         String audience = endpoint.getScheme() + "://" + endpoint.getHost();
         long exp = Instant.now().plus(Duration.ofHours(12)).getEpochSecond();
         String header = B64.encodeToString("{\"typ\":\"JWT\",\"alg\":\"ES256\"}".getBytes(StandardCharsets.UTF_8));
-        String claims = B64.encodeToString(("{\"aud\":\"" + audience + "\",\"exp\":" + exp + ",\"sub\":\"" + CONTACT + "\"}")
+        String claims = B64.encodeToString(("{\"aud\":\"" + audience + "\",\"exp\":" + exp + ",\"sub\":\"" + contact + "\"}")
                 .getBytes(StandardCharsets.UTF_8));
         String publicKey = publicKey();
         PrivateKey key = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(UNB64.decode(

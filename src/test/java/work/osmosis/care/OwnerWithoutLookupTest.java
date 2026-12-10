@@ -30,7 +30,7 @@ import work.osmosis.care.help.Reminders;
 import work.osmosis.care.web.ApiController;
 
 /**
- * The owner can never be locked out: with osmosis-auth unreachable, the contract's owner cookie still
+ * The owner can never be locked out: with the sign-in service unreachable, the contract's owner cookie still
  * opens everything and still changes the routine. A guest, holding nothing anyone could confirm, is
  * refused without a loop; forged cookies are nobody.
  */

@@ -37,13 +37,19 @@ import work.osmosis.care.web.Routine;
 @Component
 public class Reminders {
 
-    public static final ZoneId HOME = ZoneId.of("Europe/Amsterdam");
+    /** The time zone the routine's times are in: the setting care.zone (CARE_ZONE), else the server's own. */
+    public static final ZoneId HOME = zone();
     /** A day in Care runs from six in the morning to six the next morning, so a late night still counts as the evening before. */
     public static final LocalTime DAY_STARTS = LocalTime.of(6, 0);
     public static final String CHECKIN_OFF = "checkin-off";
     public static final String CHECKIN_TIME = "checkin-time";
-    static final String SITE = "https://care.example.test/";
 
+    static ZoneId zone() {
+        String z = System.getProperty("care.zone", System.getenv().getOrDefault("CARE_ZONE", ""));
+        return z.isBlank() ? ZoneId.systemDefault() : ZoneId.of(z);
+    }
+
+    private final String site;
     private final RatingRepository ratings;
     private final TickRepository ticks;
     private final SkipRepository skips;
@@ -61,7 +67,8 @@ public class Reminders {
     public Reminders(RatingRepository ratings, TickRepository ticks, SkipRepository skips, Routine routine,
                      SettingRepository settings, Weather weather, WebPush push, Ntfy ntfy, JobLock lock,
                      @Value("${care.reminders.enabled:true}") boolean enabled,
-                     @Value("${care.reminders.checkin}") String checkin) {
+                     @Value("${care.reminders.checkin}") String checkin, SiteAddress site) {
+        this.site = site.url() + "/";
         this.ratings = ratings;
         this.ticks = ticks;
         this.skips = skips;
@@ -84,7 +91,7 @@ public class Reminders {
         }
     }
 
-    /** The day {@code now} (Amsterdam time) belongs to: before six in the morning it is still the day before. */
+    /** The day {@code now} (local time) belongs to: before six in the morning it is still the day before. */
     public static LocalDate careDay(ZonedDateTime now) {
         LocalDateTime local = now.toLocalDateTime();
         return local.toLocalTime().isBefore(DAY_STARTS) ? local.toLocalDate().minusDays(1) : local.toLocalDate();
@@ -95,7 +102,7 @@ public class Reminders {
         return Math.floorMod(t.toSecondOfDay() - DAY_STARTS.toSecondOfDay(), 24 * 60 * 60);
     }
 
-    /** One pass of the scheduler as if it were {@code now} (Amsterdam time). */
+    /** One pass of the scheduler as if it were {@code now} (local time). */
     @Transactional
     public void runAt(ZonedDateTime now) {
         LocalDate today = careDay(now);
@@ -196,7 +203,7 @@ public class Reminders {
         for (String id : stepIds) {
             if (due.contains(id) && ticks.findByDoneOnAndStepId(day, id).isEmpty()
                     && skips.findBySkippedOnAndStepId(day, id).isEmpty()) {
-                return new String[] {title, hint, SITE + "#do=" + id};
+                return new String[] {title, hint, site + "#do=" + id};
             }
         }
         return null;
@@ -212,6 +219,6 @@ public class Reminders {
         }
         return new String[] {"Care: how was this week?",
                 open.size() == 1 ? "One question left." : open.size() + " questions left.",
-                SITE + "#checkin"};
+                site + "#checkin"};
     }
 }

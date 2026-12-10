@@ -32,7 +32,7 @@ class CartClientTest {
         serving.start();
         try {
             Path portFile = Files.writeString(dir.resolve("cart.port"), serving.getAddress().getPort() + "\n");
-            CartClient cart = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), "test-key");
+            CartClient cart = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), "test-key", "owner");
             assertThat(cart.shopping().open()).containsExactly("argan hair oil");
         } finally {
             serving.stop(0);
@@ -41,7 +41,7 @@ class CartClientTest {
 
     /**
      * Cart's wall lets a v1 cookie on the owner's name straight in with every privilege, without asking
-     * osmosis-auth; any other cookie gets nothing. This fake Cart judges Care's cookie with the same check
+     * the sign-in service; any other cookie gets nothing. This fake Cart judges Care's cookie with the same check
      * (SsoCookie.verify) and wants Cart's CSRF token and session on the changes, so Care's calls are the
      * ones the privilege wall still lets through.
      */
@@ -84,7 +84,7 @@ class CartClientTest {
         cart.start();
         try {
             Path portFile = Files.writeString(dir.resolve("cart.port"), cart.getAddress().getPort() + "\n");
-            CartClient client = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), key);
+            CartClient client = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), key, "owner");
             client.add("Hand cream", "Pharmacy");
             assertThat(calls).containsExactly("GET /api/csrf", "GET /api/cart", "POST /api/categories", "POST /api/items");
             assertThat(bodies).hasSize(2);
@@ -93,7 +93,7 @@ class CartClientTest {
             assertThat(client.shopping().open()).isEmpty();
 
             // The same calls with a key Cart does not share are refused, so the checks above are real.
-            CartClient stranger = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), "another-key");
+            CartClient stranger = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), "another-key", "owner");
             assertThatThrownBy(() -> stranger.add("Hand cream", "Pharmacy")).hasMessageContaining("403");
             assertThatThrownBy(stranger::shopping).hasMessageContaining("403");
         } finally {

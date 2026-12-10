@@ -1,5 +1,5 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
-   The same room as example.test, the sign-in page and the other services: Manrope,
+   Manrope,
    a field of drifting light, and glass floating on it. The light is this service's
    own: Care's green, for care and life, with mint, sunflower and a pale lime beside it so the field reads
    as light rather than a flat wash. It follows the phone: night when the system is
@@ -9,7 +9,7 @@
     --night: #0F120C;
     --text: #EEF3E6;
     --soft: #A0AA92;
-    --gold: var(--brand);   /* Care's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold: var(--brand);   /* Care's colour, and the only button that is lit */
     --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
     --amber: #3FD08A;  /* mint */
     --sun: #DDF59A;    /* pale lime */
@@ -237,7 +237,7 @@ h2 .aside {
 .notice.ask[hidden] { display: none; }
 .askbtns { display: flex; gap: 8px; }
 
-/* ── cards: the fleet's glass tile, lit from below by the body part's own colour ── */
+/* ── cards: a glass tile, lit from below by the body part's own colour ── */
 .list { display: grid; gap: 10px; }
 .card {
     --c: var(--soft);
@@ -791,7 +791,7 @@ html { --z: 1; }
     #page { margin-left: calc(50% - 50vw / var(--z)); margin-right: calc(50% - 50vw / var(--z)); padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%); }
 }
 
-/* Big monitors and TVs: the page grows as a whole to fill the screen. */
+/* Big monitors and TVs: the page grows as a whole to fill the screen . */
 @media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
 @media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
 @media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }

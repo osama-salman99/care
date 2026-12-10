@@ -1,5 +1,5 @@
 {
-  "about": "The daily care routine: health, teeth, scalp, hair and skin. Days are 1 = Monday … 7 = Sunday. Each list is only the seed for an empty database: after that everything is changed on the page. A step's days are listed per phase; a phase it is missing from, it does not happen in.",
+  "about": "The daily care routine: health, teeth, hair and skin. Days are 1 = Monday … 7 = Sunday. Each list is only the seed for an empty database: after that everything is changed on the page. A step's days are listed per phase; a phase it is missing from, it does not happen in.",
   "phases": [
     {
       "id": "treatment",
@@ -175,7 +175,6 @@
     {
       "id": "mildshampoo",
       "name": "Mild shampoo",
-      "detail": "Spare bottle",
       "area": "scalp",
       "use": "Spare",
       "have": true

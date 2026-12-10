@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Sends a push to the phone through the fleet's ntfy topic. Same two rules as the fleet's other senders:
+ * Sends a push to the phone through an ntfy topic (care.reminders.ntfy-url; none set, nothing is sent). Two rules:
  * the body goes as UTF-8 (or ntfy files it away as attachment.txt), and the title is folded to ASCII
  * (a non-ASCII title makes ntfy drop the whole push without a word).
  */
@@ -25,12 +25,15 @@ public class Ntfy {
     private final String url;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    public Ntfy(@Value("${care.reminders.ntfy-url}") String url) {
+    public Ntfy(@Value("${care.reminders.ntfy-url:}") String url) {
         this.url = url;
     }
 
     /** True when ntfy took it. Never throws: a lost reminder must not stop the next one. */
     public boolean send(String title, String message, String click) {
+        if (url == null || url.isBlank()) {
+            return false;
+        }
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                     .timeout(Duration.ofSeconds(10))

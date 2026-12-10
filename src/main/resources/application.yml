@@ -8,8 +8,8 @@ spring:
   datasource:
     # PostgreSQL, which two copies of the app can share while one hands over to the other.
     # The password comes from the environment (CARE_DB_PASSWORD).
-    url: jdbc:postgresql://localhost:5432/care
-    username: care
+    url: ${CARE_DB_URL:jdbc:postgresql://localhost:5432/care}
+    username: ${CARE_DB_USER:care}
     password: ${CARE_DB_PASSWORD:}
     hikari:
       # Kept small: several apps can share one PostgreSQL server's connections.
@@ -22,7 +22,7 @@ spring:
 server:
   port: 8290
   address: 127.0.0.1
-  # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
+  # A web server in front terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
 
 management:
@@ -48,19 +48,20 @@ osmosis:
 
 care:
   reminders:
-    # Notifications go straight to the home-screen app once it has signed up; until then, to the
-    # fleet's ntfy topic, the one the phone already follows.
-    ntfy-url: REDACTED
-    # Amsterdam time on Sundays; sent only while a check-in question of the week has no answer yet.
+    # Notifications go straight to the home-screen app once it has signed up; until then, to this ntfy
+    # topic's address (CARE_REMINDERS_NTFY_URL), if one is set.
+    ntfy-url: ""
+    # Local time (CARE_ZONE) on Sundays; sent only while a check-in question of the week has no answer yet.
     checkin: "19:00"
     # The daily reminders are set per step on the page (a step's "Reminder at").
   cart:
     # Cart on the same host; "running low" adds the product to Cart's list named below.
     url: http://127.0.0.1:8280
-    # Which of Cart's two copies is serving; when the file is missing, the url above.
-    port-file: /etc/caddy/slots/cart.port
+    # Optional: a file holding the port of the Cart copy that is serving; when it is missing, the url above.
+    port-file: ""
     list: Care
   weather:
-    # Dorp. Open-Meteo needs no key.
-    latitude: 10.20740
-    longitude: 20.44488
+    # Where you live, for the cold-and-wind tip (CARE_WEATHER_LATITUDE, CARE_WEATHER_LONGITUDE);
+    # none set, no weather. Open-Meteo needs no key.
+    latitude: ""
+    longitude: ""

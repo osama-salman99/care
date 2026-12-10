@@ -4,13 +4,13 @@
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 
-// Today in Amsterdam, as the server writes it (2026-10-29). A day runs from six in the morning to six the next
+// Today by the phone's clock, as the server counts it. A day runs from six in the morning to six the next
 // morning, so before six it is still the day before.
 var DAY_STARTS = 6;
 function today() {
   var now = new Date();
   var early = intoDay(nowTime()) >= (24 - DAY_STARTS) * 60;
-  return new Date(now.getTime() - (early ? 12 * 3600 * 1000 : 0)).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+  return new Date(now.getTime() - (early ? 12 * 3600 * 1000 : 0)).toLocaleDateString('en-CA');
 }
 
 // Minutes since six in the morning for an hh:mm time, so 01:00 comes after 23:00 within a day.
@@ -45,7 +45,7 @@ function badge() {
 // today's that is gone a moment later is shown again (quietly, with the same words), unless its step is already
 // ticked or skipped that day, or its reminder time hasn't come yet. It is put back only once the app is off the
 // screen: while it is open the user is dealing with that step there. Put back too early, a Skip made a few seconds
-// later could leave it in the panel for good (2026-11-24).
+// later could leave it in the panel for good.
 function keep(n) {
   var d = n.data || {};
   var day = d.day || today();
@@ -102,12 +102,12 @@ self.addEventListener('message', function (event) {
 });
 function dealtWith(tag, day) { return !!tag && dealt.day === day && !!dealt.tags[tag]; }
 
-// Now in Amsterdam as hh:mm, to compare with a reminder's time.
-function nowTime() { return new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }); }
+// Now by the phone's clock as hh:mm, to compare with a reminder's time.
+function nowTime() { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }); }
 
 // Whether a step is done with for now on a day, asked of the server: ticked or skipped, its reminder time not come
-// yet today, or it has no reminder time (a step without one kept coming
-// back after its reminder was gone). When the server can't be asked, it isn't.
+// yet today, or it has no reminder time (a step without one kept coming back after its reminder was gone). When the
+// server can't be asked, it isn't.
 function finished(step, day) {
   if (!step) { return Promise.resolve(false); }
   return fetch('/api/care', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {

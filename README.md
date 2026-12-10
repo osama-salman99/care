@@ -2,9 +2,9 @@
 
 Taking care of yourself, day by day: medicine and vitamins, teeth, scalp, hair and skin. What to do, when, with what, and whether it is working.
 
-Page: https://care.example.test (behind the example.test sign-in).
+It runs at `care.<your domain>`, behind the sign-in of [auth-core](https://github.com/osama-salman99/auth-core).
 
-Who may do what: the owner everything; anyone else only what osmosis-auth gives them. Any `care:`
+Who may do what: the owner everything; anyone else only what the sign-in service gives them. Any `care:`
 privilege opens the page; `care:view` reads the routine, what Cart holds of it and the notification key,
 `care:edit` makes every change: ticks, skips, the routine setup, check-in answers, settings, a phone's
 notification sign-up, and "Add to Cart" (only the routine's own products, onto Cart's "Care" list).
@@ -29,14 +29,14 @@ Someone holding no `care:` privilege sees a "no access" page. The service worker
   to look at now is marked, and bedtime takes over from nine in the evening. A day runs from six in the morning, so
   until then Today still shows the evening before, and its bedtime steps can still be ticked. Tapping a step shows how to do it and its
   product. The week strip above picks another day; each day's ring fills as its steps are ticked. Steps
-  that are optional (the scalp water rinse) don't count towards the ring. Ticking works up to one day ahead.
+  that are optional (a water-only rinse) don't count towards the ring. Ticking works up to one day ahead.
   A step can also be skipped for the day (no product, or not today): it moves down with the done ones;
   "Undo skip" puts it back, and ticking it marks it done after all. Once a day is over, whatever was left
   unticked shows as skipped too. Skipped steps, either kind, count as missed in the day's ring.
   The "Add a step" card at the bottom puts a step from another weekday on that day too (the scalp scrub on a Tuesday,
   say), or one with no fixed days at all (shampoo, when needed): it joins its moment and the day's ring like the day's own steps, and "Remove" takes it off again.
-- **Phone reminders**: each step with a reminder time gets a notification at that time (now 07:00 for multivitamin, omega-3,
-  vitamin and the morning lip balm, 23:00 for the evening one), titled with the step and its time of day underneath, each only while
+- **Phone reminders**: each step with a reminder time gets a notification at that time (in the starter routine 07:00 for
+  the morning supplements and lip balm, 23:00 for the evening lip balm), titled with the step and its time of day underneath, each only while
   its step is still neither ticked nor skipped; on Sunday at 19:00 (or the time set on Check-in) the
   week's check-in when it is still empty. Each is sent once a day, and not at all if the service was down for more
   than two hours past its time. Ticking or skipping an item takes its notification away, and so does its day ending (at the next reminder or when the app is next opened); tapping one opens the app and leaves it there; every item still to do today has a small
@@ -47,18 +47,36 @@ Someone holding no `care:` privilege sees a "no access" page. The service worker
   so only the phone can read them), with no sound or vibration. Each time the home-screen app opens it checks: if
   they are on, it makes sure the phone is still signed up; if not, it shows a "Turn on" banner (iOS only shows its
   permission prompt after a tap). A new sign-up gets a first notification at once. Until a phone has signed up,
-  the reminder goes to the fleet's ntfy topic instead. A browser tab never asks: on iOS only the home-screen app
+  the reminder goes to an ntfy topic instead, if one is set. A browser tab never asks: on iOS only the home-screen app
   can get notifications. Whether the text shows on the lock screen is the phone's setting (Settings › Notifications
   › Care › Show Previews › When Unlocked).
-- **Running low / Add to Cart** puts the product on a "Care" list in Cart (cart.example.test), with the shop name as
+- **Running low / Add to Cart** puts the product on a "Care" list in Cart (the shopping-list app), with the shop name as
   its note. Care signs itself in to Cart with the shared signing key; the list is made if it isn't there.
-- **Check-in**: once a week, five problems (oily scalp, dry hair, dry skin, dry hands, shiny skin) each rated
-  None / A little / Some / A lot. Below it, every week as a row of dots per problem, and whether the latest week is
-  better or worse than the first; the four-week check on 5 Oct shows the same.
+- **Check-in**: once a week, each of the routine's problems (five in the starter routine) rated None / A little /
+  Some / A lot. Below it, every week as a row of dots per problem, and whether the latest week is better or worse than
+  the first; a step marked as a check shows the same.
 - **Plan** shows a whole week of either phase; **Products** what to buy and what is at home; a product ticked off in Cart counts as at home.
 
 ## Running
 
-Java 25, Spring Boot 4, auth-core and version-core as submodules. Ports 8290 (app) and 8291 (health), both on
-localhost. Data in the VPS's PostgreSQL (database `care`; tests use in-memory H2). Settings under `care:` in `application.yml` (the reminder times, Cart's address, the
-weather location). Build with `./gradlew clean build --parallel`; pushes to `master` are released and deployed.
+Java 25 and Spring Boot 4, with auth-core and version-core as submodules (`git clone --recurse-submodules`). Build
+with `./gradlew clean build --parallel`; the tests use an in-memory database. A new Care starts with a made-up
+routine (`src/main/resources/routine.json`): change it on the page.
+
+Settings, as environment variables:
+
+| Setting | What it is |
+|---|---|
+| `BASE_DOMAIN` | Your domain; the page is `care.<domain>`, the sign-in `auth.<domain>` |
+| `ADMIN_USERNAME` | The owner's login name (Care signs in to Cart as the owner) |
+| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
+| `CARE_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/care`) |
+| `CARE_DB_USER`, `CARE_DB_PASSWORD` | Its login (user default `care`) |
+| `CARE_ZONE` | The time zone of the routine's times, as `Europe/Amsterdam` (default: the server's) |
+| `CARE_WEATHER_LATITUDE`, `CARE_WEATHER_LONGITUDE` | Optional: where you live, for the cold-and-wind tip |
+| `CARE_REMINDERS_NTFY_URL` | Optional: an ntfy topic for reminders while no phone has signed up for notifications |
+| `CARE_CART_URL` | Cart's address (default `http://127.0.0.1:8280`) |
+| `CARE_CART_PORT_FILE` | Optional: a file holding the port of the Cart copy that is serving |
+
+The app listens on 127.0.0.1:8290 with its health check on 8291; put a web server with TLS in front.
+Pushes to `master` build a release.

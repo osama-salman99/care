@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * care.example.test — taking care of yourself: the daily routine for health, teeth, hair and skin.
+ * Care: taking care of yourself: the daily routine for health, teeth, hair and skin.
  *
  * <p>The whole routine (steps, products, phases, the check-in, the weather tip) lives in the database and is
  * changed on the page; {@code routine.json} only fills an empty one. The database also keeps what was done on

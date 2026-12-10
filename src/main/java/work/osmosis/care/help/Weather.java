@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Today's weather in Dorp, for the one thing it changes: hands crack in the cold and the wind, so on
+ * Today's weather where you live (care.weather.latitude and longitude; none set, no weather), for the one thing it changes: hands crack in the cold and the wind, so on
  * such a day the page shows the routine's weather tip (what counts as cold and windy is set there too).
  * Fetched from Open-Meteo at most once an hour; when it can't be reached there is simply no advice.
  */
@@ -49,11 +49,13 @@ public class Weather {
     private volatile long fetchedAt;
 
     public Weather(@Value("${care.weather.enabled:true}") boolean enabled,
-                   @Value("${care.weather.latitude}") double latitude,
-                   @Value("${care.weather.longitude}") double longitude) {
-        this.enabled = enabled;
-        this.url = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude
-                + "&daily=temperature_2m_min,temperature_2m_max,wind_speed_10m_max&timezone=Europe%2FAmsterdam&forecast_days=1";
+                   @Value("${care.weather.latitude:}") String latitude,
+                   @Value("${care.weather.longitude:}") String longitude) {
+        this.enabled = enabled && !latitude.isBlank() && !longitude.isBlank();
+        this.url = !this.enabled ? "" : "https://api.open-meteo.com/v1/forecast?latitude=" + Double.parseDouble(latitude.strip())
+                + "&longitude=" + Double.parseDouble(longitude.strip())
+                + "&daily=temperature_2m_min,temperature_2m_max,wind_speed_10m_max&timezone="
+                + java.net.URLEncoder.encode(Reminders.HOME.getId(), java.nio.charset.StandardCharsets.UTF_8) + "&forecast_days=1";
     }
 
     /** What is known about the day, without waiting on the network: null when nothing is known yet. */
