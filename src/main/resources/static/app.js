@@ -1643,7 +1643,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // ── notifications, straight to the home-screen app ──
   // On every open: if they are on, make sure this phone is still signed up (iOS sometimes drops it quietly)
   // and tell the server; if not, ask. iOS only shows its permission prompt after a tap, so the asking is a
-  // button. A browser tab never asks: on iOS only the home-screen app can get notifications.
+  // button. A browser tab never asks: on iOS only the home-screen app can get notifications. Nor does the app
+  // opened inside the launcher (framed, below).
 
   function standalone() {
     return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -1815,52 +1816,72 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     try { to.postMessage({ type: 'dealt', day: data.today, tags: tags }); } catch (e) {}
   }
 
-  function setUpPush() {
-    if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
-    if (Notification.permission === 'granted') { holdForPanel(); }
-    navigator.serviceWorker.register('/sw.js').then(function (reg) {
-      pushReg = reg;
-      // Already allowed: the sign-up check waits for the opening, so it never holds up the routine.
-      if (Notification.permission === 'granted') { afterOpening(function () { subscribe(reg); }); refreshPanel(); return; }
-      askForPush(reg, Notification.permission === 'denied');
-    }).catch(function () {});
+  // Inside the launcher (the site shows each app full screen in a frame named "osmosis-app:<n>") the app never
+  // asks: the launcher makes the page look like the home-screen app, yet a framed page can't get notifications, so
+  // the banner showed and could never work. Something unreadable about the frame counts as framed.
+  function framed() {
+    if (document.documentElement.classList.contains('osmosis-framed')) { return true; }
+    try { return /^osmosis-app:/.test(window.name) && window.top !== window.self; } catch (e) { return true; }
   }
 
-  // "Not now" holds for a week: the banner came back on every open, the "off in Settings" note too.
+  function setUpPush() {
+    if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
+    var granted = Notification.permission === 'granted';
+    if (granted) { holdForPanel(); }
+    var ready = navigator.serviceWorker.register('/sw.js');
+    ready.then(function (reg) {
+      pushReg = reg;
+      // Already allowed: the sign-up check waits for the opening, so it never holds up the routine.
+      if (Notification.permission === 'granted') { afterOpening(function () { subscribe(reg); }); refreshPanel(); }
+    }).catch(function () {});
+    // The ask shows at once, from the permission the page already knows, so it never pushes the page down late.
+    if (!granted && !framed()) { askForPush(ready, Notification.permission === 'denied'); }
+  }
+
+  // "Not now" holds for a week (this phone only): the banner came back on every open, the "off in Settings" note too.
   var LATER = 7 * 24 * 3600 * 1000;
   function askedLately() {
     try { return Date.now() - Number(localStorage.getItem('care-push-later') || 0) < LATER; } catch (e) { return false; }
   }
 
-  function askForPush(reg, denied) {
-    var box = $('pushask');
+  // "Turn on" says "Turning on…" while iOS asks; a sign-up that fails turns the line red with "Try again".
+  function askForPush(ready, denied, failed) {
+    var box = $('pushask'), on = $('pushon');
     if (askedLately()) { box.hidden = true; return; }
-    $('pushsay').textContent = denied
-      ? 'Notifications are off for Care. Turn them on in Settings › Notifications › Care.'
+    $('pushsay').textContent = failed ? 'Notifications did not turn on'
+      : denied ? 'Notifications are off for Care. Turn them on in Settings › Notifications › Care.'
       : "Get Care's reminders as quiet notifications.";
-    $('pushon').hidden = denied;
+    box.classList.toggle('bad', !!failed);
+    on.hidden = denied && !failed;
+    on.disabled = false;
+    on.textContent = failed ? 'Try again' : 'Turn on';
     box.hidden = false;
     $('pushlater').onclick = function () {
       box.hidden = true;
       try { localStorage.setItem('care-push-later', String(Date.now())); } catch (e) {}
     };
-    $('pushon').onclick = function () {
+    on.onclick = function () {
+      if (on.disabled) { return; }
+      on.disabled = true; on.textContent = 'Turning on…';
       // Straight from the tap, or iOS refuses to ask.
       Notification.requestPermission().then(function (p) {
-        if (p === 'granted') { box.hidden = true; subscribe(reg); } else { askForPush(reg, p === 'denied'); }
+        if (p !== 'granted') { return askForPush(ready, p === 'denied'); }
+        return ready.then(function (reg) { return subscribe(reg, true); })
+          .then(function () { box.hidden = true; refreshPanel(); }, function () { askForPush(ready, false, true); });
       });
     };
   }
 
   // Signing this phone up for reminders. Quiet: it is not a change (counting it as one threw away the routine's
-  // answer when the sign-up went first), and a failure says nothing, as the phone tries again next time.
+  // answer when the sign-up went first), and a failure says nothing, as the phone tries again next time; only the
+  // sign-up the owner asked for with "Turn on" (loud) passes a failure on, so the ask can say so.
   // Once a sign-up is told to the server, the next six hours of opens skip it: the server's key and the
   // phone's sign-up are remembered, so an open asks the server nothing about notifications.
   var SIGNED_UP = 'care-push-sent', TELL_EVERY = 6 * 3600 * 1000;
   function remembered() {
     try { return JSON.parse(localStorage.getItem(SIGNED_UP) || 'null'); } catch (e) { return null; }
   }
-  function subscribe(reg) {
+  function subscribe(reg, loud) {
     var told = remembered();
     return reg.pushManager.getSubscription().then(function (sub) {
       var key = sub && sub.options.applicationServerKey && told && told.key;
@@ -1877,7 +1898,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
             return had || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted });
           }).then(function (now) { return tellServer(now, answer.key); });
         });
-    }).catch(function () {});
+    }).catch(function (e) { if (loud) { throw e; } });
   }
   function tellServer(sub, key, retry) {
     return csrfToken(retry).then(function (token) {
@@ -1888,7 +1909,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }).then(function (r) {
       // A token from before a deploy: once more with a fresh one.
       if (r.status === 403 && !retry) { return tellServer(sub, key, true); }
-      if (!r.ok) { return; }
+      if (!r.ok) { throw new Error('not saved ' + r.status); }
       try { localStorage.setItem(SIGNED_UP, JSON.stringify({ endpoint: sub.endpoint, key: key, at: Date.now() })); } catch (e) {}
     });
   }
