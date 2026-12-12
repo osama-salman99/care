@@ -1060,10 +1060,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     about.appendChild(button('btn small', 'Change', 'Change ' + phase.name, function () { edit('phases', phase); }));
     page.appendChild(about);
 
-    var daily = [], needed = [];
+    var daily = [], needed = [], turns = {};
     var byDay = [[], [], [], [], [], [], []];
     data.routine.steps.forEach(function (s) {
       var days = (s.days || {})[planPhase];
+      // Steps that take turns (the shampoos) and those on their wash or rest days: by group, not by weekday.
+      var group = turnGroup(s);
+      if (group && !ended(s, data.today)) {
+        (turns[group] = turns[group] || { take: [], wash: [], rest: [] })[s.turns ? 'take' : s.withTurns ? 'wash' : 'rest'].push(s);
+        return;
+      }
       // No weekdays in any phase and no set dates: a step put on a day by hand, when needed.
       if (!(s.days && Object.keys(s.days).length) && !(s.on && s.on.length) && !ended(s, data.today)) {
         needed.push(s);
@@ -1096,6 +1102,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       page.appendChild(list);
     }
 
+    Object.keys(turns).forEach(function (g) {
+      var t = turns[g];
+      page.appendChild(el('h2', null, g));
+      // Each card says its place: which turn, every wash, or the rest days between.
+      var take = el('div', 'list');
+      t.take.forEach(function (s, i) { take.appendChild(planCard(s, 'Turn ' + (i + 1))); });
+      t.wash.forEach(function (s) { take.appendChild(planCard(s, 'Every wash')); });
+      t.rest.forEach(function (s) { take.appendChild(planCard(s, 'Rest days')); });
+      page.appendChild(take);
+    });
+
     page.appendChild(el('h2', null, 'Every day'));
     var every = el('div', 'list');
     daily.forEach(function (s) { every.appendChild(planCard(s)); });
@@ -1110,15 +1127,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     setup(page);
   }
 
+  function turnGroup(s) { return (s.turns || s.withTurns || s.betweenTurns || '').trim(); }
+
   // A step as a card on Plan: its name and when in the day, opening it to change it.
-  function planCard(s) {
+  function planCard(s, place) {
     var card = el('div', 'card ' + areaClass(s.area));
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', s.title));
     var sub = el('div', 'sub');
     var m = data.routine.moments.filter(function (x) { return x.id === s.moment; })[0];
-    // Just when; the colour already says which body part.
-    if (m) { sub.appendChild(el('span', 'area', m.name)); }
+    // Just when (or its place among steps taking turns); the colour already says which body part.
+    if (place || m) { sub.appendChild(el('span', 'area', place || m.name)); }
     if (s.until) { sub.appendChild(endChip(s.until)); }
     grow.appendChild(sub);
     grow.setAttribute('role', 'button');

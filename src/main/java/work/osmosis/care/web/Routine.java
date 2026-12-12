@@ -16,10 +16,16 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+import work.osmosis.care.domain.Added;
+import work.osmosis.care.domain.AddedRepository;
 import work.osmosis.care.domain.RoutinePart;
 import work.osmosis.care.domain.RoutinePartRepository;
 import work.osmosis.care.domain.StepVersion;
+import work.osmosis.care.domain.Skip;
+import work.osmosis.care.domain.SkipRepository;
 import work.osmosis.care.domain.StepVersionRepository;
+import work.osmosis.care.domain.Tick;
+import work.osmosis.care.domain.TickRepository;
 
 /**
  * The routine, all of it in the database: one row per kind of item (products, phases, times of day …, see
@@ -38,6 +44,12 @@ public class Routine {
     private final JsonNode seed;
     private final StepVersionRepository versions;
     private final RoutinePartRepository parts;
+    private final TickRepository ticks;
+    private final SkipRepository skips;
+    private final AddedRepository added;
+
+    /** How far back what was done counts for steps that take turns: which one waited longest, when the last wash was. */
+    static final int TURNS_BACK = 60;
 
     /** As last read: each kind's items, and each step's versions, oldest first, in the routine's order. */
     private volatile Snapshot read;
@@ -48,13 +60,18 @@ public class Routine {
     private record Snapshot(Map<String, JsonNode> parts, Map<String, List<Version>> steps) {}
 
     @Autowired
-    public Routine(StepVersionRepository versions, RoutinePartRepository parts) throws IOException {
-        this(versions, parts, "/routine.json");
+    public Routine(StepVersionRepository versions, RoutinePartRepository parts, TickRepository ticks,
+                   SkipRepository skips, AddedRepository added) throws IOException {
+        this(versions, parts, ticks, skips, added, "/routine.json");
     }
 
-    Routine(StepVersionRepository versions, RoutinePartRepository parts, String resource) throws IOException {
+    Routine(StepVersionRepository versions, RoutinePartRepository parts, TickRepository ticks, SkipRepository skips,
+            AddedRepository added, String resource) throws IOException {
         this.versions = versions;
         this.parts = parts;
+        this.ticks = ticks;
+        this.skips = skips;
+        this.added = added;
         try (InputStream in = Routine.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException(resource + " is missing from the build");
@@ -266,13 +283,89 @@ public class Routine {
         return s.has("until") && day.isAfter(LocalDate.parse(s.path("until").asString()));
     }
 
-    /** The steps that fall on a day, in the routine's order. */
+    /** The steps that fall on a day, in the routine's order, with that day taken as today. */
     public List<String> due(LocalDate day) {
-        return due(day, Set.of());
+        return due(day, Set.of(), day);
     }
 
     /** The same, with the steps put on that day by hand among them, still in the routine's order. */
-    public List<String> due(LocalDate day, Set<String> extra) {
+    public List<String> due(LocalDate day, Set<String> extra, LocalDate today) {
+        return due(day, day, today, Map.of(day, extra)).getOrDefault(day, List.of());
+    }
+
+    /**
+     * The steps that fall on each day from one day to another, the days before the routine began left out. Steps
+     * that take turns (see {@link Turns}) follow what was done up to today; the others fall on their weekdays or dates.
+     */
+    public Map<LocalDate, List<String>> due(LocalDate from, LocalDate to, LocalDate today, Map<LocalDate, Set<String>> extraOn) {
+        Map<String, Map<LocalDate, Set<String>>> plans = turnPlans(from, to, today);
+        Map<LocalDate, List<String>> out = new LinkedHashMap<>();
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            if (phase(d) != null) {
+                out.put(d, dueOn(d, extraOn.getOrDefault(d, Set.of()), plans));
+            }
+        }
+        return out;
+    }
+
+    /** The group a step takes turns in, is done on the wash days of, or on the rest days of; "" for none. */
+    private static String group(JsonNode s) {
+        for (String f : List.of("turns", "withTurns", "betweenTurns")) {
+            if (!s.path(f).asString("").isBlank()) {
+                return s.path(f).asString().trim();
+            }
+        }
+        return "";
+    }
+
+    private Map<String, Map<LocalDate, Set<String>>> turnPlans(LocalDate from, LocalDate to, LocalDate today) {
+        Map<String, Set<String>> ever = new LinkedHashMap<>();
+        for (Map.Entry<String, List<Version>> e : read().steps().entrySet()) {
+            for (Version v : e.getValue()) {
+                String g = v.step().path("turns").asString("").trim();
+                if (!g.isEmpty()) {
+                    ever.computeIfAbsent(g, k -> new LinkedHashSet<>()).add(e.getKey());
+                }
+            }
+        }
+        Map<String, Map<LocalDate, Set<String>>> plans = new LinkedHashMap<>();
+        if (ever.isEmpty()) {
+            return plans;
+        }
+        LocalDate start = from.minusDays(TURNS_BACK);
+        Map<LocalDate, Set<String>> done = new LinkedHashMap<>(), skipped = new LinkedHashMap<>(), put = new LinkedHashMap<>();
+        for (Tick t : ticks.findByDoneOnGreaterThanEqualOrderByDoneOnAscTickedAtAsc(start)) {
+            done.computeIfAbsent(t.getDoneOn(), k -> new LinkedHashSet<>()).add(t.getStepId());
+        }
+        for (Skip k : skips.findBySkippedOnGreaterThanEqual(start)) {
+            skipped.computeIfAbsent(k.getSkippedOn(), x -> new LinkedHashSet<>()).add(k.getStepId());
+        }
+        for (Added a : added.findByAddedOnGreaterThanEqual(start)) {
+            put.computeIfAbsent(a.getAddedOn(), x -> new LinkedHashSet<>()).add(a.getStepId());
+        }
+        Turns.History history = new Turns.History(done, skipped, put);
+        for (Map.Entry<String, Set<String>> g : ever.entrySet()) {
+            plans.put(g.getKey(), Turns.plan(start, from, to, today, d -> members(g.getKey(), d), g.getValue(), history));
+        }
+        return plans;
+    }
+
+    /** The steps taking turns in a group on a day, in the routine's order; none on a day outside the routine. */
+    private List<String> members(String group, LocalDate day) {
+        List<String> out = new ArrayList<>();
+        if (phase(day) == null) {
+            return out;
+        }
+        for (String id : read().steps().keySet()) {
+            JsonNode s = step(id, day);
+            if (s != null && !ended(s, day) && group.equals(s.path("turns").asString("").trim())) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    private List<String> dueOn(LocalDate day, Set<String> extra, Map<String, Map<LocalDate, Set<String>>> plans) {
         String phase = phase(day);
         List<String> out = new ArrayList<>();
         if (phase == null) {
@@ -285,7 +378,14 @@ public class Routine {
                 continue;
             }
             boolean on = false;
-            if (s.path("on").size() > 0) {
+            Set<String> wash = plans.getOrDefault(group(s), Map.of()).get(day);
+            if (wash != null && s.has("turns")) {
+                on = wash.contains(id);
+            } else if (wash != null && s.has("withTurns")) {
+                on = !wash.isEmpty();
+            } else if (wash != null && s.has("betweenTurns")) {
+                on = wash.isEmpty();
+            } else if (s.path("on").size() > 0) {
                 for (JsonNode d : s.path("on")) {
                     on |= d.asString().equals(day.toString());
                 }

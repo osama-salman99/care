@@ -112,12 +112,8 @@ public class ApiController {
         Map<LocalDate, Set<String>> extraOn = extra.stream()
                 .collect(Collectors.groupingBy(Added::getAddedOn, Collectors.mapping(Added::getStepId, Collectors.toSet())));
         List<Map<String, Object>> days = new ArrayList<>();
-        for (LocalDate d = today.minusDays(DAYS_BACK); !d.isAfter(today.plusDays(DAYS_AHEAD)); d = d.plusDays(1)) {
-            String phase = routine.phase(d);
-            if (phase != null) {
-                days.add(Map.of("date", d.toString(), "phase", phase, "due", routine.due(d, extraOn.getOrDefault(d, Set.of()))));
-            }
-        }
+        routine.due(today.minusDays(DAYS_BACK), today.plusDays(DAYS_AHEAD), today, extraOn).forEach((d, due) ->
+                days.add(Map.of("date", d.toString(), "phase", routine.phase(d), "due", due)));
         out.put("days", days);
         out.put("added", extra.stream()
                 .map(a -> Map.of("date", a.getAddedOn().toString(), "step", a.getStepId()))
@@ -195,7 +191,7 @@ public class ApiController {
         boolean on = !Boolean.FALSE.equals(body.get("added"));
         var existing = added.findByAddedOnAndStepId(date, id);
         if (on && existing.isEmpty()) {
-            if (routine.due(date).contains(id)) {
+            if (routine.due(date, Set.of(), today()).contains(id)) {
                 throw bad("That step is already on that day.");
             }
             added.save(new Added(date, id));

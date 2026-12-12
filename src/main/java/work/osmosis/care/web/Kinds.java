@@ -89,6 +89,10 @@ public final class Kinds {
                     Field.of("days", "Days", Type.DAYS),
                     Field.of("on", "Only on these days", Type.DATES).saying("In place of the weekdays."),
                     Field.of("until", "Last day", Type.DATE).notBeforeYesterday().saying("Empty: no end."),
+                    Field.text("turns", "Takes turns in", 30, false)
+                            .saying("Steps with the same name here take turns, in place of the weekdays: one wash, then a rest day or two."),
+                    Field.text("withTurns", "On every wash day of", 30, false).saying("Like conditioner after any shampoo."),
+                    Field.text("betweenTurns", "On every rest day of", 30, false).saying("Like water between shampoos."),
                     Field.ref("area", "Body part", "areas", true),
                     Field.ref("product", "Product", "products", false),
                     Field.text("minutes", "How long", 20, false),
