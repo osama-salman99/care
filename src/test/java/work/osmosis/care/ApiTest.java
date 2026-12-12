@@ -31,6 +31,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -344,6 +345,20 @@ class ApiTest {
                 .andExpect(jsonPath("$.ticks", hasSize(1)));
         mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"moisturise-the-cat\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aSkippedWashStaysOnTheDaySkippedAndMovesToTomorrow() throws Exception {
+        for (String body : List.of("{\"id\":\"scrub\",\"turns\":\"Wash\"}", "{\"id\":\"mask\",\"turns\":\"Wash\"}",
+                "{\"id\":\"conditioner\",\"withTurns\":\"Wash\"}", "{\"id\":\"water\",\"betweenTurns\":\"Wash\"}")) {
+            mvc.perform(json(put("/api/routine/steps"), body)).andExpect(status().isOk());
+        }
+        LocalDate monday = LocalDate.of(2026, 9, 14), tuesday = monday.plusDays(1);
+        assertThat(routine.due(monday)).contains("scrub", "conditioner").doesNotContain("mask", "water");
+        mvc.perform(json(put("/api/skips"), "{\"date\":\"2026-09-14\",\"step\":\"scrub\"}")).andExpect(status().isOk());
+        // Still listed today, so it shows as skipped and can be put back; no wash today, so water and no conditioner.
+        assertThat(routine.due(monday, Set.of(), monday)).contains("scrub", "water").doesNotContain("conditioner", "mask");
+        assertThat(routine.due(tuesday, Set.of(), monday)).contains("scrub", "conditioner").doesNotContain("water");
     }
 
     @Test

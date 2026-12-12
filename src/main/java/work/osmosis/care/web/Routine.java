@@ -298,7 +298,7 @@ public class Routine {
      * that take turns (see {@link Turns}) follow what was done up to today; the others fall on their weekdays or dates.
      */
     public Map<LocalDate, List<String>> due(LocalDate from, LocalDate to, LocalDate today, Map<LocalDate, Set<String>> extraOn) {
-        Map<String, Map<LocalDate, Set<String>>> plans = turnPlans(from, to, today);
+        TurnPlans plans = turnPlans(from, to, today);
         Map<LocalDate, List<String>> out = new LinkedHashMap<>();
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
             if (phase(d) != null) {
@@ -318,7 +318,13 @@ public class Routine {
         return "";
     }
 
-    private Map<String, Map<LocalDate, Set<String>>> turnPlans(LocalDate from, LocalDate to, LocalDate today) {
+    /**
+     * Each group's plan by day, and the steps ticked or skipped on each day: a step of a group stays listed on a day
+     * it was ticked or skipped, so a skipped wash still shows as skipped (and can be put back) while it moves on.
+     */
+    private record TurnPlans(Map<String, Map<LocalDate, Set<String>>> byGroup, Map<LocalDate, Set<String>> marked) {}
+
+    private TurnPlans turnPlans(LocalDate from, LocalDate to, LocalDate today) {
         Map<String, Set<String>> ever = new LinkedHashMap<>();
         for (Map.Entry<String, List<Version>> e : read().steps().entrySet()) {
             for (Version v : e.getValue()) {
@@ -330,7 +336,7 @@ public class Routine {
         }
         Map<String, Map<LocalDate, Set<String>>> plans = new LinkedHashMap<>();
         if (ever.isEmpty()) {
-            return plans;
+            return new TurnPlans(plans, Map.of());
         }
         LocalDate start = from.minusDays(TURNS_BACK);
         Map<LocalDate, Set<String>> done = new LinkedHashMap<>(), skipped = new LinkedHashMap<>(), put = new LinkedHashMap<>();
@@ -347,7 +353,11 @@ public class Routine {
         for (Map.Entry<String, Set<String>> g : ever.entrySet()) {
             plans.put(g.getKey(), Turns.plan(start, from, to, today, d -> members(g.getKey(), d), g.getValue(), history));
         }
-        return plans;
+        Map<LocalDate, Set<String>> marked = new LinkedHashMap<>();
+        for (Map<LocalDate, Set<String>> m : List.of(done, skipped)) {
+            m.forEach((d, ids) -> marked.computeIfAbsent(d, x -> new LinkedHashSet<>()).addAll(ids));
+        }
+        return new TurnPlans(plans, marked);
     }
 
     /** The steps taking turns in a group on a day, in the routine's order; none on a day outside the routine. */
@@ -365,7 +375,7 @@ public class Routine {
         return out;
     }
 
-    private List<String> dueOn(LocalDate day, Set<String> extra, Map<String, Map<LocalDate, Set<String>>> plans) {
+    private List<String> dueOn(LocalDate day, Set<String> extra, TurnPlans plans) {
         String phase = phase(day);
         List<String> out = new ArrayList<>();
         if (phase == null) {
@@ -378,8 +388,10 @@ public class Routine {
                 continue;
             }
             boolean on = false;
-            Set<String> wash = plans.getOrDefault(group(s), Map.of()).get(day);
-            if (wash != null && s.has("turns")) {
+            Set<String> wash = plans.byGroup().getOrDefault(group(s), Map.of()).get(day);
+            if (wash != null && plans.marked().getOrDefault(day, Set.of()).contains(id)) {
+                on = true;
+            } else if (wash != null && s.has("turns")) {
                 on = wash.contains(id);
             } else if (wash != null && s.has("withTurns")) {
                 on = !wash.isEmpty();
