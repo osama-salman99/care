@@ -2,7 +2,7 @@
 
 Taking care of yourself, day by day: medicine and vitamins, teeth, scalp, hair and skin. What to do, when, with what, and whether it is working.
 
-It runs at `care.<your domain>`, behind the sign-in of [auth-core](https://github.com/osama-salman99/auth-core).
+It runs at `care.<your domain>`, behind the sign-in of [auth-core](https://github.com/<owner>/auth-core).
 
 Who may do what: the owner everything; anyone else only what the sign-in service gives them. Any `care:`
 privilege opens the page; `care:view` reads the routine, what Cart holds of it and the notification key,
@@ -10,7 +10,7 @@ privilege opens the page; `care:view` reads the routine, what Cart holds of it a
 notification sign-up, and "Add to Cart" (only the routine's own products, onto Cart's "Care" list).
 Someone holding no `care:` privilege sees a "no access" page. The service worker, manifest and icons stay public.
 
-## How it works
+## What it does
 
 - **The whole routine lives in the database** and is changed on the page, never by a deploy. Under the Plan,
   "Routine setup" lists every part of it: steps, products, phases, times of day, body parts, check-in questions,
@@ -58,10 +58,20 @@ Someone holding no `care:` privilege sees a "no access" page. The service worker
   the first; a step marked as a check shows the same.
 - **Plan** shows a whole week of either phase; **Products** what to buy and what is at home; a product ticked off in Cart counts as at home.
 
+## How it works
+
+A Spring Boot service (Java 25) with a plain web page and a service worker, so it installs as a
+home-screen app. The routine, ticks, check-ins and phone sign-ups are kept in PostgreSQL. It talks to
+the sign-in service (osmosis-auth) to check every login, to Cart for "Add to Cart", to Apple's or
+another browser's push service for notifications, and, if a place is set, to Open-Meteo (no key) for
+the weather tip. The key that signs notifications is made on first start and kept in the database.
+
 ## Running
 
 Java 25 and Spring Boot 4, with auth-core and version-core as submodules (`git clone --recurse-submodules`). Build
-with `./gradlew clean build --parallel`; the tests use an in-memory database. A new Care starts with a made-up
+with `./gradlew clean build --parallel`; the tests use an in-memory database. To start it, give it a
+PostgreSQL database and the settings below, then run `java -jar build/libs/care-1.0.0.jar`. Signing in
+needs osmosis-auth running too; its README shows how to run the sign-in and the apps on one machine. A new Care starts with a made-up
 routine (`src/main/resources/routine.json`): change it on the page.
 
 Settings, as environment variables:
@@ -76,9 +86,17 @@ Settings, as environment variables:
 | `CARE_REMINDERS_NTFY_URL` | Optional: an ntfy topic for reminders while no phone has signed up for notifications |
 | `CARE_CART_URL` | Cart's address (default `http://127.0.0.1:8280`) |
 | `CARE_CART_PORT_FILE` | Optional: a file holding the port of the Cart copy that is serving |
+| `CARE_SITE_URL` | Optional: the app's own address, for links in notifications (default `https://care.<domain>`) |
+| `CARE_REMINDERS_CHECKIN` | Time of the Sunday check-in reminder (default `19:00`; also changeable on the page) |
+| `CARE_REMINDERS_ENABLED`, `CARE_WEATHER_ENABLED` | Set to `false` to turn reminders or the weather tip off (default `true`) |
+| `OSMOSIS_AUTH_URL` | Optional: where the sign-in page is, when not at `https://auth.<domain>/` |
 
 There is no signing key or owner name to set: every login is checked by asking the sign-in service on the same
 machine (`127.0.0.1:8209`).
 
 The app listens on 127.0.0.1:8290 with its health check on 8291; put a web server with TLS in front.
 Pushes to `master` build a release.
+
+## Licence
+
+MIT, see LICENSE.
