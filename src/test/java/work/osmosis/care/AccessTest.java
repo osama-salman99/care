@@ -38,7 +38,6 @@ import work.osmosis.care.web.ApiController;
  * Each test uses its own guest name, because the wall remembers the sign-in service's answer for 15 seconds.
  */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + AccessTest.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         // No scheduler, no weather and no Cart during tests: nothing leaves the machine.
@@ -51,7 +50,7 @@ import work.osmosis.care.web.ApiController;
 class AccessTest {
 
     static final String KEY = "access-test-key";
-    static final FakeAuthServer AUTH = FakeAuthServer.start();
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
 
     @DynamicPropertySource
     static void lookup(DynamicPropertyRegistry registry) {
@@ -108,7 +107,7 @@ class AccessTest {
     }
 
     @Test
-    void theOwnerGetsEverythingWithoutAskingOsmosisAuth() throws Exception {
+    void theOwnerGetsEverythingOnceOsmosisAuthSaysSo() throws Exception {
         mvc.perform(page("/", owner())).andExpect(status().isOk());
         mvc.perform(page("/index.html", owner())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<title>Care</title>")));
@@ -121,7 +120,7 @@ class AccessTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ticks", hasSize(1)));
         mvc.perform(change(put("/api/ticks"), owner(), TICK.formatted(false)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ticks", hasSize(0)));
-        assertThat(AUTH.hits("owner")).isZero();
+        assertThat(AUTH.hits("owner")).isPositive();
     }
 
     @Test

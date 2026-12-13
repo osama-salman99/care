@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,7 +53,6 @@ import work.osmosis.care.web.ApiController;
 import work.osmosis.care.web.Routine;
 
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=test-signing-key",
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         // No scheduler, no weather and no Cart during tests: nothing leaves the machine.
@@ -61,6 +63,18 @@ import work.osmosis.care.web.Routine;
 })
 @AutoConfigureMockMvc
 class ApiTest {
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start("test-signing-key");
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     /** Monday of week 2 of the treatment phase, mid-morning in Amsterdam. */
     static final ZonedDateTime MONDAY = ZonedDateTime.of(2026, 9, 14, 10, 0, 0, 0, Reminders.HOME);

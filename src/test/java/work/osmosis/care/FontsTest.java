@@ -9,17 +9,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The page loads its font from here, never from Google, and the font file may be kept for a year. */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + FontsTest.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "care.reminders.enabled=false",
@@ -31,6 +33,18 @@ import org.springframework.test.web.servlet.MockMvc;
 class FontsTest {
 
     static final String KEY = "fonts-test-signing-key-0123456789";
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
             SsoCookie.mint(KEY, "owner", System.currentTimeMillis() / 1000 + 3600));

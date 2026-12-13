@@ -8,31 +8,44 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The page may be kept in the browser's back/forward cache (private, no-cache: still checked with the server,\n * and kept by the phone only), and the sign-in's redirect is never kept,
+ * The page may be kept in the browser's back/forward cache (private, no-cache: still checked with the server,
+ * and kept by the phone only), and the sign-in's redirect is never kept,
  * so coming back to the app shows the page where it was left. Its stylesheets, script and the API keep no-store.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + PageCacheTest.KEY,
-        "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "care.reminders.enabled=false",
         "care.weather.enabled=false",
         "care.cart.url=http://127.0.0.1:1",
-        "care.cart.port-file=/nonexistent",
-        // The owner needs no lookup, so the login service is never reached.
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
+        "care.cart.port-file=/nonexistent"
 })
 @AutoConfigureMockMvc
 class PageCacheTest {
 
     static final String KEY = "cache-test-key";
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     @Autowired private MockMvc mvc;
 

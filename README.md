@@ -51,7 +51,8 @@ Someone holding no `care:` privilege sees a "no access" page. The service worker
   can get notifications. Whether the text shows on the lock screen is the phone's setting (Settings › Notifications
   › Care › Show Previews › When Unlocked).
 - **Running low / Add to Cart** puts the product on a "Care" list in Cart (the shopping-list app), with the shop name as
-  its note. Care signs itself in to Cart with the shared signing key; the list is made if it isn't there.
+  its note. Care passes your own login on to Cart, which checks it with the sign-in service as for any visit; the
+  list is made if it isn't there.
 - **Check-in**: once a week, each of the routine's problems (five in the starter routine) rated None / A little /
   Some / A lot. Below it, every week as a row of dots per problem, and whether the latest week is better or worse than
   the first; a step marked as a check shows the same.
@@ -68,8 +69,6 @@ Settings, as environment variables:
 | Setting | What it is |
 |---|---|
 | `BASE_DOMAIN` | Your domain; the page is `care.<domain>`, the sign-in `auth.<domain>` |
-| `ADMIN_USERNAME` | The owner's login name (Care signs in to Cart as the owner) |
-| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
 | `CARE_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/care`) |
 | `CARE_DB_USER`, `CARE_DB_PASSWORD` | Its login (user default `care`) |
 | `CARE_ZONE` | The time zone of the routine's times, as `Europe/Amsterdam` (default: the server's) |
@@ -77,6 +76,9 @@ Settings, as environment variables:
 | `CARE_REMINDERS_NTFY_URL` | Optional: an ntfy topic for reminders while no phone has signed up for notifications |
 | `CARE_CART_URL` | Cart's address (default `http://127.0.0.1:8280`) |
 | `CARE_CART_PORT_FILE` | Optional: a file holding the port of the Cart copy that is serving |
+
+There is no signing key or owner name to set: every login is checked by asking the sign-in service on the same
+machine (`127.0.0.1:8209`).
 
 The app listens on 127.0.0.1:8290 with its health check on 8291; put a web server with TLS in front.
 Pushes to `master` build a release.

@@ -1,6 +1,7 @@
 package work.osmosis.care.web;
 
 import eu.osmosis.auth.core.RequiresPrivilege;
+import eu.osmosis.auth.core.SsoCookie;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -256,10 +258,10 @@ public class ApiController {
      */
     @GetMapping("/api/cart")
     @RequiresPrivilege("care:view")
-    public Map<String, Object> inCart() {
+    public Map<String, Object> inCart(@CookieValue(name = SsoCookie.NAME, required = false) String sso) {
         CartClient.Shopping shop;
         try {
-            shop = cart.shopping();
+            shop = cart.shopping(sso);
         } catch (Exception e) {
             log.warn("Could not read Cart: {}", e.toString());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Cart could not be reached.");
@@ -282,7 +284,8 @@ public class ApiController {
      * products, by name, onto the one Care list, so care:edit (the class's) is enough.
      */
     @PostMapping("/api/cart")
-    public Map<String, Object> toCart(@RequestBody Map<String, Object> body) {
+    public Map<String, Object> toCart(@RequestBody Map<String, Object> body,
+                                      @CookieValue(name = SsoCookie.NAME, required = false) String sso) {
         JsonNode product = null;
         for (JsonNode p : routine.products()) {
             if (p.path("id").asString().equals(body.get("product"))) {
@@ -294,7 +297,7 @@ public class ApiController {
         }
         String note = product.has("shop") ? product.path("shop").asString() : null;
         try {
-            cart.add(product.path("name").asString(), note);
+            cart.add(sso, product.path("name").asString(), note);
         } catch (Exception e) {
             log.warn("Could not add {} to Cart: {}", product.path("id").asString(), e.toString());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Cart could not be reached. Try again in a minute.");

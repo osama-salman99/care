@@ -18,9 +18,10 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Puts a product that is running low on Cart's shopping list, on the list named in
- * {@code care.cart.list} (made the first time). Cart sits behind the same login wall, so this signs in
- * the way the wall itself does: a ten-minute login cookie made with the shared signing key, then Cart's
- * own CSRF token, which belongs to the session the first request opens.
+ * {@code care.cart.list} (made the first time). Cart sits behind the same login wall, and Care only ever
+ * calls it while someone is using Care, so it passes on that person's own login cookie (and nothing else):
+ * Cart asks the sign-in service about it as it does for any visit. Changes also carry Cart's own CSRF token,
+ * which belongs to the session the first request opens.
  */
 @Component
 public class CartClient {
@@ -28,21 +29,15 @@ public class CartClient {
     private final String base;
     private final Path portFile;
     private final String listName;
-    private final String key;
-    private final String owner;
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public CartClient(@Value("${care.cart.url}") String base,
                       @Value("${care.cart.list}") String listName,
-                      @Value("${care.cart.port-file:}") String portFile,
-                      @Value("${SSO_SIGNING_KEY:}") String key,
-                      @Value("${osmosis.auth.username:${ADMIN_USERNAME:}}") String owner) {
-        this.owner = owner;
+                      @Value("${care.cart.port-file:}") String portFile) {
         this.base = base;
         this.portFile = Path.of(portFile);
         this.listName = listName;
-        this.key = key;
     }
 
     public String listName() { return listName; }
@@ -56,9 +51,17 @@ public class CartClient {
         }
     }
 
-    /** Adds {title, note} to Cart's list; throws when Cart can't be reached or refuses. */
-    public void add(String title, String note) throws Exception {
-        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, owner, System.currentTimeMillis() / 1000 + 600);
+    /** Only the login cookie of the person using Care goes to Cart, never their other cookies. */
+    private static String login(String sso) {
+        if (sso == null || sso.isBlank() || sso.contains(";")) {
+            throw new IllegalStateException("No login to pass on to Cart");
+        }
+        return SsoCookie.NAME + "=" + sso;
+    }
+
+    /** Adds {title, note} to Cart's list as the person whose login cookie {@code sso} is; throws when Cart can't be reached or refuses. */
+    public void add(String sso, String title, String note) throws Exception {
+        String cookie = login(sso);
         HttpResponse<String> csrfRes = send(HttpRequest.newBuilder(URI.create(base() + "/api/csrf")).header("Cookie", cookie).GET(), "the token");
         String session = csrfRes.headers().allValues("Set-Cookie").stream()
                 .map(c -> c.split(";", 2)[0]).filter(c -> c.startsWith("JSESSIONID=")).findFirst().orElse(null);
@@ -86,9 +89,9 @@ public class CartClient {
     /** Item names in Cart, lower-cased: what is still to buy, and what was bought and isn't on a list again. */
     public record Shopping(Set<String> open, Set<String> bought) {}
 
-    /** What Cart holds, on any list; throws when Cart can't be reached. */
-    public Shopping shopping() throws Exception {
-        String cookie = SsoCookie.NAME + "=" + SsoCookie.mint(key, owner, System.currentTimeMillis() / 1000 + 600);
+    /** What Cart holds, on any list, as the person whose login cookie {@code sso} is; throws when Cart can't be reached or refuses. */
+    public Shopping shopping(String sso) throws Exception {
+        String cookie = login(sso);
         Set<String> open = new HashSet<>();
         Set<String> bought = new HashSet<>();
         for (JsonNode i : json.readTree(send(get("/api/cart", cookie), "the lists").body()).path("items")) {

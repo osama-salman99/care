@@ -12,12 +12,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class CartClientTest {
+
+    /** A made-up login cookie value, as the person using Care sent it. */
+    static final String LOGIN = "b3duZXI6NDEwMjQ0NDgwMDpmYWtl";
 
     @Test
     void asksTheCopyOfCartThatIsServing(@TempDir Path dir) throws Exception {
@@ -32,22 +34,20 @@ class CartClientTest {
         serving.start();
         try {
             Path portFile = Files.writeString(dir.resolve("cart.port"), serving.getAddress().getPort() + "\n");
-            CartClient cart = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), "test-key", "owner");
-            assertThat(cart.shopping().open()).containsExactly("argan hair oil");
+            CartClient cart = new CartClient("http://127.0.0.1:1", "Care", portFile.toString());
+            assertThat(cart.shopping(LOGIN).open()).containsExactly("argan hair oil");
         } finally {
             serving.stop(0);
         }
     }
 
     /**
-     * Cart's wall lets a v1 cookie on the owner's name straight in with every privilege, without asking
-     * the sign-in service; any other cookie gets nothing. This fake Cart judges Care's cookie with the same check
-     * (SsoCookie.verify) and wants Cart's CSRF token and session on the changes, so Care's calls are the
-     * ones the privilege wall still lets through.
+     * Care holds no signing key: it passes on the login cookie of the person using it, and nothing else, and
+     * Cart's wall asks the sign-in service about it. This fake Cart lets only that one login in, wants exactly
+     * that cookie (plus Cart's own session) and Cart's CSRF token on the changes.
      */
     @Test
-    void addsAsTheOwnerWhomCartsWallLetsThrough(@TempDir Path dir) throws Exception {
-        String key = "cart-client-test-key";
+    void addsAsThePersonUsingCareWithOnlyTheirLogin(@TempDir Path dir) throws Exception {
         List<String> calls = new CopyOnWriteArrayList<>();
         List<String> bodies = new CopyOnWriteArrayList<>();
         HttpServer cart = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -56,7 +56,9 @@ class CartClientTest {
             String route = x.getRequestMethod() + " " + x.getRequestURI().getPath();
             calls.add(route);
             String cookies = String.valueOf(x.getRequestHeaders().getFirst("Cookie"));
-            if (!owner(key, cookies)) {
+            List<String> sent = List.of(cookies.split(";\\s*"));
+            if (!sent.contains(SsoCookie.NAME + "=" + LOGIN) || !List.of(SsoCookie.NAME + "=" + LOGIN, "JSESSIONID=cart-session")
+                    .containsAll(sent)) {
                 answer(x, 403, "{\"error\":\"no access\"}");
                 return;
             }
@@ -84,32 +86,25 @@ class CartClientTest {
         cart.start();
         try {
             Path portFile = Files.writeString(dir.resolve("cart.port"), cart.getAddress().getPort() + "\n");
-            CartClient client = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), key, "owner");
-            client.add("Hand cream", "Pharmacy");
+            CartClient client = new CartClient("http://127.0.0.1:1", "Care", portFile.toString());
+            client.add(LOGIN, "Hand cream", "Pharmacy");
             assertThat(calls).containsExactly("GET /api/csrf", "GET /api/cart", "POST /api/categories", "POST /api/items");
             assertThat(bodies).hasSize(2);
             assertThat(bodies.get(0)).contains("\"name\":\"Care\"");
             assertThat(bodies.get(1)).contains("\"title\":\"Hand cream\"", "\"categoryId\":7", "\"note\":\"Pharmacy\"");
-            assertThat(client.shopping().open()).isEmpty();
+            assertThat(client.shopping(LOGIN).open()).isEmpty();
 
-            // The same calls with a key Cart does not share are refused, so the checks above are real.
-            CartClient stranger = new CartClient("http://127.0.0.1:1", "Care", portFile.toString(), "another-key", "owner");
-            assertThatThrownBy(() -> stranger.add("Hand cream", "Pharmacy")).hasMessageContaining("403");
-            assertThatThrownBy(stranger::shopping).hasMessageContaining("403");
+            // Another login Cart does not accept is refused, so the checks above are real.
+            assertThatThrownBy(() -> client.add("c29tZW9uZS1lbHNl", "Hand cream", "Pharmacy")).hasMessageContaining("403");
+            assertThatThrownBy(() -> client.shopping("c29tZW9uZS1lbHNl")).hasMessageContaining("403");
+            // No login, or a value that would smuggle in other cookies, never reaches Cart.
+            int before = calls.size();
+            assertThatThrownBy(() -> client.shopping(null)).hasMessageContaining("No login");
+            assertThatThrownBy(() -> client.add(LOGIN + "; JSESSIONID=x", "Hand cream", null)).hasMessageContaining("No login");
+            assertThat(calls).hasSize(before);
         } finally {
             cart.stop(0);
         }
-    }
-
-    private static boolean owner(String key, String cookies) {
-        for (String c : cookies.split(";\\s*")) {
-            if (c.startsWith(SsoCookie.NAME + "=")) {
-                Optional<SsoCookie.Identity> who = SsoCookie.verify(key, "owner",
-                        c.substring(SsoCookie.NAME.length() + 1), System.currentTimeMillis() / 1000);
-                return who.map(SsoCookie.Identity::owner).orElse(false);
-            }
-        }
-        return false;
     }
 
     private static void answer(HttpExchange x, int status, String body) throws IOException {
