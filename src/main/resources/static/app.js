@@ -471,7 +471,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     [].slice.call(page.children).forEach(function (k) {
       if (!blocks.length || k.tagName === 'H2' || k.tagName === 'SECTION') { blocks.push({ els: [], h: 0 }); }
       var b = blocks[blocks.length - 1], open = 0;
-      k.querySelectorAll('.detail').forEach(function (d) { open += d.offsetHeight; });
+      k.querySelectorAll('.detail').forEach(function (d) { open += d.offsetHeight + 12; });   // with the margins around it
       b.els.push(k);
       b.h += k.offsetHeight - open + (k.tagName === 'H2' ? 40 : 10);
     });
