@@ -798,8 +798,23 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     #page > .ghost > * { width: calc((100% - 24px) / 2); }
 }
 @media (min-width: 1120px) {
-    /* From here the page runs to the screen's edges; the columns stretch. */
+    /* From here the page runs to the screen's edges; the columns stretch. Everything fixed is in one row at the top:
+       the name, the sections and, on the right, the days. Nothing floats over the steps. */
     .wrap { max-width: none; }
+    .bar { display: grid; grid-template-columns: 1fr minmax(0, 640px); align-items: center; }
+    .week { margin-top: 0; width: min(100%, 100vw / var(--z) - 680px); justify-self: end; }
+    .bar .notice, .bar .pushask { grid-column: 1 / -1; justify-self: start; }
+    .dock { left: calc(152px + env(safe-area-inset-left)); bottom: auto; transform: none;
+        top: calc(clamp(14px, 4vw / var(--z), 32px) + 6px + env(safe-area-inset-top)); }
+    .dt { grid-auto-flow: column; align-items: center; gap: 7px; min-width: 0; height: 46px; padding: 0 14px; font-size: 14px; }
+    .dt svg { width: 20px; height: 20px; }
+    .dt.due::after { top: 9px; left: 26px; }
+    #page { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    /* A form runs down two columns instead of one long one beside an empty half. */
+    .solo { max-width: 1400px; }
+    .editor { display: block; columns: 2; column-gap: 32px; padding: 18px 20px; }
+    .editor .efield { break-inside: avoid; margin-bottom: 12px; }
+    .editor .askbtns { column-span: all; justify-content: flex-end; }
     #page.tiles .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #page > .ghost > * { width: calc((100% - 48px) / 3); }
 }
@@ -818,3 +833,77 @@ html { --z: 1; }
 @media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
 @media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
 @media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
+
+/* ── A phone on its side ── read left, tap right: the right thumb turns around the lower right corner. The name and the
+   days share one row; the sections stand in a bar on the right edge; what to do now is beside them, its ticks on the
+   cards' right and the Next card with its big Done at the bottom, under the thumb. Last, so it wins. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+    html { --rail: 76px; --edge: max(10px, env(safe-area-inset-right)); --gap: 14px; }
+    .wrap { max-width: none; padding: 0 calc(var(--edge) + var(--rail) + var(--gap)) 0 max(16px, calc(env(safe-area-inset-left) + 8px)); }
+    .bar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 20px; padding: 2px 0;
+        margin-right: calc(-1 * (var(--rail) + var(--gap))); }
+    h1 { font-size: 22px; }
+    .week { max-width: none; margin: 0; }
+    .day { grid-auto-flow: column; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 3px 0; }
+    .bar .notice, .bar .pushask { grid-column: 1 / -1; max-width: none; margin: 4px calc(var(--rail) + var(--gap)) 4px 0; }
+
+    #page { container-type: size; margin: 0 -6px; --foot: calc(8px + env(safe-area-inset-bottom)); padding: 12px 6px var(--foot);
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12px); mask-image: linear-gradient(to bottom, transparent, #000 12px); }
+    /* The Next card stands at the foot of the right column; nothing shows through below it. */
+    #page:has(> .cols > .col > .hero) {
+        --fade: linear-gradient(to bottom, transparent, #000 12px);
+        -webkit-mask: var(--fade) left top / 50% 100% no-repeat, var(--fade) right top / 50% calc(100% - var(--foot)) no-repeat;
+        mask: var(--fade) left top / 50% 100% no-repeat, var(--fade) right top / 50% calc(100% - var(--foot)) no-repeat; }
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); align-items: stretch; margin-top: 0; min-height: 100cqh; }
+    .cols > .col:first-child { order: 1; }
+    .col { display: flex; flex-direction: column; min-width: 0; }
+    h2 { margin: 18px 0 8px; min-height: 24px; }
+    .cols > .col > :first-child:not(.hero, section), .cols > .col > section:first-child > h2:first-child, .cols > .col > .hero + section > h2 { margin-top: 2px; }
+    .dayhead { margin: 0 0 12px; justify-content: flex-start; gap: 14px; }
+    .list { gap: 8px; }
+    #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); align-items: start; }
+    .solo { max-width: none; }
+
+    .card .tick, .addcard .plus { order: 1; }
+    .detail { margin-left: 0; }
+    .cols > .col > .hero { margin-top: auto; }
+    .hero { order: 1; position: sticky; bottom: 0; z-index: 2; padding: 10px 14px 10px 10px; gap: 10px;
+        grid-template-columns: 64px minmax(0, 1fr) 64px; background: linear-gradient(var(--glass-touch), var(--glass-touch)), var(--dock-solid); }
+    .hero .bigring { scale: .84; margin: -6px; }
+    .hero .next { font-size: 19px; }
+    .herodone { width: 64px; height: 64px; }
+    .hero ~ section:last-child { margin-bottom: 12px; }
+
+    .dock { left: auto; right: var(--edge); bottom: calc(8px + env(safe-area-inset-bottom)); transform: none;
+        grid-template-columns: 1fr; width: var(--rail); border-radius: 26px; }
+    .dt { min-width: 0; height: 52px; padding: 0; border-radius: 22px; }
+
+    /* Changing an item: the fields two by two, and Save always in reach at the lower right. */
+    .editor { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; align-items: start; overflow: clip; }
+    .editor .efield:is(:first-child, :has(textarea, .dpicks, .switch, .edates)) { grid-column: 1 / -1; }
+    .editor .askbtns { grid-column: 1 / -1; position: sticky; bottom: calc(-1 * var(--foot)); z-index: 2; flex-direction: row-reverse; margin: 4px -14px -14px;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        background: var(--dock-solid); border-top: 1px solid var(--glass-edge); }
+    .editor .askbtns .btn { min-height: 44px; min-width: 88px; }
+    .btn.gone { margin: 0 auto 0 0; }
+}
+/* An older, smaller phone on its side: the days and the Next card draw in a little. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 760px) and (max-height: 480px) {
+    html { --rail: 68px; }
+    .bar { column-gap: 8px; }
+    .day { gap: 4px; }
+    .day .dn { letter-spacing: 0; }
+    .day .ring { width: 28px; height: 28px; font-size: 12px; }
+    .day .ring span { width: 23px; height: 23px; }
+    .nav { width: 22px; }
+    .hero { grid-template-columns: 46px minmax(0, 1fr) 56px; gap: 8px; }
+    .hero .bigring { scale: .62; margin: -15px; }
+    .hero .next { font-size: 16px; }
+    .herodone { width: 56px; height: 56px; }
+}
+/* Typing on it leaves about 200px: the name, the days and the sections make room for the field. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 260px) {
+    .bar, .dock { display: none; }
+    .wrap { padding-right: calc(16px + env(safe-area-inset-right)); }
+    .editor .askbtns { position: static; }
+}

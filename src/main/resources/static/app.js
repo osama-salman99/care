@@ -17,6 +17,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var data = null;
   // The widths at which the page spreads into two and three columns (spread, below).
   var wide = matchMedia('(min-width: 720px)'), wider = matchMedia('(min-width: 1120px)');
+  // A phone on its side: two columns on any width, the first one (what to do now) beside the sections on the right.
+  var side = matchMedia('(orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px)');
   // What the page shows, kept across redraws: the section, the chosen day, the opened cards,
   // the phase shown on the Plan, and which products just went to Cart.
   var tab = tabFromHash();
@@ -462,12 +464,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // moves a group to another column. Products and the setup lists lay their cards out in rows instead; a form stays
   // one column. A phone (under 720px) gets the page exactly as before. Turning the screen across 720 or 1120 lays
   // the page out again.
-  [wide, wider].forEach(function (q) { if (q.addEventListener) { q.addEventListener('change', function () { render(); }); } });
+  [wide, wider, side].forEach(function (q) { if (q.addEventListener) { q.addEventListener('change', function () { render(); }); } });
   function spread(page) {
     page.classList.remove('tiles');
-    if (!wide.matches) { return; }
+    if (!wide.matches && !side.matches) { return; }
     if (!editing && (listing || tab === 'products')) { page.classList.add('tiles'); return; }
     var blocks = [];
+    // On a phone on its side another day's name and count stay above both columns.
+    var above = side.matches && page.firstElementChild && page.firstElementChild.className === 'dayhead' ? page.firstElementChild : null;
+    if (above) { above.remove(); }
     [].slice.call(page.children).forEach(function (k) {
       if (!blocks.length || k.tagName === 'H2' || k.tagName === 'SECTION') { blocks.push({ els: [], h: 0 }); }
       var b = blocks[blocks.length - 1], open = 0;
@@ -480,9 +485,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var solo = el('div', 'col solo');
       blocks.forEach(function (b) { b.els.forEach(function (k) { solo.appendChild(k); }); });
       page.appendChild(solo);
+      if (above) { page.insertBefore(above, solo); }
       return;
     }
     var starts = [0].concat(split(blocks.map(function (b) { return b.h; }), n));
+    // On a phone on its side the groups with something left to do stand together on the right, above the Next card,
+    // and the ones dealt with on the left. Nothing dealt with yet, or everything: shared out by height as elsewhere.
+    if (side.matches && page.querySelector(':scope > .hero')) {
+      var dealt = blocks.length;
+      while (dealt > 1 && !blocks[dealt - 1].els.some(function (k) {
+        return k.querySelector('.card[data-step]:not(.done):not(.skipped), .card[data-question]');
+      })) { dealt--; }
+      if (dealt > 1 && dealt < blocks.length && blocks[dealt].els[0].dataset.group) { starts = [0, dealt]; }
+    }
     var grid = el('div', 'cols'), col = null;
     grid.style.setProperty('--n', n);
     blocks.forEach(function (b, i) {
@@ -490,6 +505,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       b.els.forEach(function (k) { col.appendChild(k); });
     });
     page.appendChild(grid);
+    if (above) { page.insertBefore(above, grid); }
   }
   // Where to start each column after the first, so the tallest column is as short as it can be.
   function split(w, n) {
