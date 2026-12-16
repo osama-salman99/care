@@ -13,6 +13,9 @@ function today() {
   return new Date(now.getTime() - (early ? 12 * 3600 * 1000 : 0)).toLocaleDateString('en-CA');
 }
 
+// Now by the phone's clock as hh:mm.
+function nowTime() { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }); }
+
 // Minutes since six in the morning for an hh:mm time, so 01:00 comes after 23:00 within a day.
 function intoDay(hhmm) { return (+hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5) - DAY_STARTS * 60 + 1440) % 1440; }
 
@@ -40,92 +43,28 @@ function badge() {
   return self.navigator.clearAppBadge().catch(function () {});
 }
 
-// A tap opens the app on the page the notification is about, and leaves the reminder in the panel: only ticking
-// or skipping its item, or its day ending, takes it away. iOS removes a tapped notification itself, so one of
-// today's that is gone a moment later is shown again (quietly, with the same words), unless its step is already
-// ticked or skipped that day, or its reminder time hasn't come yet. It is put back only once the app is off the
-// screen: while it is open the user is dealing with that step there. Put back too early, a Skip made a few seconds
-// later could leave it in the panel for good.
-function keep(n) {
-  var d = n.data || {};
-  var day = d.day || today();
-  if (d.tag === 'welcome' || day < today()) { return Promise.resolve(); }
-  return new Promise(function (done) { setTimeout(done, 1000); }).then(function () {
-    return self.registration.getNotifications();
-  }).then(function (shown) {
-    var still = shown.some(function (o) { return o.title === n.title && o.body === n.body; });
-    if (still) { return; }
-    return offScreen().then(function () {
-      if (dealtWith(d.tag, day)) { return; }
-      return finished(d.tag, day).then(function (over) {
-        if (over || dealtWith(d.tag, day)) { return; }
-        // Put back, then asked once more a few seconds on: a Skip made in the app just opened can land in between.
-        return self.registration.showNotification(n.title, { body: n.body, tag: n.tag || undefined, icon: '/icon-192.png', silent: true, data: d })
-          .then(function () { return new Promise(function (done) { setTimeout(done, 5000); }); })
-          .then(function () { return dealtWith(d.tag, day) || finished(d.tag, day); })
-          .then(function (now) {
-            if (!now) { return; }
-            return self.registration.getNotifications().then(function (shown) {
-              shown.forEach(function (o) { if (o.title === n.title && o.body === n.body) { o.close(); } });
-            });
-          });
-      });
-    });
-  }).catch(function () {});
-}
-
-// Resolves once no window of the app is on the screen, looking every second for at most 30 seconds.
-function offScreen() {
-  var until = Date.now() + 30000;
-  var look = function () {
-    return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (open) {
-      var seen = open.some(function (c) { return c.visibilityState === 'visible'; });
-      if (!seen || Date.now() > until) { return; }
-      return new Promise(function (done) { setTimeout(done, 1000); }).then(look);
-    });
-  };
-  return look().catch(function () {});
-}
-
-// Today's steps the open app says are ticked or skipped, {day, tags}. The app tells the worker on every tick or
-// skip, on every look at the panel and on the way out, and the worker closes their reminders itself: a reminder it
-// drew may be one the page can't close on iOS, and a put-back after a tap must not need the server to know.
-var dealt = { day: null, tags: {} };
+// The open app says which of today's steps are ticked or skipped, {day, tags}, on every tick or skip and every look
+// at the panel; their reminders close, where the phone allows it.
 self.addEventListener('message', function (event) {
   var m = event.data || {};
   if (m.type !== 'dealt' || !m.day) { return; }
-  dealt = { day: m.day, tags: {} };
-  (m.tags || []).forEach(function (t) { dealt.tags[t] = true; });
+  var tags = {};
+  (m.tags || []).forEach(function (t) { tags[t] = true; });
   event.waitUntil(self.registration.getNotifications().then(function (shown) {
-    shown.forEach(function (n) { var d = n.data || {}; if (d.tag && d.day === m.day && dealt.tags[d.tag]) { n.close(); } });
+    shown.forEach(function (n) { var d = n.data || {}; if (d.tag && d.day === m.day && tags[d.tag]) { n.close(); } });
   }).catch(function () {}));
 });
-function dealtWith(tag, day) { return !!tag && dealt.day === day && !!dealt.tags[tag]; }
 
-// Now by the phone's clock as hh:mm, to compare with a reminder's time.
-function nowTime() { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }); }
-
-// Whether a step is done with for now on a day, asked of the server: ticked or skipped, its reminder time not come
-// yet today, or it has no reminder time (a step without one kept coming back after its reminder was gone). When the
-// server can't be asked, it isn't.
-function finished(step, day) {
-  if (!step) { return Promise.resolve(false); }
-  return fetch('/api/care', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
-    var same = function (x) { return x.date === day && x.step === step; };
-    if (c.today && step !== 'checkin' && !(c.daily && c.daily[step])) { return true; }
-    var at = c.daily && c.daily[step] && c.daily[step].at;
-    if (at && day === today() && intoDay(nowTime()) < intoDay(at)) { return true; }
-    return (c.ticks || []).some(same) || (c.skips || []).some(same);
-  }).catch(function () { return false; });
-}
-
+// A tap opens the app on its step. The notification is gone then (iOS removes a tapped one) and is never drawn again
+// by the app itself: on the iPhone a web app can neither list nor close its notifications, so one put back stayed on
+// the lock screen after its step was ticked. Only the server's push draws a reminder, and only while it is still to do.
 // A step's reminder opens Today on that step (#do=<step>); older ones carry only the plain address, so their tag says which.
 self.addEventListener('notificationclick', function (event) {
   var d = event.notification.data || {};
   var to = d.url || '/';
   if (to.indexOf('#') < 0 && d.tag && d.tag !== 'welcome' && d.tag !== 'checkin') { to += '#do=' + encodeURIComponent(d.tag); }
   var url = new URL(to, self.location.origin).href;
-  event.waitUntil(Promise.all([keep(event.notification), self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (open) {
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (open) {
     for (var i = 0; i < open.length; i++) {
       if ('focus' in open[i]) {
         var c = open[i];
@@ -133,5 +72,5 @@ self.addEventListener('notificationclick', function (event) {
       }
     }
     return self.clients.openWindow(url);
-  })]));
+  }));
 });

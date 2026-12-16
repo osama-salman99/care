@@ -521,17 +521,6 @@ class ApiTest {
         verify(ntfy, never()).send(eq("Vitamin"), eq("Morning"), anyString());
     }
 
-    @Test
-    void theAppIsToldWhichSentRemindersAreStillToDo() throws Exception {
-        mvc.perform(get("/api/care").cookie(SIGNED_IN)).andExpect(jsonPath("$.waiting.length()").value(0));
-        reminders.runAt(MONDAY.withHour(7).withMinute(1));
-        mvc.perform(json(put("/api/ticks"), "{\"date\":\"2026-09-14\",\"step\":\"multivitamin\",\"done\":true}"))
-                .andExpect(status().isOk());
-        mvc.perform(get("/api/care").cookie(SIGNED_IN))
-                .andExpect(jsonPath("$.waiting[*].tag").value(org.hamcrest.Matchers.contains("omega3", "vitamin", "lipam")))
-                .andExpect(jsonPath("$.waiting[1].steps[0]").value("vitamin"));
-    }
-
     static final String PHONE = "{\"endpoint\":\"https://web.push.apple.com/QGuQyavXutnMsQGRwDnaCo\","
             + "\"keys\":{\"p256dh\":\"BOr1aqyHB1rXHv7xKoaXQ8Ei\",\"auth\":\"sZpXO5Ywkb6pWOkRcVv7vQ\"}}";
 

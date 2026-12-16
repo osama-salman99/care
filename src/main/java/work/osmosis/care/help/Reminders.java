@@ -155,23 +155,6 @@ public class Reminders {
         return out;
     }
 
-    /**
-     * Today's daily reminders that went out and whose steps are not all ticked or skipped yet, as {tag, title, body,
-     * url, steps}. The home-screen app puts these back in the notifications panel when it closes, since opening
-     * it can clear them there.
-     */
-    public List<Map<String, Object>> waiting(LocalDate today) {
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (Daily d : daily(today)) {
-            boolean sent = settings.findById("reminder-" + d.which()).map(Setting::getValue).filter(today.toString()::equals).isPresent();
-            String[] m = sent ? step(today, d.title(), d.hint(), d.steps()) : null;
-            if (m != null) {
-                out.add(Map.of("tag", d.which(), "title", m[0], "body", m[1], "url", m[2], "steps", List.of(d.steps())));
-            }
-        }
-        return out;
-    }
-
     private void maybe(String which, LocalTime at, ZonedDateTime now, java.util.function.Supplier<String[]> message) {
         int late = intoDay(now.toLocalTime()) - intoDay(at);
         String key = "reminder-" + which;

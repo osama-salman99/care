@@ -119,7 +119,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // today by the clock (rollDay) and the server's answer follows within a moment.
   var KEPT = 'care', KEPT_FOR = 3 * 864e5;
   var fromKept = false;   // what is on screen came from the phone's copy, not yet from the server
-  var fresh = false;      // the server has answered since the page opened
   function keep(text) { if (window.osmosisSnap) { window.osmosisSnap.keep(KEPT, text); } }
   function forgetKept() {
     if (window.osmosisSnap) { window.osmosisSnap.forget(); }
@@ -174,7 +173,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var same = before !== changes || text === lastAnswer;
         if (before === changes) { lastAnswer = text; keep(text); }
         problem(null);
-        fresh = true;
         var overKept = fromKept;
         fromKept = false;
         if (!same) {
@@ -290,7 +288,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!data || !now || now <= data.today || !data.dayMap[now]) { return false; }
     if (chosen === data.today) { chosen = now; }
     data.today = now;
-    data.waiting = [];
     data.daily = {};
     data.weather = null;
     lastAnswer = null;   // whatever the server says next is drawn, even if it is the answer already shown
@@ -1708,27 +1705,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function tagOf(n) {
     if (n.tag) { return n.tag; }
     if (n.data && n.data.tag) { return n.data.tag; }
-    var texts = Object.assign({}, asked(), data.daily || {});
+    var texts = data.daily || {};
     var found = Object.keys(texts).filter(function (id) { return texts[id].title === n.title && texts[id].body === n.body; })[0];
     if (found) { return found; }
     return Object.keys(data.steps).filter(function (id) { return data.steps[id].title === n.title; })[0] || null;
   }
 
   // A step's notification nobody wants: the step has no reminder time (only those remind), however
-  // it got there (a bell tapped before, an older app's put-back).
+  // it got there (a bell tapped before, an older version of the app).
   function unwanted(tag) {
     return !!data.steps[tag] && !(data.daily && data.daily[tag]);
   }
 
-  // Asked for again today: kept in this phone's storage so the app also puts it back after it was cleared.
-  function asked() {
-    try { var a = JSON.parse(localStorage.getItem('care-asked') || '{}'); return a.day === data.today && a.texts ? a.texts : {}; }
-    catch (e) { return {}; }
-  }
-
   function remindAgain(tag, text) {
     showReminder(tag, text).catch(function () {});
-    try { var t = asked(); t[tag] = text; localStorage.setItem('care-asked', JSON.stringify({ day: data.today, texts: t })); } catch (e) {}
   }
 
   // Which notifications are in the panel; draws again only when that changed, so the bells match. Runs after every
@@ -1768,42 +1758,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
   }
 
-  // Opening the app can clear its notifications from the panel. So on the way out, today's reminders that are
-  // still to do go back in (by tag, so none shows twice), and those whose steps are now done or skipped go.
-  function putBackReminders() {
-    // Only from what the server said: the phone's copy may be from before a tick, and would put a done step's reminder back.
-    if (!fresh || !pushReg || !data || !data.waiting || Notification.permission !== 'granted' || !pushReg.getNotifications) { return; }
-    tellWorker();
-    pushReg.getNotifications().then(function (shown) {
-      // Any of today's reminders whose step is ticked or skipped goes, however it got there (the worker puts a tapped
-      // one back a moment later, which can land after the Skip).
-      shown = shown.filter(function (n) {
-        var tag = tagOf(n);
-        if (tag && (data.done[data.today + '|' + tag] || data.skipped[data.today + '|' + tag])) { n.close(); return false; }
-        return true;
-      });
-      var again = asked();
-      var all = data.waiting.slice();
-      Object.keys(again).forEach(function (tag) {
-        if (data.steps[tag] && !unwanted(tag) && !notYet(tag) && !all.some(function (w) { return w.tag === tag; })) {
-          all.push({ tag: tag, title: again[tag].title, body: again[tag].body, url: '/#do=' + encodeURIComponent(tag), steps: [tag] });
-        }
-      });
-      all.forEach(function (w) {
-        var left = w.steps.some(function (id) { return !data.done[data.today + '|' + id] && !data.skipped[data.today + '|' + id]; });
-        var there = shown.filter(function (n) { return tagOf(n) === w.tag; });
-        if (!left) { there.forEach(function (n) { n.close(); }); return; }
-        if (!there.length) {
-          pushReg.showNotification(w.title, { body: w.body, tag: w.tag, icon: '/icon-192.png', silent: true, data: { url: w.url, tag: w.tag, day: data.today } });
-        }
-      });
-    }).catch(function () {});
-  }
-
   // Ticking or skipping today's step takes its reminder out of the panel at once (each daily reminder is tagged
   // with its step's id).
-  // And again a few seconds later: a reminder tapped to open the app is put back by the worker a moment after,
-  // which can be after the Skip.
+  // And again a few seconds later: until the phone takes up the new worker, the older one can put a tapped reminder
+  // back a moment after the tap.
   function clearReminder(id) {
     if (chosen !== data.today || !pushReg || !pushReg.getNotifications) { return; }
     tellWorker();
@@ -1949,7 +1907,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // step only leads while the app is open from it.
   // Back after the day moved on, the page moves on to the new day before the answer comes.
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { focus = null; putBackReminders(); return; }
+    if (document.hidden) { focus = null; return; }
     if (rollDay()) { render(); }
     load();
   });

@@ -133,7 +133,6 @@ public class ApiController {
         out.put("weather", w == null ? null : w.advice(routine.weather()));
         out.put("checkinReminder", !settings.existsById(Reminders.CHECKIN_OFF));
         out.put("checkinTime", reminders.checkinTime().toString());
-        out.put("waiting", reminders.waiting(today));
         out.put("daily", reminders.dailyTexts(today));
         out.put("cartList", cart.listName());
         return out;
