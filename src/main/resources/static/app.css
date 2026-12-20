@@ -321,7 +321,7 @@ h2 .aside {
 .grow { flex: 1; min-width: 0; cursor: pointer; }
 .title { font-weight: 800; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
 .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; color: var(--soft); font-size: 13px; font-weight: 300; }
-.area { color: var(--c-ink); font-weight: 500; }
+.area { min-width: 0; color: var(--c-ink); font-weight: 500; overflow-wrap: anywhere; }
 .mins { flex: none; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
 
 /* The round tick that marks a step done. */
@@ -886,6 +886,12 @@ html { --z: 1; }
         background: var(--dock-solid); border-top: 1px solid var(--glass-edge); }
     .editor .askbtns .btn { min-height: 44px; min-width: 88px; }
     .btn.gone { margin: 0 auto 0 0; }
+}
+/* The narrowest phones, or a phone set to larger text: seven days and both arrows still fit side by side. */
+@media (max-width: 359.98px) {
+    .nav { width: 24px; }
+    .day .ring { width: 30px; height: 30px; }
+    .day .ring span { width: 25px; height: 25px; }
 }
 /* An older, smaller phone on its side: the days and the Next card draw in a little. */
 @media (orientation: landscape) and (min-width: 560px) and (max-width: 760px) and (max-height: 480px) {
