@@ -686,8 +686,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     setTimeout(function () { dragged = false; }, 0);
     if (opens && over && over !== openTab()) { openSection(over.dataset.tab); } else { pillGo(true); }
   }
-  dock.addEventListener('pointerup', function (e) { dropPill(e, true); });
-  dock.addEventListener('pointercancel', function (e) { dropPill(e, false); });
+  // On the document: a finger that came down on the bar can lift during a switch, when the bar gets no taps itself.
+  document.addEventListener('pointerup', function (e) { dropPill(e, true); });
+  document.addEventListener('pointercancel', function (e) { dropPill(e, false); });
 
   // Once: a tap on a section opens it. The Today tab always means today, whichever day the week strip was on.
   function openSection(id) {
@@ -712,8 +713,46 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // dir: +1 = forward (the next tab, a later day, into an item), -1 = back, 0 = no switch, just redraw.
   var txRules = document.createElement('style');
   document.head.appendChild(txRules);
+  // While pictures move, a tap on the bar or the week strip reaches whatever lies behind it, and on the iPhone without
+  // a click. Both stand still meanwhile, so the tap is matched to its button by place: the last tap wins.
+  var moving = null;   // the switch under way: draw() shows its new screen now if it has not been drawn yet
+  var press = null, taken = false;   // a finger that came down during a switch; its tap is dealt with, so skip its click
+  function barButton(e) {
+    return [].slice.call(document.querySelectorAll('#tabs .dt, #week button')).filter(function (b) {
+      var r = b.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+    })[0];
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (!e.isPrimary) { return; }
+    taken = false;
+    press = moving && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }, true);
+  document.addEventListener('pointercancel', function () { press = null; }, true);
+  document.addEventListener('pointerup', function (e) {
+    var from = press;
+    press = null;
+    if (!from || from.id !== e.pointerId || dragged || Math.max(Math.abs(e.clientX - from.x), Math.abs(e.clientY - from.y)) >= 8) { return; }
+    if (!barButton(e)) { return; }
+    if (moving) { moving.draw(); }
+    var hit = barButton(e);
+    if (hit) { hit.click(); }
+    taken = true;
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (taken && e.isTrusted && e.detail) { taken = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (moving && e.target.closest('#tabs, #week')) { moving.draw(); }
+  }, true);
   function swap(dir, update) {
+    if (moving) { moving.draw(); }
     if (!dir || !document.startViewTransition) { update(); return; }
+    if (moving) {
+      // A second switch does not wait for new pictures (that can take a second or more): it shows at once, fading in.
+      moving.stop();
+      update();
+      $('page').animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK, easing: EASE });
+      return;
+    }
     var dx = stillPlease() ? 0 : 24 * dir;
     var page = $('page');
     try {
@@ -722,15 +761,23 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       page.style.viewTransitionName = 'tx-page';
       // Drawing the new screen holds everything for a moment, so the bar's highlight sets off once it is there.
       pillWait = true;
-      var settle = function () { if (pillWait) { pillWait = false; if (pillOn !== tab) { pillGo(true); } } };
-      var change = document.startViewTransition(update);
-      change.ready.then(function () { requestAnimationFrame(settle); }, settle);
-      change.finished.finally(function () {
-        settle();
+      var drawn = false, change = null;
+      var mine = moving = {
+        draw: function () { if (!drawn) { drawn = true; update(); } },
+        stop: function () { over(); if (change) { change.skipTransition(); } }
+      };
+      var over = function () {
+        if (moving !== mine) { return; }
+        moving = null;
+        pillWait = false;
         txRules.textContent = '';
         page.style.viewTransitionName = '';
-      });
-    } catch (e) { pillWait = false; page.style.viewTransitionName = ''; update(); }
+      };
+      var settle = function () { if (moving === mine) { pillWait = false; if (pillOn !== tab) { pillGo(true); } } };
+      change = document.startViewTransition(mine.draw);
+      change.ready.then(function () { requestAnimationFrame(settle); }, settle);
+      change.finished.finally(function () { settle(); over(); });
+    } catch (e) { moving = null; pillWait = false; page.style.viewTransitionName = ''; update(); }
   }
   function sign(n) { return n > 0 ? 1 : n < 0 ? -1 : 0; }
   function tabDir(id) { return sign(TABS.map(function (t) { return t.id; }).indexOf(id) - TABS.map(function (t) { return t.id; }).indexOf(tab)); }
