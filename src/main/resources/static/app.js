@@ -43,6 +43,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   var $ = function (id) { return document.getElementById(id); };
 
+  // How things move, the same figures as app.css: a small change of state, a panel or a screen, and something leaving.
+  var QUICK = 180, MOVE = 280, LEAVE = 160;
+  var EASE = 'cubic-bezier(.2,.8,.2,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
+  function stillPlease() { return !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
   // ── talking to the server ──
 
   // Signed out (the login expired): the wall answers every call with a redirect to the sign-in page, which a
@@ -95,7 +100,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var answer = JSON.parse(text);
         problem(null);
         // The newest answer is the phone's copy for the next opening, and the one a reload compares against.
-        if (answer.routine && mine === changes) { lastAnswer = text; keep(text); glide(function () { take(answer); render(); }); }
+        if (answer.routine && mine === changes) { 
+          lastAnswer = text; keep(text);
+          // The change is already on screen and may still be moving: the answer is drawn once it has come to rest, or the
+          // redraw would cut the move short.
+          afterGlide(function () { if (mine === changes) { glide(function () { take(answer); render(); }); } });
+        }
         return answer;
       });
     }).catch(function (e) {
@@ -104,7 +114,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       // A tick or skip shows before the server answers; one that did not save goes back to what the server has.
       // A later change still on its way redraws everything itself.
       if (data && mine === changes && !editing) {
-        glide(function () { take(JSON.parse(taken)); render(); });
+        afterGlide(function () { if (mine === changes && !editing) { glide(function () { take(JSON.parse(taken)); render(); }); } });
       }
       return null;
     });
@@ -391,20 +401,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return out;
   }
   function tweenRings(was) {
-    if (!Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    if (stillPlease()) { return; }
     var els = ringEls();
     Object.keys(els).forEach(function (k) {
       var to = parseFloat(els[k].style.getPropertyValue('--p')) || 0;
       if (was[k] === undefined || Math.abs(was[k] - to) < 0.001) { return; }
-      els[k].animate([{ '--p': was[k] }, { '--p': to }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      els[k].animate([{ '--p': was[k] }, { '--p': to }], { duration: MOVE, easing: EASE });
     });
   }
 
   // A change in the list of steps (a card opened or closed, a step moved, added or taken off): each card glides from
   // where it was to its new place, a card that grew unfolds downward, and a new one fades in, so the cards below glide
-  // instead of jumping. Less motion: new cards still fade, nothing moves.
+  // instead of jumping. A card that shrank or changed its state (ticked, skipped) keeps its old self on top, which
+  // folds up and fades out over the new one: closing is opening run backwards, and a tick never cuts from one look to
+  // the other. Less motion: new cards and changed ones still fade, nothing moves.
+  var glideEnd = 0;
+  function afterGlide(run) { var left = glideEnd - performance.now(); if (left > 0) { setTimeout(run, left + 20); } else { run(); } }
   function glide(update) {
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate;
+    var still = stillPlease(), moved = false;
     var keyed = function () {
       var out = {};
       document.querySelectorAll('#page .card[data-step]').forEach(function (c) { out['s:' + c.dataset.step] = c; });
@@ -416,26 +430,42 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     };
     var from = {};
     var was = keyed();
-    Object.keys(was).forEach(function (k) { var r = was[k].getBoundingClientRect(); from[k] = { top: r.top, left: r.left, h: r.height }; });
+    Object.keys(was).forEach(function (k) { var r = was[k].getBoundingClientRect(); from[k] = { top: r.top, left: r.left, h: r.height, el: was[k], cls: was[k].className }; });
     update();
     var now = keyed();
-    var ease = 'cubic-bezier(.2,.8,.2,1)';
     Object.keys(now).forEach(function (k) {
       var x = now[k], r = x.getBoundingClientRect(), f = from[k];
-      if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); return; }
-      if (still) { return; }
+      if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK, easing: EASE }); return; }
       var dy = f.top - r.top, dh = r.height - f.h, frames = [{}, {}];
       // On a wide screen a group can move into the next column, so it glides sideways as well.
       var dx = Math.abs(f.left - r.left) < 1 ? 0 : f.left - r.left;
+      if (still) { dx = dy = 0; }
       if (dx) { frames[0].transform = 'translate(' + dx + 'px, ' + dy + 'px)'; frames[1].transform = 'none'; }
       else if (Math.abs(dy) >= 1) { frames[0].transform = 'translateY(' + dy + 'px)'; frames[1].transform = 'none'; }
-      if (dh >= 1) {
-        var round = getComputedStyle(x).borderTopLeftRadius;
+      var round = getComputedStyle(x).borderTopLeftRadius;
+      if (dh >= 1 && !still) {
         frames[0].clipPath = 'inset(0 0 ' + dh + 'px 0 round ' + round + ')';
         frames[1].clipPath = 'inset(0 0 0 0 round ' + round + ')';
       }
-      if (frames[0].transform || frames[0].clipPath) { x.animate(frames, { duration: 300, easing: ease }); }
+      if (frames[0].transform || frames[0].clipPath) { moved = true; x.animate(frames, { duration: MOVE, easing: EASE }); }
+      if (f.el === x || !x.classList.contains('card') || dh >= 1 || (dh > -1 && f.cls === x.className)) { return; }
+      moved = true;
+      var old = f.el;
+      ['step', 'question'].forEach(function (d) { delete old.dataset[d]; });
+      old.classList.add('leaving');
+      old.setAttribute('aria-hidden', 'true');
+      old.style.cssText = 'left:' + x.offsetLeft + 'px;top:' + x.offsetTop + 'px;width:' + x.offsetWidth + 'px;height:' + f.h + 'px';
+      x.parentNode.insertBefore(old, x.nextSibling);
+      var gone = [{ opacity: 1 }, { opacity: 0 }];
+      if (frames[0].transform) { gone[0].transform = frames[0].transform; gone[1].transform = 'none'; }
+      if (dh < 0 && !still) {
+        gone[0].clipPath = 'inset(0 0 0 0 round ' + round + ')';
+        gone[1].clipPath = 'inset(0 0 ' + -dh + 'px 0 round ' + round + ')';
+      }
+      var fade = old.animate(gone, { duration: MOVE, easing: EASE, fill: 'forwards' });
+      fade.onfinish = fade.oncancel = function () { old.remove(); };
     });
+    if (moved) { glideEnd = performance.now() + MOVE; }
   }
 
   function draw() {
@@ -590,43 +620,117 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         b.title = due ? 'Check-in not done' : '';
       }
     });
+    if (pillOn !== tab && !pillWait) { pillGo(pillOn !== null); }
   }
 
+  // The highlight behind the tabs is one piece, as in Health and Deploy: it springs to the tab you open, from wherever
+  // it is just now, and can be dragged along the bar; letting go opens the tab under it.
+  var SPRING = 'linear(0, .062, .204, .377, .548, .7, .822, .913, .976, 1.016, 1.037, 1.045, 1.045, 1.04, 1.032, 1.024, 1.017, 1.01, 1.006, 1.002, 1)';
+  var dock = $('tabs'), dts = [].slice.call(dock.querySelectorAll('.dt')), pillOn = null, pillWait = false, drag = null, dragged = false;
+  var pill = dock.insertBefore(el('span', 'dpill'), dts[0]);
+  function openTab() { return dts.filter(function (b) { return b.dataset.tab === tab; })[0]; }
+  function pillNow() {
+    var cs = getComputedStyle(pill), m = new DOMMatrix(cs.transform);
+    return { transform: 'translate(' + m.e + 'px, ' + m.f + 'px)', width: cs.width };
+  }
+  function pillAt(x, y, w, h) {
+    pill.style.width = w + 'px';
+    pill.style.height = h + 'px';
+    pill.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+    return { transform: pill.style.transform, width: w + 'px' };
+  }
+  function pillGo(spring) {
+    if (drag && dragged) { return; }
+    var b = openTab(), from = pillNow();
+    pillOn = tab;
+    pill.getAnimations && pill.getAnimations().forEach(function (a) { a.cancel(); });
+    var to = pillAt(b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight);
+    if (spring && !stillPlease()) {
+      try { pill.animate([from, to], { duration: 500, easing: SPRING }); } catch (e) { pill.animate([from, to], { duration: MOVE, easing: EASE }); }
+    }
+  }
+  // Drawn at once the first time and when the bar changes its shape (the phone turned on its side); otherwise it moves.
+  if (window.ResizeObserver) { new ResizeObserver(function () { pillGo(false); }).observe(dock); }
+  // The bar stands upright on a phone on its side; big screens show the page enlarged, so the finger's place is scaled back.
+  function dragTo(e) {
+    var r = dock.getBoundingClientRect(), z = r.width / dock.offsetWidth, up = dts[1].offsetTop > dts[0].offsetTop + 8;
+    var at = up ? (e.clientY - r.top) / z - dock.clientTop : (e.clientX - r.left) / z - dock.clientLeft;
+    var start = function (b) { return up ? b.offsetTop : b.offsetLeft; }, size = function (b) { return up ? b.offsetHeight : b.offsetWidth; };
+    var over = dts.reduce(function (a, b) { return Math.abs(start(b) + size(b) / 2 - at) < Math.abs(start(a) + size(a) / 2 - at) ? b : a; });
+    var last = dts[dts.length - 1], place = Math.max(start(dts[0]), Math.min(start(last) + size(last) - size(over), at - size(over) / 2));
+    pillAt(up ? over.offsetLeft : place, up ? place : over.offsetTop, over.offsetWidth, over.offsetHeight);
+    dts.forEach(function (b) { b.classList.toggle('over', b === over); });
+    drag.over = over;
+  }
+  dock.addEventListener('pointerdown', function (e) {
+    dragged = false;
+    if (data && e.button === 0 && e.isPrimary) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, over: null }; }
+  });
+  dock.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) { return; }
+    if (!dragged) {
+      if (Math.max(Math.abs(e.clientX - drag.x), Math.abs(e.clientY - drag.y)) < 8) { return; }   // a small wobble is still a tap
+      dragged = true;
+      pill.getAnimations && pill.getAnimations().forEach(function (a) { a.cancel(); });
+      dock.classList.add('dragging');
+      try { dock.setPointerCapture(e.pointerId); } catch (x) {}
+    }
+    dragTo(e);
+  });
+  function dropPill(e, opens) {
+    if (!drag || e.pointerId !== drag.id) { return; }
+    var over = drag.over;
+    drag = null;
+    if (!dragged) { return; }   // a plain tap: the click does the rest
+    dock.classList.remove('dragging');
+    setTimeout(function () { dragged = false; }, 0);
+    if (opens && over && over !== openTab()) { openSection(over.dataset.tab); } else { pillGo(true); }
+  }
+  dock.addEventListener('pointerup', function (e) { dropPill(e, true); });
+  dock.addEventListener('pointercancel', function (e) { dropPill(e, false); });
+
   // Once: a tap on a section opens it. The Today tab always means today, whichever day the week strip was on.
-  $('tabs').querySelectorAll('.dt').forEach(function (b) {
-    b.addEventListener('click', function () {
+  function openSection(id) {
       if (!data) { return; }
-      var id = b.dataset.tab;
       var dir = tabDir(id) || (id === 'today' && !editing && !listing ? dayDir(data.today) : 0) || (editing || listing ? -1 : 0);
       if (id === 'products') { lookInCart(); }
       swap(dir, function () {
         if (id === 'today') { chosen = data.today; }
         setTab(id);
       });
-    });
+  }
+  dts.forEach(function (b) {
+    // The click that ends a drag is not a tap.
+    b.addEventListener('click', function () { if (dragged) { dragged = false; return; } openSection(b.dataset.tab); });
   });
   renderTabs();
 
   // ── Moving between screens ──
-  // The old screen's picture slides 24px away from where you are going and fades out (170 ms) while the new one
-  // slides in from its own side (280 ms). Only the pictures move, never the live page; the top bar, the dock and
+  // The old screen's picture slides 24px away from where you are going and fades out while the new one
+  // slides in from its own side. Only the pictures move, never the live page; the top bar, the dock and
   // the version badge sit on layers of their own (app.css) and stay still. Less motion: a plain fade.
   // dir: +1 = forward (the next tab, a later day, into an item), -1 = back, 0 = no switch, just redraw.
   var txRules = document.createElement('style');
   document.head.appendChild(txRules);
   function swap(dir, update) {
     if (!dir || !document.startViewTransition) { update(); return; }
-    var dx = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 24 * dir;
+    var dx = stillPlease() ? 0 : 24 * dir;
     var page = $('page');
     try {
-      txRules.textContent = '::view-transition-old(tx-page){--dx:' + (-dx) + 'px;animation:care-tx-out 170ms cubic-bezier(.4,0,1,1) both}'
-        + '::view-transition-new(tx-page){--dx:' + dx + 'px;animation:care-tx-in 280ms cubic-bezier(.2,.8,.2,1) both}';
+      txRules.textContent = '::view-transition-old(tx-page){--dx:' + (-dx) + 'px;animation:care-tx-out ' + LEAVE + 'ms ' + EASE_OUT + ' both}'
+        + '::view-transition-new(tx-page){--dx:' + dx + 'px;animation:care-tx-in ' + MOVE + 'ms ' + EASE + ' both}';
       page.style.viewTransitionName = 'tx-page';
-      document.startViewTransition(update).finished.finally(function () {
+      // Drawing the new screen holds everything for a moment, so the bar's highlight sets off once it is there.
+      pillWait = true;
+      var settle = function () { if (pillWait) { pillWait = false; if (pillOn !== tab) { pillGo(true); } } };
+      var change = document.startViewTransition(update);
+      change.ready.then(function () { requestAnimationFrame(settle); }, settle);
+      change.finished.finally(function () {
+        settle();
         txRules.textContent = '';
         page.style.viewTransitionName = '';
       });
-    } catch (e) { page.style.viewTransitionName = ''; update(); }
+    } catch (e) { pillWait = false; page.style.viewTransitionName = ''; update(); }
   }
   function sign(n) { return n > 0 ? 1 : n < 0 ? -1 : 0; }
   function tabDir(id) { return sign(TABS.map(function (t) { return t.id; }).indexOf(id) - TABS.map(function (t) { return t.id; }).indexOf(tab)); }
@@ -701,7 +805,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var shown = heldQs ? data.routine.questions.filter(function (q) { return heldQs.indexOf(q.id) >= 0; }) : open;
       checkin.dataset.group = 'checkin';
       var head = el('h2', null, 'Check-in');
-      if (open.length) { head.appendChild(el('span', 'aside', open.length + ' left')); }
+      if (open.length) { head.appendChild(el('span', 'hcount', open.length + ' left')); }
       checkin.appendChild(head);
       var qs = el('div', 'list');
       shown.forEach(function (q) { qs.appendChild(questionCard(q, monday(data.today), holdCheckin)); });
@@ -806,18 +910,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       go.appendChild(el('span', 'mark'));
       box.appendChild(go);
     }
-    // A new step in the card (the last one was ticked, or the moment moved on) slides up into place and its Done
-    // button grows in, so the change is seen rather than a word swapped in place. Less motion: a fade.
+    // A new step in the card (the last one was ticked, or the moment moved on): its name slides up into place, so the
+    // change is seen rather than a word swapped in place. The count and the button stay put. Less motion: a fade.
     var shown = s ? s.id : 'all';
     if (lastHero !== null && lastHero !== shown) {
       box.enter = function () {
         if (!Element.prototype.animate) { return; }
-        var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var ease = { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' };
-        what.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], ease);
-        var count = ring.querySelector('b');
-        if (count) { count.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], ease); }
-        if (go) { go.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], ease); }
+        what.animate(stillPlease() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+          { duration: MOVE, easing: EASE });
       };
     }
     lastHero = shown;
@@ -832,7 +932,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     holdOrder();
     if (done) { data.done[key] = true; delete data.skipped[key]; } else { data.skipped[key] = true; }
     clearReminder(s.id);
-    render();
+    glide(render);
     if (done) { send('PUT', '/api/ticks', { date: t, step: s.id, done: true }); }
     else { send('PUT', '/api/skips', { date: t, step: s.id, skipped: true }); }
   }
@@ -846,7 +946,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     head.appendChild(w);
     if (day) {
       var total = required(day).length;
-      // The day's progress as a pill whose ring fills as steps are done, so the count reads as one figure, not loose text.
+      // The day's progress: a small ring that fills as steps are done, and the count beside it.
       var done = doneCount(chosen);
       var count = el('span', 'count' + (total && done >= total ? ' all' : ''));
       count.style.setProperty('--p', total ? Math.min(done / total, 1) : 0);
@@ -868,7 +968,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var row = el('div', 'row');
     row.appendChild(el('span', 'plus'));
     row.appendChild(el('div', 'grow title', 'Add a step'));
-    row.addEventListener('click', function () { glide(function () { picking = !picking; render(); }); });
+    row.addEventListener('click', function () {
+      glide(function () { picking = !picking; render(); });
+      // The plus turns into a cross, and back.
+      var plus = document.querySelector('#page .addcard:not(.leaving) .plus');
+      if (plus && !stillPlease()) { plus.animate([{ transform: picking ? 'none' : 'rotate(45deg)' }, { transform: picking ? 'rotate(45deg)' : 'none' }], { duration: MOVE, easing: EASE }); }
+    });
     card.appendChild(row);
     if (picking) {
       var list = el('div', 'detail picks');
@@ -929,13 +1034,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
     clearTimeout(qTimer);
     qTimer = setTimeout(function () {
-      var mon = monday(data.today), still = matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate;
+      var mon = monday(data.today), still = stillPlease();
       var going = [].filter.call(document.querySelectorAll('#page section[data-group=checkin] .card[data-question]'),
         function (c) { return score(mon, c.dataset.question) !== null; });
       var settle = function () { glide(function () { heldQs = null; render(); }); };
       if (still || !going.length) { settle(); return; }
-      going.forEach(function (c) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }); });
-      setTimeout(settle, 180);
+      going.forEach(function (c) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE, easing: EASE_OUT, fill: 'forwards' }); });
+      setTimeout(settle, LEAVE);
     }, 1200);
   }
 
@@ -1030,7 +1135,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var CART_ADD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L20.4 9"/><path d="M14.5 3.5v6M11.5 6.5h6"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
   var CART_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L20.6 8H6.4"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
 
-  // A pill in Care's colour: "Running low" for what is at home, "Add to Cart" for what is still to buy. In the
+  // A quiet button: "Running low" for what is at home, "Add to Cart" for what is still to buy. In the
   // Products list, what is at home gets just the trolley (quiet): a row of the same words on every product was noise.
   function cartButton(p, quiet) {
     if (carted[p.id]) { return el('span', 'cartbtn done', '✓ In Cart'); }
@@ -1058,7 +1163,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function renderPlan(page) {
     var today = data.dayMap[data.today];
     if (!planPhase) { planPhase = today ? today.phase : data.routine.phases[0].id; }
-    var sw = el('div', 'switch');
+    var sw = el('div', 'switch phases');
     data.routine.phases.forEach(function (p) {
       sw.appendChild(button('tab' + (p.id === planPhase ? ' on' : ''), p.name, null,
         function () {
@@ -1119,7 +1224,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var t = turns[g];
       page.appendChild(el('h2', null, g));
       // Each card says its place: which turn, every wash, or the rest days between.
-      var take = el('div', 'list');
+      var take = el('div', 'list rows');
       t.take.forEach(function (s, i) { take.appendChild(planCard(s, 'Turn ' + (i + 1))); });
       t.wash.forEach(function (s) { take.appendChild(planCard(s, 'Every wash')); });
       t.rest.forEach(function (s) { take.appendChild(planCard(s, 'Rest days')); });
@@ -1127,12 +1232,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
 
     page.appendChild(el('h2', null, 'Every day'));
-    var every = el('div', 'list');
+    var every = el('div', 'list rows');
     daily.forEach(function (s) { every.appendChild(planCard(s)); });
     page.appendChild(every);
     if (needed.length) {
       page.appendChild(el('h2', null, 'When needed'));
-      var whenNeeded = el('div', 'list');
+      var whenNeeded = el('div', 'list rows');
       needed.forEach(function (s) { whenNeeded.appendChild(planCard(s)); });
       page.appendChild(whenNeeded);
     }
@@ -1144,12 +1249,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // A step as a card on Plan: its name and when in the day, opening it to change it.
   function planCard(s, place) {
-    var card = el('div', 'card ' + areaClass(s.area));
+    var card = el('div', 'card spot ' + areaClass(s.area));
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', s.title));
     var sub = el('div', 'sub');
     var m = data.routine.moments.filter(function (x) { return x.id === s.moment; })[0];
-    // Just when (or its place among steps taking turns); the colour already says which body part.
+    // Just when (or its place among steps taking turns); the dot's colour already says which body part.
     if (place || m) { sub.appendChild(el('span', 'area', place || m.name)); }
     if (s.until) { sub.appendChild(endChip(s.until)); }
     grow.appendChild(sub);
@@ -1161,7 +1266,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function endChip(until) {
-    var c = el('span', 'endchip', 'Until ' + dayMonth(until));
+    var c = el('span', 'endchip');
+    c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg>';
+    c.appendChild(document.createTextNode('Until ' + dayMonth(until)));
     c.title = 'The last day of this step';
     return c;
   }
@@ -1220,16 +1327,26 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // A row of buttons, one per choice; the chosen one lit. Tapping the chosen one of an optional field clears it.
   function choices(list, now, optional, set) {
-    var row = el('div', 'switch');
+    var row = el('div', 'switch'), all = [];
+    var light = function (b, on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
     list.forEach(function (c) {
-      var b = button('tab' + (c.id === now ? ' on' : '') + (c.cls ? ' ' + c.cls : ''), c.name, c.title || null, function () {
-        set(c.id === now && optional ? null : c.id);
-        render();
+      var b = button('tab' + (c.cls ? ' ' + c.cls : ''), c.name, c.title || null, function () {
+        now = c.id === now && optional ? null : c.id;
+        set(now);
+        list.forEach(function (x, i) { light(all[i], x.id === now); });
+        tintForm();
       });
-      b.setAttribute('aria-pressed', c.id === now ? 'true' : 'false');
+      light(b, c.id === now);
+      all.push(b);
       row.appendChild(b);
     });
     return row;
+  }
+  // The form wears its body part's colour, or its own.
+  function formTint(draft) { return draft.colour ? 'c-' + draft.colour : draft.area ? areaClass(draft.area) : ''; }
+  function tintForm() {
+    var form = document.querySelector('#page .editor');
+    if (form && editing) { form.className = 'card editor ' + formTint(editing.draft); }
   }
 
   // A date or time input with a way to empty it again.
@@ -1261,7 +1378,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       case 'BOOL': {
         var on = !!v;
-        var b = button('toggle' + (on ? ' on' : ''), null, f.name, function () { set(!on); render(); });
+        var b = button('toggle' + (on ? ' on' : ''), null, f.name, function () {
+          on = !on;
+          set(on);
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
         b.setAttribute('role', 'switch');
         b.setAttribute('aria-checked', on ? 'true' : 'false');
         b.appendChild(el('span', 'knob'));
@@ -1305,7 +1427,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
             var on = days.indexOf(i + 1) >= 0;
             var b = button('dpick' + (on ? ' on' : ''), name, LONG_DAYS[i] + ', ' + p.name.toLowerCase(), function () {
               if (on) { days.splice(days.indexOf(i + 1), 1); } else { days.push(i + 1); }
-              render();
+              on = !on;
+              b.classList.toggle('on', on);
+              b.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
             row.appendChild(b);
@@ -1347,9 +1471,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     head.appendChild(button('nav', '‹', 'Back', stopEditing));
     head.appendChild(el('h2', null, kind.single ? kind.name : editing.id ? 'Change ' + nameOf(kind, draft) : 'New ' + kind.one));
     page.appendChild(head);
-    // In its body part's colour, or its own.
-    var cls = draft.colour ? 'c-' + draft.colour : draft.area ? areaClass(draft.area) : '';
-    var form = el('div', 'card editor ' + cls);
+    var form = el('div', 'card editor ' + formTint(draft));
     kind.fields.forEach(function (f) {
       var input = fieldInput(kind, f, draft);
       var box = el(f.type === 'TEXT' || f.type === 'LONG' || f.type === 'NUMBER' ? 'label' : 'div', 'efield' + (f.type === 'BOOL' ? ' ebool' : ''));
@@ -1432,7 +1554,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function openCard(cls, title, sub, onOpen) {
-    var card = el('div', 'card ' + cls);
+    var card = el('div', 'card ' + (cls ? 'spot ' + cls : ''));
     var grow = el('div', 'grow');
     grow.appendChild(el('div', 'title', title));
     if (sub) { var s = el('div', 'sub'); s.appendChild(el('span', 'area', sub)); grow.appendChild(s); }
@@ -1448,7 +1570,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // The bottom of the Plan: every part of the routine, each with how many it has.
   function setup(page) {
     page.appendChild(el('h2', null, 'Routine setup'));
-    var list = el('div', 'list setup');
+    var list = el('div', 'list rows setup');
     data.kinds.forEach(function (k) {
       var count = k.single ? null : itemsOf(k).length;
       var card = openCard('', k.name, null, function () { showList(k.id); });
@@ -1472,7 +1594,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       page.appendChild(el('h2', null, group[0]));
       var list = el('div', 'list');
       group[1].forEach(function (p) {
-        var card = el('div', 'card pcard ' + areaClass(p.area));
+        var card = el('div', 'card pcard spot ' + areaClass(p.area));
         var what = el('div', 'pwhat');
         what.appendChild(el('div', 'pname', p.name));
         what.appendChild(facts('pmeta', [p.use, p.detail, p.shop]));
@@ -1511,7 +1633,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // One problem with its four answers; a tap lights at once, from what is shown (a second tap before the answer
   // counts too), and a failed save puts it back. onAnswer runs on each tap (Today holds its cards in place).
   function questionCard(q, week, onAnswer) {
-    var card = el('div', 'card ' + areaClass(q.area));
+    var card = el('div', 'card spot ' + areaClass(q.area));
     card.dataset.question = q.id;
     card.appendChild(el('div', 'title', q.name));
     var seg = el('div', 'seg');
@@ -1535,15 +1657,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     data.routine.questions.forEach(function (q) { list.appendChild(questionCard(q, week)); });
     page.appendChild(list);
     page.appendChild(el('h2', null, 'Over the weeks'));
-    page.appendChild(progress());
+    // Each on a card of its own, as everything else (the opened step shows the same bars inside its card).
+    var trend = progress();
+    trend.classList.add('card');
+    page.appendChild(trend);
     var done = kept();
     if (done) {
       page.appendChild(el('h2', null, 'Done in 4 weeks'));
+      done.classList.add('card');
       page.appendChild(done);
     }
 
     // The Sunday reminder to do this, and when it comes.
-    var foot = el('div', 'reminders');
+    var foot = el('div', 'card reminders');
     var said = el('span', null, data.checkinReminder ? 'Reminder: Sundays at ' : 'Reminder: off');
     if (data.checkinReminder) {
       var at = document.createElement('input');

@@ -1,47 +1,71 @@
-/* ── Atmosphere ─────────────────────────────────────────────────────────────
-   Manrope,
-   a field of drifting light, and glass floating on it. The light is this service's
-   own: Care's green, for care and life, with mint, sunflower and a pale lime beside it so the field reads
-   as light rather than a flat wash. It follows the phone: night when the system is
-   dark, a pale green morning when it is light, with the same glass and the same light. */
+/* ── The look, in one place ──────────────────────────────────────────────────
+   Manrope on Care's green. Three levels, each a visible step lighter than the one under it: the page, a card, and what
+   is raised above the cards (the bar of sections, buttons). Inside a card a well goes one step back down. Colour is for
+   Care itself and the main button; a body part's own colour shows only in its tick, its dot and its bars.
+   It follows the phone: night when the system is dark, a pale green morning when it is light. */
 :root {
     color-scheme: light dark;
+    /* surfaces */
     --night: #0F120C;
+    --card: #262D20;
+    --frame: #3D4734;
+    --hollow: #12160F;        /* a card dealt with: only its outline is left */
+    --hollow-edge: #38422F;
+    --well: #171C12;
+    --raised: #343D2C;
+    --raised-edge: #4C583F;
+    --pill: color-mix(in srgb, var(--brand) 17%, transparent);   /* the open tab's highlight */
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 6px rgba(0, 0, 0, .35), 0 14px 34px -4px rgba(0, 0, 0, .65);
+    --lift: 255, 255, 255;    /* faint lines and pressed fills: white light on the night, ink on the morning */
+    --field-opacity: .2;
+    /* ink */
     --text: #EEF3E6;
-    --soft: #A0AA92;
-    --gold: var(--brand);   /* Care's colour, and the only button that is lit */
-    --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
-    --amber: #3FD08A;  /* mint */
+    --soft: #A9B39B;
+    --gold: var(--brand);   /* Care's colour */
+    --gold-ink: var(--brand-ink);   /* the colour as text; darker on the light page */
+    --primary: var(--brand);
+    --on-primary: #16210A;
+    --amber: #3FD08A;  /* mint: better */
     --sun: #DDF59A;    /* pale lime */
     --flame: #F2D33A;  /* sunflower */
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
-    --bad-ink: #FF7A5F;   /* that colour as text on the panels; darker on the light page */
-    --glass: rgba(255, 255, 255, .045);
-    --glass-edge: rgba(255, 255, 255, .10);
-    /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
-    --lift: 255, 255, 255;
-    --glass-hi: rgba(255, 255, 255, .065);
-    --glass-touch: rgba(22, 28, 18, .42);
-    --shadow: rgba(0, 0, 0, .45);
-    --field-opacity: .5;
-    --dock: rgba(24, 30, 20, .72);
-    --dock-solid: #1A2016;
+    --bad-ink: #FF8A70;   /* that colour as text */
+    --danger: #C93A20;
+    /* corners: marks inside a card, controls, cards; a capsule only for a state, a switch, a bar or a floating bar */
+    --r-s: 8px;
+    --r-m: 12px;
+    --r-l: 18px;
+    /* type: 11 labels under icons, 13 details, 16 names and headings, 20 the next step, 28 the name and the count;
+       weights 500, 600 and 700 */
+    /* motion: a press, a small change of state, a panel or screen; one curve for what arrives, one for what leaves */
+    --press: 100ms;
+    --quick: 180ms;
+    --move: 280ms;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --leave: cubic-bezier(.4, 0, 1, 1);
 }
 @media (prefers-color-scheme: light) {
     :root {
-        --night: #F3F6EC;
-        --text: #1A2112;
-        --soft: #5D6851;
-        --bad-ink: #B8321A;
-        --glass: rgba(255, 255, 255, .58);
-        --glass-edge: rgba(40, 70, 20, .10);
+        --night: #E2E8D6;
+        --card: #FFFFFF;
+        --frame: #BFCAAC;
+        --hollow: #E7ECDD;
+        --hollow-edge: #A5B18E;
+        --well: #E5EBD8;
+        --raised: #FFFFFF;
+        --raised-edge: #B3BF9E;
+        --pill: color-mix(in srgb, var(--brand) 26%, transparent);
+    --shadow-card: 0 1px 2px rgba(50, 70, 20, .10), 0 6px 16px -8px rgba(50, 70, 20, .24);
+        --shadow-raised: 0 2px 6px rgba(50, 70, 20, .16), 0 14px 34px -8px rgba(50, 70, 20, .42);
         --lift: 35, 55, 20;
-        --glass-hi: rgba(255, 255, 255, .78);
-        --glass-touch: rgba(255, 255, 255, .66);
-        --shadow: rgba(40, 70, 20, .18);
-        --field-opacity: .34;
-        --dock: rgba(255, 255, 255, .74);
-        --dock-solid: #FFFFFF;
+        --field-opacity: .14;
+        --text: #1A2112;
+        --soft: #55604A;
+        --gold-ink: color-mix(in srgb, var(--brand-ink) 84%, var(--text));
+        --primary: var(--gold-ink);
+        --on-primary: #FFFFFF;
+        --bad-ink: #B02E17;
     }
 }
 
@@ -80,7 +104,7 @@ body {
     animation: drift 48s ease-in-out infinite alternate;
 }
 /* When something goes wrong the whole room says so before you read the line. */
-.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; --flame: #FF7A46; opacity: .56; }
+.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; --flame: #FF7A46; opacity: .4; }
 @keyframes drift {
     from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
     to   { transform: translate3d(3%, 2%, 0) scale(1.1); }
@@ -110,6 +134,7 @@ body {
     html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
 }
 #page {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -120,13 +145,16 @@ body {
     margin: 0 calc(50% - 50vw);
     /* The top padding is as tall as the fade below, so nothing sits half-faded before you scroll. */
     padding: 14px calc(50vw - 50%) calc(104px + env(safe-area-inset-bottom));
-    /* Steps fade out under the bar instead of being cut off at a hard line. */
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
-    mask-image: linear-gradient(to bottom, transparent, #000 14px);
+    --dock-room: calc(max(env(safe-area-inset-bottom) - 6px, 12px) + 62px);
+    /* Steps fade out under the bar at the top, and again just before the floating one at the foot (as Health's do),
+       so half a card never shows through beside it; scrolled to its end, the last card stands clear. */
+    --shade: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - var(--dock-room) - 22px), transparent calc(100% - var(--dock-room) + 14px));
+    -webkit-mask-image: var(--shade);
+    mask-image: var(--shade);
 }
 #page::-webkit-scrollbar { display: none; }
 
-h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin: 0; }
 /* Care's logo sits before the name at the height of its capitals: just the leaf, no tile, in Care's
    colour as text so it follows the phone's light or dark setting. */
 h1 { display: flex; align-items: center; gap: .3em; }
@@ -153,79 +181,77 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 
-/* Section names read like the launcher's tile labels: small capitals with a lit pip. */
+/* A section's name: as readable as the steps under it, and set off by the room above it (three times the room between
+   its cards). The ones already dealt with go quiet, like their cards. */
 h2 {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: .2em;
-    text-transform: uppercase;
-    color: var(--soft);
-    margin: 28px 0 12px;
+    gap: 10px;
+    min-height: 24px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+    line-height: 1.5;
+    color: var(--text);
+    margin: 30px 0 10px;
 }
-h2::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex: none;
-    background: var(--gold);
-    box-shadow: 0 0 8px var(--gold);
-}
-/* "Now" marks the moment you are in: a chip in Care's colour, so it belongs to its heading rather than floating at the edge. */
+#page > h2:first-child { margin-top: 14px; }
+section[data-group$=":done"] > h2 { color: var(--soft); font-weight: 600; }
+/* A count beside a heading is a plain figure. */
+h2 .hcount { color: var(--soft); font-size: 13px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+/* "Now" marks the moment you are in: a state, with its dot, beside the heading it belongs to. */
 h2 .aside {
-    margin-left: auto;
-    padding: 2px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px 2px 8px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--gold) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+    background: color-mix(in srgb, var(--gold) 18%, var(--night));
+    border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--night));
     color: var(--gold-ink);
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: none;
+    letter-spacing: 0;
 }
-/* On the pale page Care's ink on its own tint read at 4.4:1; a touch deeper there. */
-@media (prefers-color-scheme: light) { h2 .aside { color: color-mix(in srgb, var(--gold-ink) 85%, var(--text)); } }
+h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
-/* ── buttons ── glass, except the one you are most likely to want. */
+/* ── buttons ── a step above what they sit on, quiet; the one main button of a screen is filled. */
 .btn {
     font: inherit;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: 600;
     padding: 9px 16px;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .13);
-    background: rgba(var(--lift), .06);
+    border-radius: var(--r-m);
+    border: 1px solid var(--raised-edge);
+    background: var(--raised);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
     display: inline-block;
     touch-action: manipulation;
-    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), transform var(--quick) var(--ease);
 }
-.btn:active { transform: scale(.985); transition-duration: 90ms; }
-.btn.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+.btn:active { transform: scale(.97); transition-duration: var(--press); }
+.btn.small { padding: 7px 14px; font-size: 13px; line-height: 20px; }
+@media (prefers-color-scheme: light) { .card .btn, .hero .btn { background: var(--well); border-color: var(--frame); } }
 .btn[hidden] { display: none; }
 .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 .notice {
     margin-top: 14px;
     padding: 11px 14px;
-    border-radius: 12px;
-    border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent);
-    border-left: 3px solid var(--ember);
-    background: color-mix(in srgb, var(--ember) 14%, transparent);
-    color: color-mix(in srgb, var(--ember) 65%, var(--text));
-    font-size: 14px;
-}
-.notice.calm {
-    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
-    border-left-color: var(--gold);
-    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    border-radius: var(--r-m);
+    border: 1px solid color-mix(in srgb, var(--ember) 55%, var(--card));
+    background: color-mix(in srgb, var(--ember) 14%, var(--card));
     color: var(--text);
+    font-size: 13px;
+    line-height: 20px;
+}
+.notice.ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notice.ask .btn { flex: none; }
+.notice.calm {
+    border-color: color-mix(in srgb, var(--gold) 38%, var(--card));
+    background: color-mix(in srgb, var(--gold) 12%, var(--card));
 }
 .notice[hidden] { display: none; }
 /* The weather tip: sign, low / high, then what to do, on one line. */
@@ -233,21 +259,21 @@ h2 .aside {
 .wxicon { display: grid; flex: none; color: var(--gold-ink); }
 .wxicon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wxicon + .wxtemp { margin-left: -2px; }
-.wxtemp { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wxtemp { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .wxsay { min-width: 0; color: var(--soft); }
 /* The notifications ask, as Health's: one slim panel with a bell, the sentence, a "Turn on" pill in Care's colour and a
    round × ("Not now"). Both buttons take a tap anywhere in 44pt through a layer around them; nothing moves. */
 .pushask {
     display: flex; align-items: center; gap: 10px;
     margin-top: 14px; padding: 9px 10px 9px 14px; border-radius: 16px;
-    background: var(--glass-touch); border: 1px solid rgba(var(--lift), .13);
-    color: var(--soft); font-size: 14px; line-height: 1.4;
+    background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card);
+    color: var(--soft); font-size: 13px; line-height: 1.4;
 }
 .pushask[hidden] { display: none; }
 .pushask svg { width: 15px; height: 15px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pushask .t { flex: 1; min-width: 0; text-wrap: pretty; }
 .pushask button { flex: none; position: relative; margin: 0; border: 0; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.pushask .on { padding: 6px 12px; border-radius: 999px; background: var(--brand); color: var(--brand-deep); font-weight: 700; font-size: 16px; line-height: 1.5; white-space: nowrap; }
+.pushask .on { padding: 6px 12px; border-radius: 999px; background: var(--brand); color: var(--brand-deep); font-weight: 600; font-size: 16px; line-height: 1.5; white-space: nowrap; }
 .pushask .on[hidden] { display: none; }
 .pushask .on:disabled { opacity: .6; cursor: default; }
 .pushask .on:active:not(:disabled) { opacity: .82; }
@@ -258,71 +284,74 @@ h2 .aside {
 .pushask.bad .t { color: var(--bad-ink); font-weight: 600; }
 .askbtns { display: flex; gap: 8px; }
 
-/* ── cards: a glass tile, lit from below by the body part's own colour ── */
-.list { display: grid; gap: 10px; }
+/* ── cards ── */
+.list { position: relative; display: grid; gap: 10px; }
 .card {
-    --c: var(--soft);
+    --c: var(--soft); --mark: var(--c);
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    padding: 12px 14px;
-    border-radius: 18px;
-    background: var(--glass);
-    border: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    transition: border-color 220ms ease, background 220ms ease, opacity 300ms ease;
+    padding: 12px 16px;
+    border-radius: var(--r-l);
+    background: var(--card);
+    border: 1px solid var(--frame);
+    box-shadow: var(--shadow-card);
 }
-.card::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -40%;
-    background: radial-gradient(45% 45% at 12% 105%, var(--c) 0%, transparent 70%);
-    opacity: .22;
-    pointer-events: none;
-}
-.card.open { border-color: rgba(var(--lift), .16); }
-/* Done steps stay where they are, so the order of the routine never shifts under the finger. */
-.card.done { opacity: .55; }
-.card.done .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
-.card.done.open { opacity: .9; }
-.card.skipped { opacity: .55; }
-.card.skipped.open { opacity: .9; }
-.card.skipped .tick { border-style: dashed; }
-.skip-tag { color: var(--soft); font-style: italic; }
+.card.open { border-color: var(--raised-edge); }
+/* Dealt with: the card loses its body and keeps its outline, so what is left to do stands out by itself. Done carries
+   a filled tick and a line through its name; skipped a dashed outline and a dash. They stay where they are, so the
+   order of the routine never shifts under the finger. Their words keep their full contrast. */
+.card.done, .card.skipped { background: var(--hollow); border-color: var(--hollow-edge); box-shadow: none; }
+.card.skipped { border-style: dashed; border-color: color-mix(in srgb, var(--soft) 45%, var(--hollow)); }
+.card.done .title, .card.skipped .title { color: var(--soft); font-weight: 500; }
+.card.done .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 70%, transparent); }
+.card.done .tick.on { background: color-mix(in srgb, var(--mark) 34%, var(--hollow)); border-color: transparent; }
+.card.done .tick.on::after { border-color: var(--text); }
+.card.skipped .tick { border-style: dashed; border-color: var(--soft); }
+.card.skipped .tick::after { width: 9px; height: 0; border-left: 0; border-bottom: 2px solid var(--soft); transform: none; }
+/* A card's old look while it folds up over the new one (app.js, glide). */
+.card.leaving { position: absolute; margin: 0; z-index: 1; pointer-events: none; }
 .detail .actions { display: flex; justify-content: flex-end; }
 
 /* The Add card at the foot of the day: a step card with a plus where the tick would be. */
 .addcard { margin-top: 18px; }
-.addcard .row { cursor: pointer; }
-.addcard .title { color: var(--soft); font-weight: 500; }
+.addcard .row { cursor: pointer; min-height: 36px; }
+.addcard .title { color: var(--text); }
 .plus {
     flex: none; width: 26px; height: 26px; border-radius: 50%; position: relative;
-    border: 2px dashed rgba(var(--lift), .3);
+    background: var(--well);
 }
-.plus::before, .plus::after { content: ''; position: absolute; left: 50%; top: 50%; background: var(--soft); transform: translate(-50%, -50%); }
-.plus::before { width: 10px; height: 2px; }
-.plus::after { width: 2px; height: 10px; }
+.plus::before, .plus::after { content: ''; position: absolute; left: 50%; top: 50%; background: var(--gold-ink); transform: translate(-50%, -50%); }
+.plus::before { width: 12px; height: 2px; }
+.plus::after { width: 2px; height: 12px; }
 .addcard.open .plus { transform: rotate(45deg); }
 .picks { gap: 4px; }
 .pick {
-    display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 9px 4px; text-align: left;
-    background: none; border: 0; border-top: 1px solid rgba(var(--lift), .07); color: var(--text);
-    font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation;
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 4px; text-align: left;
+    background: none; border: 0; border-top: 1px solid rgba(var(--lift), .09); color: var(--text);
+    font: inherit; font-size: 16px; cursor: pointer; touch-action: manipulation;
 }
 .pick:first-child { border-top: 0; }
-.pick:active { opacity: .6; }
-.pick .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); align-self: center; }
+.pick:active { background: rgba(var(--lift), .06); }
+.pick .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
 .pick .pt { flex: 1; font-weight: 500; }
 .pick .area { font-size: 13px; }
 
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
-.title { font-weight: 800; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
-.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; color: var(--soft); font-size: 13px; font-weight: 300; }
-.area { min-width: 0; color: var(--c-ink); font-weight: 500; overflow-wrap: anywhere; }
-.mins { flex: none; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+.title { font-weight: 600; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 2px; color: var(--soft); font-size: 13px; font-weight: 500; }
+.area { min-width: 0; overflow-wrap: anywhere; }
+.mins { flex: none; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* A body part's colour where there is no tick to carry it: a dot before the name, on its first line's centre. */
+.card.spot { padding-left: 36px; }
+.card.spot::before { content: ''; position: absolute; left: 16px; top: 19px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
+
+/* Short like items share one card, a line between them, instead of a stack of floating ones. */
+.rows { gap: 0; overflow: hidden; border-radius: var(--r-l); background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card); }
+.rows > .card { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.rows > .card + .card::after { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: rgba(var(--lift), .10); }
+.rows > .card.spot + .card::after { left: 36px; }
 
 /* The round tick that marks a step done. */
 .tick {
@@ -330,102 +359,109 @@ h2 .aside {
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    border: 2px solid color-mix(in srgb, var(--c) 60%, rgba(var(--lift), .3));
+    border: 2px solid color-mix(in srgb, var(--mark) 80%, var(--card));
     background: transparent;
     cursor: pointer;
     display: grid;
     place-items: center;
     padding: 0;
     touch-action: manipulation;
-    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), transform var(--quick) var(--ease);
 }
+.tick:disabled { cursor: default; opacity: .55; }
 .tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
-.tick.on { background: var(--c); border-color: var(--c); }
-.tick.on::after { border-color: #0B1A1E; }
+.tick.on { background: var(--mark); border-color: var(--mark); }
+.tick.on::after { border-color: var(--on-primary); }
 
-.detail { margin: 10px 0 2px 38px; display: grid; gap: 8px; font-size: 14px; font-weight: 300; line-height: 1.55; }
+.detail { margin: 10px 0 2px 38px; display: grid; gap: 10px; font-size: 13px; font-weight: 500; line-height: 1.55; }
 .detail p { margin: 0; }
 .detail .product {
     display: flex; align-items: center; gap: 12px; margin-top: 2px; padding: 10px 10px 10px 12px;
-    border-radius: 14px; background: rgba(var(--lift), .04); border: 1px solid rgba(var(--lift), .07);
+    border-radius: var(--r-m); background: var(--well);
 }
 .pwhat { flex: 1; min-width: 0; }
-.pnm { font-weight: 500; line-height: 1.35; }
+.pnm { font-weight: 600; line-height: 1.35; }
 .pmore { color: var(--soft); font-size: 13px; line-height: 1.4; }
 .facts { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 
-.empty { color: var(--soft); font-weight: 300; padding: 8px 0; }
+.empty { color: var(--soft); font-size: 13px; padding: 8px 0; }
 
 a { color: var(--gold-ink); }
 
-/* Each body part has a colour of its own: its tick and its card's glow. */
-.c-amber  { --c: #FFB43A; --c-ink: #FFB43A; }
-.c-violet { --c: #A07CFF; --c-ink: #A07CFF; }
-.c-sky    { --c: #4FB6F5; --c-ink: #4FB6F5; }
-.c-teal   { --c: #2ED1B8; --c-ink: #2ED1B8; }
-.c-lime   { --c: #A8E02A; --c-ink: #A8E02A; }
-.c-rose   { --c: #FF7A9C; --c-ink: #FF7A9C; }
-.c-ice    { --c: #B8D4EE; --c-ink: #B8D4EE; }
+/* Each body part has a colour of its own: its tick, its dot and its bars (--mark, dark enough to see on a white card). */
+.c-amber  { --c: #FFB43A; --mark: #FFB43A; }
+.c-violet { --c: #A07CFF; --mark: #A07CFF; }
+.c-sky    { --c: #4FB6F5; --mark: #4FB6F5; }
+.c-teal   { --c: #2ED1B8; --mark: #2ED1B8; }
+.c-lime   { --c: #A8E02A; --mark: #A8E02A; }
+.c-rose   { --c: #FF7A9C; --mark: #FF7A9C; }
+.c-ice    { --c: #B8D4EE; --mark: #B8D4EE; }
 @media (prefers-color-scheme: light) {
-    .c-amber  { --c-ink: #9A5F00; }
-    .c-violet { --c-ink: #5B3BC4; }
-    .c-sky    { --c-ink: #1A6FA8; }
-    .c-teal   { --c-ink: #0E7D6C; }
-    .c-lime   { --c-ink: #4C7A06; }
-    .c-rose   { --c-ink: #B4284F; }
-    .c-ice    { --c-ink: #3E6688; }
+    .c-amber  { --mark: #9A5F00; }
+    .c-violet { --mark: #5B3BC4; }
+    .c-sky    { --mark: #1A6FA8; }
+    .c-teal   { --mark: #0E7D6C; }
+    .c-lime   { --mark: #4C7A06; }
+    .c-rose   { --mark: #B4284F; }
+    .c-ice    { --mark: #3E6688; }
 }
 
-/* ── A row of choices (the editor's switches) ── */
+/* ── A row of choices (the editor's buttons; on Plan, the phases as one control in two halves) ── */
 .tab {
     flex: 1 1 auto;
     font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 6px 8px;
-    border-radius: 999px;
-    border: 1px solid rgba(var(--lift), .12);
-    background: rgba(var(--lift), .05);
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: var(--r-m);
+    border: 1px solid transparent;
+    background: var(--well);
     color: var(--soft);
     cursor: pointer;
     white-space: nowrap;
     touch-action: manipulation;
-    transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.tab.on { color: var(--text); background: color-mix(in srgb, var(--gold) 20%, transparent); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.tab.on { color: var(--text); background: color-mix(in srgb, var(--gold) 24%, var(--card)); border-color: color-mix(in srgb, var(--gold) 60%, var(--card)); }
+.switch.phases { gap: 4px; padding: 4px; margin-bottom: 8px; border-radius: var(--r-m); background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card); }
+.phases .tab { flex: 1 1 0; min-height: 36px; border-radius: var(--r-s); background: none; }
+.phases .tab.on { background: color-mix(in srgb, var(--gold) 24%, var(--card)); }
 .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-/* ── The sections: a floating glass bar at the foot of the screen, in reach of the thumb. Centred and no
+/* ── The sections: a floating bar at the foot of the screen, in reach of the thumb, a level above the cards. Centred and no
    wider than it needs, so it stays clear of the version badge in the bottom-left corner. Each tab is as wide as
-   its label plus 12px a side, so the highlight never hugs the longer words. The only glass
-   that blurs on a phone: it sits over the steps scrolling under it. ── */
+   its label plus 12px a side, so the highlight never hugs the longer words. The highlight is one piece behind the tabs:
+   it springs to the tab you open and can be dragged there (app.js). ── */
 .dock {
     position: absolute; z-index: 30; left: 50%; bottom: max(calc(env(safe-area-inset-bottom) - 6px), 12px);
     transform: translateX(-50%);
     display: grid; grid-template-columns: repeat(4, auto); gap: 2px; padding: 4px; width: max-content;
     border-radius: 999px;
-    background: var(--dock);
-    border: 1px solid var(--glass-edge);
-    box-shadow: 0 10px 30px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
-    backdrop-filter: blur(22px) saturate(170%);
+    background: var(--raised);
+    border: 1px solid var(--raised-edge);
+    box-shadow: var(--shadow-raised);
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+.dpill { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--pill); pointer-events: none; will-change: transform; }
 .dt {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 3px;
     min-width: 66px; height: 52px; padding: 0 12px; border: 0; border-radius: 999px;
     font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; color: var(--soft);
-    background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-    transition: background 200ms ease, color 200ms ease;
+    background: transparent; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
+    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .dt svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.dt.on { color: var(--gold-ink); background: color-mix(in srgb, var(--gold) 16%, transparent); }
-@media (prefers-color-scheme: light) { .dt.on { color: color-mix(in srgb, var(--gold-ink) 85%, var(--text)); } }
+.dt.on { color: var(--gold-ink); }
+/* While the highlight is dragged, the tab under it lights up instead of the open one. */
+.dock.dragging .dt.on { color: var(--soft); }
+.dock.dragging .dt.over { color: var(--gold-ink); }
 /* Check-in still to do: a dot on the icon's shoulder. */
 .dt.due::after { content: ''; position: absolute; top: 7px; left: calc(50% + 8px); width: 7px; height: 7px; border-radius: 50%;
-    background: var(--gold); box-shadow: 0 0 0 2px var(--dock-solid); }
+    background: var(--gold-ink); box-shadow: 0 0 0 2px var(--raised); }
 .dt:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.dt:active { color: var(--text); transition-duration: 60ms; }
+.dt:active { color: var(--text); transition-duration: var(--press); }
 
 /* ── The week strip: seven days, each with a ring that fills as its steps are ticked ── */
 .week { display: grid; grid-template-columns: auto repeat(7, 1fr) auto; align-items: center; gap: 2px; margin-top: 12px; }
@@ -435,195 +471,186 @@ a { color: var(--gold-ink); }
     gap: 2px;
     padding: 4px 0 5px;
     border: 1px solid transparent;
-    border-radius: 14px;
+    border-radius: var(--r-m);
     background: none;
     color: var(--soft);
     font: inherit;
     cursor: pointer;
     touch-action: manipulation;
 }
-.day .dn { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
-.day .ring { --p: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-    background: conic-gradient(var(--gold) calc(var(--p) * 1turn), rgba(var(--lift), .12) 0);
-    font-size: 13px; font-weight: 800; color: var(--text); }
-.day .ring span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--night); }
-.day.full .ring span { background: color-mix(in srgb, var(--gold) 26%, var(--night)); }
-.day.today .dn { color: var(--gold-ink); font-weight: 800; }
-.day.on { border-color: rgba(var(--lift), .16); background: rgba(var(--lift), .06); color: var(--text); }
+.day .dn { font-size: 11px; font-weight: 600; }
+.day .ring { --p: 0; position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.day .ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(var(--gold-ink) calc(var(--p) * 1turn), rgba(var(--lift), .16) 0);
+    -webkit-mask: radial-gradient(circle, transparent 13.5px, #000 14px); mask: radial-gradient(circle, transparent 13.5px, #000 14px); }
+.day .ring span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+.day.full .ring span { background: color-mix(in srgb, var(--gold) 24%, transparent); }
+.day.today .dn { color: var(--gold-ink); font-weight: 700; }
+.day.on { border-color: var(--frame); background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
 /* Days still to come: a softer number on an empty ring, rather than see-through (45% opacity read at 2.8:1). */
-.day.later .ring { color: var(--soft); font-weight: 500; background: rgba(var(--lift), .07); }
+.day.later .ring { color: var(--soft); font-weight: 500; }
+.day.later .ring::before { background: rgba(var(--lift), .09); }
 .day:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.nav { width: 30px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; padding: 0; }
+.nav { width: 30px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--r-m); background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; padding: 0; }
 .nav:disabled { opacity: .25; cursor: default; }
 
-/* ── Today at a glance: what is left as a ring, the next step, and one big Done. The card takes the next
-   step's colour. ── */
+/* ── Today at a glance: what is left as a ring, the next step, and one big Done. ── */
 .hero {
-    --c: var(--gold); --c-ink: var(--gold-ink);
     position: relative; isolation: isolate; overflow: hidden;
     display: grid; grid-template-columns: 76px minmax(0, 1fr) 60px; align-items: center; gap: 16px;
-    margin: 18px 0 0; padding: 16px; border-radius: 24px;
-    background: var(--glass); border: 1px solid var(--glass-edge);
-}
-.hero::before {
-    content: ''; position: absolute; z-index: -1; inset: -40%; pointer-events: none;
-    background: radial-gradient(50% 55% at 88% 50%, var(--c) 0%, transparent 70%); opacity: .2;
+    margin: 18px 0 0; padding: 16px; border-radius: var(--r-l);
+    background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card);
 }
 .bigring { position: relative; width: 76px; height: 76px; display: grid; place-content: center; text-align: center; }
 .bigring::before {
     content: ''; position: absolute; inset: 0; border-radius: 50%;
-    background: conic-gradient(var(--gold) calc(var(--p) * 360deg), rgba(var(--lift), .14) 0);
+    background: conic-gradient(var(--gold-ink) calc(var(--p) * 360deg), rgba(var(--lift), .14) 0);
     -webkit-mask: radial-gradient(circle, transparent 31px, #000 32px);
     mask: radial-gradient(circle, transparent 31px, #000 32px);
 }
-.bigring b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.bigring span { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--soft); }
+.bigring b { font-size: 28px; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.bigring span { margin-top: 2px; font-size: 13px; font-weight: 500; line-height: 16px; color: var(--soft); }
 /* Everything done: a full ring around a tick. */
 .hero.full .bigring::after { content: ''; width: 24px; height: 12px; border-left: 3px solid var(--gold-ink); border-bottom: 3px solid var(--gold-ink); transform: translateY(-3px) rotate(-45deg); }
-.hero .next { font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
-.hero .sub { margin-top: 4px; font-size: 14px; }
-/* Skip, beside the step's body part: quieter than Done, the same small button as everywhere else. */
-.hero .sub { gap: 4px 12px; }
-.heroskip { padding: 3px 12px; font-size: 13px; }
+.hero .next { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.hero .sub { margin-top: 8px; }
+.hero .area { display: inline-flex; align-items: center; gap: 7px; }
+.hero .area::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
+.hero .sub { gap: 4px 14px; }
 
 .herodone {
     width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
     display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-    background: var(--c); box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 35%, transparent);
-    transition: transform 140ms ease;
+    background: var(--primary);
+    transition: transform var(--quick) var(--ease);
 }
-.herodone .mark { width: 22px; height: 11px; border-left: 3.5px solid #0B1A1E; border-bottom: 3.5px solid #0B1A1E; transform: translateY(-3px) rotate(-45deg); }
-.herodone:active { transform: scale(.92); transition-duration: 60ms; }
+.herodone .mark { width: 22px; height: 11px; border-left: 3.5px solid var(--on-primary); border-bottom: 3.5px solid var(--on-primary); transform: translateY(-3px) rotate(-45deg); }
+.herodone:active { transform: scale(.94); transition-duration: var(--press); }
 .herodone:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-@media (prefers-color-scheme: light) {
-    /* The bright colours fade into a light card: the button takes the darker ink with a white tick. */
-    .herodone { background: var(--c-ink); }
-    .herodone .mark { border-color: #fff; }
-}
-
 .dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 0; }
-.dayhead .when { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
-.dayhead .when .date { margin-left: .45em; font-weight: 300; color: var(--soft); letter-spacing: 0; }
+.dayhead .when { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.dayhead .when .date { margin-left: .45em; font-weight: 500; color: var(--soft); letter-spacing: 0; }
 .dayhead { align-items: center; }
 .dayhead .count {
     display: inline-flex; align-items: center; gap: 7px; flex: none;
-    padding: 4px 11px 4px 8px; border-radius: 999px;
-    background: rgba(var(--lift), .06); border: 1px solid rgba(var(--lift), .10);
     color: var(--soft); font-size: 13px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .dayhead .count .ring {
-    width: 13px; height: 13px; border-radius: 50%; flex: none;
-    background: conic-gradient(var(--gold) calc(var(--p) * 360deg), rgba(var(--lift), .16) 0);
-    -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px);
-    mask: radial-gradient(circle, transparent 3.5px, #000 4px);
+    width: 16px; height: 16px; border-radius: 50%; flex: none;
+    background: conic-gradient(var(--gold-ink) calc(var(--p) * 360deg), rgba(var(--lift), .2) 0);
+    -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+    mask: radial-gradient(circle, transparent 5px, #000 5.5px);
 }
-.dayhead .count.all { color: var(--gold-ink); border-color: color-mix(in srgb, var(--gold) 32%, transparent); }
+.dayhead .count.all { color: var(--gold-ink); font-weight: 600; }
 
 /* ── Week table ── */
-.plan { display: grid; gap: 8px; }
-.plan .card { padding: 11px 14px; }
-.plan .card.now { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
-.plan .dname { font-weight: 800; font-size: 15px; }
-.plan .items { display: flex; flex-wrap: wrap; gap: 8px 6px; color: var(--soft); font-size: 14px; font-weight: 300; margin-top: 8px; }
+.plan { display: grid; gap: 10px; }
+/* Today's weekday: Care's frame around it. */
+.plan .card.now { border-color: color-mix(in srgb, var(--gold) 65%, var(--card)); }
+.plan .dname { font-weight: 600; font-size: 16px; line-height: 1.35; }
+.plan .items { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* A day's steps, each a button that opens it: its body part's dot and its name in a well. */
 .plan .chip {
-    padding: 3px 10px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
-    background: color-mix(in srgb, var(--c) 12%, transparent);
-    color: var(--text);
-    font-weight: 500;
+    display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px 6px 10px;
+    border: 0; border-radius: var(--r-s); background: var(--well); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation;
+    transition: background var(--quick) var(--ease);
 }
-.switch { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-.plan .chip { font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; touch-action: manipulation; }
-.endchip { padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(var(--lift), .18); color: var(--soft); font-weight: 500; }
+.plan .chip::after { content: ''; order: -1; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
+.switch { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+/* The last day of a step: a calendar and the date. */
+.endchip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.endchip svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ── Changing a step ── */
 .edithead { display: flex; align-items: center; gap: 4px; margin: 4px 0 10px -8px; }
-.edithead h2 { margin: 0; }
-.editor { display: grid; gap: 8px; padding: 14px; }
-.editor .switch { margin-bottom: 4px; }
+.edithead h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
+.editor { display: grid; gap: 14px; padding: 16px; }
+.editor .switch { margin-bottom: 0; }
 .efield { display: grid; gap: 6px; }
-.elabel { color: var(--soft); font-size: 13px; font-weight: 500; margin-top: 4px; }
+.elabel { font-size: 13px; font-weight: 600; }
 /* 16px, or iOS zooms the page when it is tapped. */
 .ein {
-    font: inherit; font-size: 16px; font-weight: 300; line-height: 1.45; color: var(--text);
-    background: rgba(var(--lift), .05); border: 1px solid rgba(var(--lift), .16); border-radius: 10px;
-    padding: 8px 10px; width: 100%; box-sizing: border-box; resize: vertical; color-scheme: inherit;
+    font: inherit; font-size: 16px; font-weight: 500; line-height: 1.45; color: var(--text);
+    background: var(--well); border: 1px solid var(--raised-edge); border-radius: var(--r-m);
+    padding: 8px 12px; width: 100%; box-sizing: border-box; resize: vertical; color-scheme: inherit;
 }
-.ein:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
-.dpicks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+.ein:focus { outline: none; border-color: var(--gold-ink); }
+.dpicks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 0; }
 .dpick {
-    font: inherit; font-size: 13px; font-weight: 500; padding: 8px 0; border-radius: 10px; cursor: pointer;
-    color: var(--soft); background: transparent; border: 1px solid rgba(var(--lift), .14); touch-action: manipulation;
+    font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 8px 0; border-radius: var(--r-s); cursor: pointer;
+    color: var(--soft); background: var(--well); border: 1px solid transparent; touch-action: manipulation;
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.dpick.on { color: var(--text); background: color-mix(in srgb, var(--c) 20%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.dpick.on { color: var(--text); background: color-mix(in srgb, var(--mark) 26%, var(--card)); border-color: color-mix(in srgb, var(--mark) 70%, var(--card)); }
 .editor .askbtns { margin-top: 8px; }
-.btn.save { background: color-mix(in srgb, var(--gold) 22%, transparent); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
-.ehint { color: var(--soft); font-size: 13px; font-weight: 300; }
-.esub { color: var(--soft); font-size: 13px; font-weight: 300; }
+.card .btn.save { background: var(--primary); border-color: transparent; color: var(--on-primary); }
+.ehint, .esub { color: var(--soft); font-size: 13px; }
 .erow { display: flex; align-items: center; gap: 8px; }
 .erow .ein { flex: 1; min-width: 0; }
 select.ein { appearance: none; -webkit-appearance: none; }
 .efield.ebool { grid-template-columns: 1fr auto; align-items: center; }
 .efield.ebool .ehint { grid-column: 1 / -1; }
-/* On or off: a track with a knob, the knob on the right and the track lit when on. */
+/* On or off: a track with a knob; on, the knob is right and the track filled; off, flat and grey. */
 .toggle {
     position: relative; width: 48px; height: 28px; padding: 0; border-radius: 999px; cursor: pointer;
-    background: rgba(var(--lift), .10); border: 1px solid rgba(var(--lift), .18); touch-action: manipulation;
-    transition: background .15s, border-color .15s;
+    background: var(--well); border: 1px solid var(--raised-edge); touch-action: manipulation;
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease);
 }
-.toggle .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: transform .15s, background .15s; }
-.toggle.on { background: color-mix(in srgb, var(--c, var(--gold)) 35%, transparent); border-color: color-mix(in srgb, var(--c, var(--gold)) 60%, transparent); }
-.toggle.on .knob { transform: translateX(20px); background: var(--text); }
+.toggle .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: transform var(--quick) var(--ease), background var(--quick) var(--ease); }
+.toggle.on { background: var(--primary); border-color: transparent; }
+.toggle.on .knob { transform: translateX(20px); background: var(--on-primary); }
 .edates { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .edates .ein { flex: 1 1 160px; }
 .datechip {
-    font: inherit; font-size: 14px; font-weight: 500; padding: 5px 10px; border-radius: 999px; cursor: pointer;
-    color: var(--text); background: rgba(var(--lift), .06); border: 1px solid rgba(var(--lift), .18); touch-action: manipulation;
+    font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 6px 12px; border-radius: var(--r-s); cursor: pointer;
+    color: var(--text); background: var(--well); border: 0; touch-action: manipulation;
+    transition: background var(--quick) var(--ease);
 }
 /* A body part's own buttons in its colour, and a colour choice as a plain dot of it. */
-.switch .tab[class*="c-"].on { background: color-mix(in srgb, var(--c) 20%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
-.switch .tab.swatch { flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid transparent; }
-.switch .tab.swatch.on { background: var(--c); border-color: var(--text); }
-.btn.gone { margin-left: auto; color: var(--soft); }
-.btn.gone.sure { color: #FF7A7A; border-color: color-mix(in srgb, #FF7A7A 55%, transparent); }
-.btn.newbtn { margin-top: 12px; }
-.phaseabout { display: flex; align-items: flex-start; gap: 10px; }
+.switch .tab[class*="c-"].on { background: color-mix(in srgb, var(--mark) 26%, var(--card)); border-color: color-mix(in srgb, var(--mark) 70%, var(--card)); }
+.switch .tab.swatch { flex: none; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid transparent; }
+.switch .tab.swatch.on { background: var(--c); border-color: var(--card); box-shadow: 0 0 0 2px var(--text); }
+.card .btn.gone { margin-left: auto; background: none; border-color: transparent; color: var(--soft); }
+.card .btn.gone.sure { background: var(--danger); color: #fff; }
+.btn.newbtn { margin-top: 14px; background: var(--card); border-color: var(--frame); }
+.phaseabout { display: flex; align-items: center; gap: 12px; }
 .phaseabout .empty { flex: 1; margin: 0; }
-.phaseabout .btn { flex: none; margin-top: 6px; }
-.setup .card { display: flex; align-items: center; gap: 12px; }
+.phaseabout .btn { flex: none; background: var(--card); border-color: var(--frame); }
+.setup .card { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .card.opens { cursor: pointer; }
 .card.opens:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.countchip { flex: none; min-width: 28px; text-align: center; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(var(--lift), .18); color: var(--soft); font-size: 13px; font-weight: 500; }
+.countchip { flex: none; color: var(--soft); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .pwhat[role="button"] { cursor: pointer; }
 
 /* ── Products ── */
-.pname { font-weight: 800; font-size: 16px; line-height: 1.35; }
-.pmeta { color: var(--soft); font-size: 13px; font-weight: 300; margin-top: 2px; }
+.pname { font-weight: 600; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; }
+.pmeta { color: var(--soft); font-size: 13px; margin-top: 2px; }
 
 
 /* ── Products: what to buy and a way to say one is running low ── */
 .pcard { display: flex; align-items: center; gap: 14px; }
 
-/* Running low / Add to Cart: a pill tinted in Care's colour, with Cart's trolley. */
+/* Running low / Add to Cart: a quiet button with Cart's trolley; the same one on every row, so it never shouts. */
 .cartbtn {
     flex: none; display: inline-flex; align-items: center; gap: 6px;
     font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
-    padding: 7px 12px 7px 10px; border-radius: 999px;
+    min-height: 36px; padding: 6px 12px 6px 10px; border-radius: var(--r-m);
     color: var(--gold-ink);
-    background: color-mix(in srgb, var(--gold) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--gold-ink) 45%, var(--card));
     cursor: pointer; touch-action: manipulation;
-    transition: background 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+    transition: background var(--quick) var(--ease), transform var(--quick) var(--ease);
 }
 .cartbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .cartbtn svg circle { fill: currentColor; stroke: none; }
 .cartbtn:disabled { opacity: .6; cursor: default; }
 /* Running low, in the Products list: the trolley with a plus alone, a round button in Care's colour. */
-.cartbtn.quiet { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
+.cartbtn.quiet { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; border-color: transparent; background: var(--well); }
 .cartbtn.quiet svg { width: 19px; height: 19px; }
 .cartbtn.quiet span:empty { display: none; }
-.cartbtn.done { cursor: default; background: transparent; border-color: transparent; color: var(--amber); padding-right: 4px; }
+.cartbtn.done { cursor: default; border-color: transparent; padding-inline: 0; }
 .btn:disabled { opacity: .55; cursor: default; }
 
 /* The small bell that puts an item's reminder back in the notifications panel. */
@@ -632,14 +659,14 @@ select.ein { appearance: none; -webkit-appearance: none; }
     display: grid; place-items: center; border-radius: 50%;
     color: var(--soft); background: transparent; border: 0;
     cursor: pointer; touch-action: manipulation;
-    transition: background 200ms ease, color 200ms ease;
+    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .bellbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .bellbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-.bellbtn:active { color: var(--text); background: rgba(var(--lift), .10); transition-duration: 60ms; }
+.bellbtn:active { color: var(--text); background: rgba(var(--lift), .10); transition-duration: var(--press); }
 
 /* ── The check-in reminder, at the foot of Check-in ── */
-.reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; color: var(--soft); font-size: 13px; font-weight: 300; }
+.reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 30px; font-size: 13px; }
 .reminders .btn { flex: none; }
 /* The words and the time on one centre line. */
 .reminders > span { display: flex; align-items: center; flex-wrap: wrap; }
@@ -653,17 +680,18 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .segbtn {
     font: inherit;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
+    min-height: 40px;
     padding: 8px 4px;
-    border-radius: 10px;
-    border: 1px solid rgba(var(--lift), .12);
-    background: rgba(var(--lift), .05);
+    border-radius: var(--r-m);
+    border: 1px solid transparent;
+    background: var(--well);
     color: var(--soft);
     cursor: pointer;
     touch-action: manipulation;
-    transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.segbtn.on { color: var(--text); background: color-mix(in srgb, var(--c) 24%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.segbtn.on { color: var(--text); background: color-mix(in srgb, var(--mark) 26%, var(--card)); border-color: color-mix(in srgb, var(--mark) 70%, var(--card)); }
 .segbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ── Finger-sized: every control the thumb uses takes a tap anywhere in at least 44x44pt (Apple's minimum),
@@ -680,66 +708,62 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .week > .nav:last-child::before { left: 0; }
 
 /* ── The weeks as small bars: the taller, the worse that week was; the latest week lit, the rest softer ── */
-.trend { display: grid; gap: 12px; }
-.trow { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 5.6em; align-items: center; gap: 10px; font-size: 14px; }
+.trend { display: grid; gap: 14px; }
+.trend.card { padding-block: 16px; }
+.trow { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 5.6em; align-items: center; gap: 10px; font-size: 13px; }
 .tname { color: var(--text); overflow-wrap: anywhere; }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; }
 .wk { --s: 0; flex: none; width: 10px; height: calc(4px + var(--s) * 18px); border-radius: 3px;
-    background: color-mix(in srgb, var(--c) 55%, transparent); }
-.wk.last { background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 45%, transparent); }
-.wk.none { height: 4px; background: none; border: 1px dashed color-mix(in srgb, var(--c) 50%, transparent); }
+    background: color-mix(in srgb, var(--mark) 45%, var(--card)); }
+.wk.last { background: var(--mark); }
+.wk.none { height: 4px; background: none; border: 1px dashed color-mix(in srgb, var(--mark) 60%, transparent); }
 /* Done in 4 weeks: a bar filled by the share of times a step was done, and the count beside it. */
 .kbar { --k: 0; position: relative; height: 8px; border-radius: 999px; overflow: hidden;
-    background: color-mix(in srgb, var(--c) 16%, transparent); }
+    background: rgba(var(--lift), .12); }
 .kbar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--k) * 100%); border-radius: inherit;
-    background: var(--c); }
+    background: var(--mark); }
 .kn { justify-self: end; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
-.kn b { color: var(--text); font-weight: 700; }
+.kn b { color: var(--text); font-weight: 600; }
 /* Better or Worse as a chip with its arrow; nothing when it is the same. */
 .tsay { justify-self: end; }
 .tsay.up, .tsay.down { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border-radius: 999px;
-    font-size: 12px; font-weight: 600; white-space: nowrap; }
+    font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 .tsay svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tsay.up { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 32%, transparent); }
-.tsay.down { color: #FF8A70; background: color-mix(in srgb, var(--ember) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent); }
+.tsay.down { color: var(--bad-ink); background: color-mix(in srgb, var(--ember) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent); }
 @media (prefers-color-scheme: light) {
     .tsay.up { color: #1C7A4C; }
-    .tsay.down { color: #B83A20; }
-}
-
-/* Touch: backdrop blur over an animating field is the one expensive thing here;
-   a phone gets tinted glass instead, as on the launcher. */
-@media (hover: none) {
-    .card, .hero { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
-    .card::before { opacity: .26; }
 }
 
 /* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
    elsewhere, so there the same look comes from :active instead: only while the finger is down. */
 @media (hover: hover) and (pointer: fine) {
-    .btn:not(:disabled):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
-    .card:has(.grow):hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
-    .tick:hover { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
-    .tab:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
+    .btn:not(:disabled):hover { border-color: color-mix(in srgb, var(--text) 45%, var(--card)); }
+    .card:has(.grow, .pwhat[role]):not(.done, .skipped):hover { background: color-mix(in srgb, var(--text) 4%, var(--card)); }
+    .tick:not(:disabled):hover { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 22%, transparent); }
+    .tab:not(.on):hover, .segbtn:not(.on):hover, .dpick:not(.on):hover { color: var(--text); border-color: var(--raised-edge); }
     .dt:not(.on):hover { color: var(--text); background: rgba(var(--lift), .06); }
-    .day:hover { background: rgba(var(--lift), .06); }
+    .day:not(.on):hover { background: rgba(var(--lift), .06); }
     .nav:not(:disabled):hover { color: var(--text); background: rgba(var(--lift), .06); }
-    .segbtn:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
     .bellbtn:hover { color: var(--text); background: rgba(var(--lift), .08); }
-    .dpick:hover, .plan .chip:hover, .datechip:hover, .toggle:hover { border-color: rgba(var(--lift), .30); }
-    .cartbtn:not(:disabled):not(.done):hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
+    .plan .chip:hover, .datechip:hover { background: color-mix(in srgb, var(--text) 10%, var(--well)); }
+    .toggle:hover { border-color: rgba(var(--lift), .4); }
+    .cartbtn:not(:disabled):not(.done):hover { background: color-mix(in srgb, var(--gold) 18%, var(--card)); }
 }
-.cartbtn:not(:disabled):not(.done):active { background: color-mix(in srgb, var(--gold) 24%, transparent); transform: scale(.97); transition-duration: 60ms; }
-.btn:active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
-.card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
-.dpick:active, .plan .chip:active, .datechip:active, .toggle:active { border-color: rgba(var(--lift), .30); transition-duration: 60ms; }
-.tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); transition-duration: 60ms; }
-.tab:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
-.day:active { background: rgba(var(--lift), .06); transition-duration: 60ms; }
-/* The chosen day already wears that background, so a tap on it brightens further: a press always shows. */
-.day.on:active { background: rgba(var(--lift), .13); border-color: rgba(var(--lift), .26); }
-.nav:not(:disabled):active { color: var(--text); background: rgba(var(--lift), .06); }
-.segbtn:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+/* A press shows the moment the finger lands. */
+.btn:active, .cartbtn:active, .tab:active, .segbtn:active, .dpick:active, .plan .chip:active, .datechip:active, .toggle:active, .tick:active, .day:active { transition-duration: var(--press); }
+.cartbtn:not(:disabled):not(.done):active { background: color-mix(in srgb, var(--gold) 26%, var(--card)); transform: scale(.97); }
+.btn:not(.save, .gone):active { border-color: color-mix(in srgb, var(--text) 45%, var(--card)); }
+.card .btn.save:active, .card .btn.gone:active { opacity: .82; }
+.card:has(.grow:active, .pwhat[role]:active), .card.opens:active { background: color-mix(in srgb, var(--text) 7%, var(--card)); }
+.plan .chip:active, .datechip:active { background: color-mix(in srgb, var(--text) 14%, var(--well)); }
+.toggle:active { border-color: rgba(var(--lift), .4); }
+.tick:not(:disabled):active { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 30%, transparent); transform: scale(.92); }
+.tab:active, .segbtn:active, .dpick:active { color: var(--text); border-color: var(--raised-edge); }
+.day:active { background: rgba(var(--lift), .08); }
+/* The chosen day already stands on a card, so a tap on it lifts it further: a press always shows. */
+.day.on:active { background: var(--raised); border-color: var(--raised-edge); }
+.nav:not(:disabled):active { color: var(--text); background: rgba(var(--lift), .08); }
 
 /* The rings' fill as a number the browser can animate (app.js tweens it from the old value to the new). */
 @property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -761,14 +785,14 @@ select.ein { appearance: none; -webkit-appearance: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
-    .btn, .btn:active { transition: none; transform: none; }
+    .btn, .btn:active, .cartbtn:active, .herodone:active, .tick:not(:disabled):active { transition: none; transform: none; }
 }
 
 
 /* ── Faint shapes where the content will appear, until the first answer, with a soft shine sweeping across ──
    The same block as every other osmosis app; the shapes sit in the page's real classes, so nothing moves when the content arrives. */
 .ghost { display: contents; pointer-events: none; }
-i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: 7px;
+i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: var(--r-s);
     background: color-mix(in srgb, currentColor 9%, transparent); }
 /* The shine is a sheet three bars wide slid across by a transform, so it runs on the graphics chip
    and keeps gliding while the page is busy loading. */
@@ -777,10 +801,6 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     animation: ghost 1.6s linear infinite; }
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
-
-/* Text inside a notice and the New button starts on the same line as the headings' text (16 + dot + gap = 30). */
-#page > .notice { padding-left: 11px; }
-.btn.newbtn { padding-left: 13px; padding-right: 13px; }
 
 /* ── Tablet and computer ── From 720px wide the page gets more room: the groups (the Next card, then each
    heading with its cards) sit side by side in two columns, three from 1120px, still in the phone's order:
@@ -792,7 +812,6 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); column-gap: 24px; align-items: start; margin-top: 18px; }
     .cols > .col > :first-child, .cols > .col > section:first-child > h2:first-child { margin-top: 0; }
     .solo { max-width: 640px; }
-    #page > .col > .notice, #page > .cols > .col > .notice { padding-left: 11px; }
     #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
     /* The loading shapes stand where the first column will be. */
     #page > .ghost > * { width: calc((100% - 24px) / 2); }
@@ -806,10 +825,10 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .bar .notice, .bar .pushask { grid-column: 1 / -1; justify-self: start; }
     .dock { left: calc(152px + env(safe-area-inset-left)); bottom: auto; transform: none;
         top: calc(clamp(14px, 4vw / var(--z), 32px) + 6px + env(safe-area-inset-top)); }
-    .dt { grid-auto-flow: column; align-items: center; gap: 7px; min-width: 0; height: 46px; padding: 0 14px; font-size: 14px; }
+    .dt { grid-auto-flow: column; align-items: center; gap: 7px; min-width: 0; height: 46px; padding: 0 14px; font-size: 13px; }
     .dt svg { width: 20px; height: 20px; }
     .dt.due::after { top: 9px; left: 26px; }
-    #page { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    #page { padding-bottom: calc(64px + env(safe-area-inset-bottom)); --shade: linear-gradient(to bottom, transparent, #000 14px); }
     /* A form runs down two columns instead of one long one beside an empty half. */
     .solo { max-width: 1400px; }
     .editor { display: block; columns: 2; column-gap: 32px; padding: 18px 20px; }
@@ -842,7 +861,7 @@ html { --z: 1; }
     .wrap { max-width: none; padding: 0 calc(var(--edge) + var(--rail) + var(--gap)) 0 max(16px, calc(env(safe-area-inset-left) + 8px)); }
     .bar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 20px; padding: 2px 0;
         margin-right: calc(-1 * (var(--rail) + var(--gap))); }
-    h1 { font-size: 22px; }
+    h1 { font-size: 20px; }
     .week { max-width: none; margin: 0; }
     .day { grid-auto-flow: column; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 3px 0; }
     .bar .notice, .bar .pushask { grid-column: 1 / -1; max-width: none; margin: 4px calc(var(--rail) + var(--gap)) 4px 0; }
@@ -868,9 +887,12 @@ html { --z: 1; }
     .detail { margin-left: 0; }
     .cols > .col > .hero { margin-top: auto; }
     .hero { order: 1; position: sticky; bottom: 0; z-index: 2; padding: 10px 14px 10px 10px; gap: 10px;
-        grid-template-columns: 64px minmax(0, 1fr) 64px; background: linear-gradient(var(--glass-touch), var(--glass-touch)), var(--dock-solid); }
+        grid-template-columns: 64px minmax(0, 1fr) 64px;
+        /* It floats over the steps here, so it stands a level above them. */
+        background: var(--raised); border-color: var(--raised-edge); box-shadow: var(--shadow-raised); }
+    .hero .sub { margin-top: 4px; }
+    .hero .btn { background: var(--card); }
     .hero .bigring { scale: .84; margin: -6px; }
-    .hero .next { font-size: 19px; }
     .herodone { width: 64px; height: 64px; }
     .hero ~ section:last-child { margin-bottom: 12px; }
 
@@ -881,17 +903,18 @@ html { --z: 1; }
     /* Changing an item: the fields two by two, and Save always in reach at the lower right. */
     .editor { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; align-items: start; overflow: clip; }
     .editor .efield:is(:first-child, :has(textarea, .dpicks, .switch, .edates)) { grid-column: 1 / -1; }
-    .editor .askbtns { grid-column: 1 / -1; position: sticky; bottom: calc(-1 * var(--foot)); z-index: 2; flex-direction: row-reverse; margin: 4px -14px -14px;
-        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-        background: var(--dock-solid); border-top: 1px solid var(--glass-edge); }
+    .editor .askbtns { grid-column: 1 / -1; position: sticky; bottom: calc(-1 * var(--foot)); z-index: 2; flex-direction: row-reverse; margin: 4px -16px -16px;
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+        background: var(--card); border-top: 1px solid var(--frame); }
     .editor .askbtns .btn { min-height: 44px; min-width: 88px; }
-    .btn.gone { margin: 0 auto 0 0; }
+    .card .btn.gone { margin: 0 auto 0 0; }
 }
 /* The narrowest phones, or a phone set to larger text: seven days and both arrows still fit side by side. */
 @media (max-width: 359.98px) {
     .nav { width: 24px; }
     .day .ring { width: 30px; height: 30px; }
     .day .ring span { width: 25px; height: 25px; }
+    .day .ring::before { -webkit-mask: radial-gradient(circle, transparent 12px, #000 12.5px); mask: radial-gradient(circle, transparent 12px, #000 12.5px); }
 }
 /* An older, smaller phone on its side: the days and the Next card draw in a little. */
 @media (orientation: landscape) and (min-width: 560px) and (max-width: 760px) and (max-height: 480px) {
@@ -899,8 +922,9 @@ html { --z: 1; }
     .bar { column-gap: 8px; }
     .day { gap: 4px; }
     .day .dn { letter-spacing: 0; }
-    .day .ring { width: 28px; height: 28px; font-size: 12px; }
+    .day .ring { width: 28px; height: 28px; font-size: 11px; }
     .day .ring span { width: 23px; height: 23px; }
+    .day .ring::before { -webkit-mask: radial-gradient(circle, transparent 11px, #000 11.5px); mask: radial-gradient(circle, transparent 11px, #000 11.5px); }
     .nav { width: 22px; }
     .hero { grid-template-columns: 46px minmax(0, 1fr) 56px; gap: 8px; }
     .hero .bigring { scale: .62; margin: -15px; }
