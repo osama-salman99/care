@@ -8,16 +8,18 @@
     /* surfaces */
     --night: #0F120C;
     --card: #262D20;
-    --frame: #3D4734;
-    --hollow: #12160F;        /* a card dealt with: only its outline is left */
-    --hollow-edge: #38422F;
     --well: #171C12;
     --raised: #343D2C;
-    --raised-edge: #4C583F;
+    --quiet: color-mix(in srgb, var(--text) 13%, transparent);     /* a quiet button */
+    --quiet-down: color-mix(in srgb, var(--text) 22%, transparent);
+    --tint: color-mix(in srgb, var(--gold-ink) 14%, transparent);  /* a button in Care's colour */
+    --tint-down: color-mix(in srgb, var(--gold-ink) 24%, transparent);
+    --tint-ink: var(--gold-ink);                                  /* its words: a shade darker on the light page */
     --pill: color-mix(in srgb, var(--brand) 17%, transparent);   /* the open tab's highlight */
-    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-card: none;      /* on the night a card stands off by its fill alone */
     --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 6px rgba(0, 0, 0, .35), 0 14px 34px -4px rgba(0, 0, 0, .65);
     --lift: 255, 255, 255;    /* faint lines and pressed fills: white light on the night, ink on the morning */
+    --line: rgba(var(--lift), .10);
     --field-opacity: .2;
     /* ink */
     --text: #EEF3E6;
@@ -32,10 +34,10 @@
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     --bad-ink: #FF8A70;   /* that colour as text */
     --danger: #C93A20;
-    /* corners: marks inside a card, controls, cards; a capsule only for a state, a switch, a bar or a floating bar */
-    --r-s: 8px;
-    --r-m: 12px;
-    --r-l: 18px;
+    /* corners: a field or a well inside a card, and a card; every other control is a capsule or a circle. Nothing has
+       an outline: a card, a button and a field are told apart by their fill. */
+    --r-m: 16px;
+    --r-l: 24px;
     /* type: 11 labels under icons, 13 details, 16 names and headings, 20 the next step, 28 the name and the count;
        weights 500, 600 and 700 */
     /* motion: a press, a small change of state, a panel or screen; one curve for what arrives, one for what leaves */
@@ -49,20 +51,17 @@
     :root {
         --night: #E2E8D6;
         --card: #FFFFFF;
-        --frame: #BFCAAC;
-        --hollow: #E7ECDD;
-        --hollow-edge: #A5B18E;
         --well: #E5EBD8;
         --raised: #FFFFFF;
-        --raised-edge: #B3BF9E;
         --pill: color-mix(in srgb, var(--brand) 26%, transparent);
-    --shadow-card: 0 1px 2px rgba(50, 70, 20, .10), 0 6px 16px -8px rgba(50, 70, 20, .24);
+        --shadow-card: 0 1px 2px rgba(50, 70, 20, .05), 0 8px 24px rgba(50, 70, 20, .07);
         --shadow-raised: 0 2px 6px rgba(50, 70, 20, .16), 0 14px 34px -8px rgba(50, 70, 20, .42);
         --lift: 35, 55, 20;
         --field-opacity: .14;
         --text: #1A2112;
         --soft: #55604A;
         --gold-ink: color-mix(in srgb, var(--brand-ink) 84%, var(--text));
+        --tint-ink: color-mix(in srgb, var(--brand-ink) 60%, var(--text));
         --primary: var(--gold-ink);
         --on-primary: #FFFFFF;
         --bad-ink: #B02E17;
@@ -144,11 +143,11 @@ body {
     /* Full window width, so the scroll bar runs along the screen's edge rather than the column's. */
     margin: 0 calc(50% - 50vw);
     /* The top padding is as tall as the fade below, so nothing sits half-faded before you scroll. */
-    padding: 14px calc(50vw - 50%) calc(104px + env(safe-area-inset-bottom));
+    padding: 16px calc(50vw - 50%) calc(104px + env(safe-area-inset-bottom));
     --dock-room: calc(max(env(safe-area-inset-bottom) - 6px, 12px) + 62px);
     /* Steps fade out under the bar at the top, and again just before the floating one at the foot (as Health's do),
        so half a card never shows through beside it; scrolled to its end, the last card stands clear. */
-    --shade: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - var(--dock-room) - 22px), transparent calc(100% - var(--dock-room) + 14px));
+    --shade: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - var(--dock-room) - 22px), transparent calc(100% - var(--dock-room) + 14px));
     -webkit-mask-image: var(--shade);
     mask-image: var(--shade);
 }
@@ -204,10 +203,9 @@ h2 .aside {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 2px 9px 2px 8px;
+    padding: 3px 10px 3px 9px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--gold) 18%, var(--night));
-    border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--night));
+    background: var(--pill);
     color: var(--gold-ink);
     font-size: 11px;
     font-weight: 600;
@@ -215,44 +213,40 @@ h2 .aside {
 }
 h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
-/* ── buttons ── a step above what they sit on, quiet; the one main button of a screen is filled. */
+/* ── buttons ── capsules: a quiet tint of the ink, Care's tint for adding something, and the one main button of a
+   screen filled. */
 .btn {
     font: inherit;
     font-size: 16px;
     font-weight: 600;
-    padding: 9px 16px;
-    border-radius: var(--r-m);
-    border: 1px solid var(--raised-edge);
-    background: var(--raised);
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--quiet);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
     display: inline-block;
     touch-action: manipulation;
-    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), transform var(--quick) var(--ease);
+    transition: background var(--quick) var(--ease), transform var(--quick) var(--ease);
 }
 .btn:active { transform: scale(.97); transition-duration: var(--press); }
-.btn.small { padding: 7px 14px; font-size: 13px; line-height: 20px; }
-@media (prefers-color-scheme: light) { .card .btn, .hero .btn { background: var(--well); border-color: var(--frame); } }
+.btn.small { padding: 8px 14px; font-size: 13px; line-height: 20px; }
 .btn[hidden] { display: none; }
 .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 .notice {
     margin-top: 14px;
-    padding: 11px 14px;
-    border-radius: var(--r-m);
-    border: 1px solid color-mix(in srgb, var(--ember) 55%, var(--card));
-    background: color-mix(in srgb, var(--ember) 14%, var(--card));
+    padding: 12px 16px;
+    border-radius: var(--r-l);
+    background: color-mix(in srgb, var(--ember) 20%, var(--card));
     color: var(--text);
     font-size: 13px;
     line-height: 20px;
 }
 .notice.ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .notice.ask .btn { flex: none; }
-.notice.calm {
-    border-color: color-mix(in srgb, var(--gold) 38%, var(--card));
-    background: color-mix(in srgb, var(--gold) 12%, var(--card));
-}
+.notice.calm { background: color-mix(in srgb, var(--gold) 12%, var(--card)); }
 .notice[hidden] { display: none; }
 /* The weather tip: sign, low / high, then what to do, on one line. */
 .notice.wx { display: flex; align-items: center; gap: 10px; }
@@ -265,8 +259,8 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
    round × ("Not now"). Both buttons take a tap anywhere in 44pt through a layer around them; nothing moves. */
 .pushask {
     display: flex; align-items: center; gap: 10px;
-    margin-top: 14px; padding: 9px 10px 9px 14px; border-radius: 16px;
-    background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card);
+    margin-top: 14px; padding: 10px 11px 10px 16px; border-radius: var(--r-l);
+    background: var(--card); box-shadow: var(--shadow-card);
     color: var(--soft); font-size: 13px; line-height: 1.4;
 }
 .pushask[hidden] { display: none; }
@@ -294,20 +288,16 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
     padding: 12px 16px;
     border-radius: var(--r-l);
     background: var(--card);
-    border: 1px solid var(--frame);
     box-shadow: var(--shadow-card);
 }
-.card.open { border-color: var(--raised-edge); }
-/* Dealt with: the card loses its body and keeps its outline, so what is left to do stands out by itself. Done carries
-   a filled tick and a line through its name; skipped a dashed outline and a dash. They stay where they are, so the
+/* Dealt with: the name goes quiet and the circle fills, so what is left to do stands out by itself. Done carries a tick
+   in its colour and a line through its name; skipped a dash on grey and the word. They stay where they are, so the
    order of the routine never shifts under the finger. Their words keep their full contrast. */
-.card.done, .card.skipped { background: var(--hollow); border-color: var(--hollow-edge); box-shadow: none; }
-.card.skipped { border-style: dashed; border-color: color-mix(in srgb, var(--soft) 45%, var(--hollow)); }
 .card.done .title, .card.skipped .title { color: var(--soft); font-weight: 500; }
 .card.done .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 70%, transparent); }
-.card.done .tick.on { background: color-mix(in srgb, var(--mark) 34%, var(--hollow)); border-color: transparent; }
+.card.done .tick.on { background: color-mix(in srgb, var(--mark) 34%, var(--card)); border-color: transparent; }
 .card.done .tick.on::after { border-color: var(--text); }
-.card.skipped .tick { border-style: dashed; border-color: var(--soft); }
+.card.skipped .tick { background: var(--quiet); border-color: transparent; }
 .card.skipped .tick::after { width: 9px; height: 0; border-left: 0; border-bottom: 2px solid var(--soft); transform: none; }
 /* A card's old look while it folds up over the new one (app.js, glide). */
 .card.leaving { position: absolute; margin: 0; z-index: 1; pointer-events: none; }
@@ -325,13 +315,13 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
 .plus::before { width: 12px; height: 2px; }
 .plus::after { width: 2px; height: 12px; }
 .addcard.open .plus { transform: rotate(45deg); }
-.picks { gap: 4px; }
+.picks { gap: 0; }
 .pick {
     display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 4px; text-align: left;
-    background: none; border: 0; border-top: 1px solid rgba(var(--lift), .09); color: var(--text);
+    position: relative; background: none; border: 0; border-radius: var(--r-m); color: var(--text);
     font: inherit; font-size: 16px; cursor: pointer; touch-action: manipulation;
 }
-.pick:first-child { border-top: 0; }
+.pick + .pick::after { content: ''; position: absolute; top: 0; left: 22px; right: 0; height: 1px; background: var(--line); }
 .pick:active { background: rgba(var(--lift), .06); }
 .pick .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
 .pick .pt { flex: 1; font-weight: 500; }
@@ -347,11 +337,17 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
 .card.spot { padding-left: 36px; }
 .card.spot::before { content: ''; position: absolute; left: 16px; top: 19px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
 
-/* Short like items share one card, a line between them, instead of a stack of floating ones. */
-.rows { gap: 0; overflow: hidden; border-radius: var(--r-l); background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card); }
-.rows > .card { border: 0; border-radius: 0; background: none; box-shadow: none; }
-.rows > .card + .card::after { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: rgba(var(--lift), .10); }
-.rows > .card.spot + .card::after { left: 36px; }
+/* Like items share one card, a line between them from where their words start, instead of a stack of floating ones. The
+   card itself is a sheet behind the rows, so it can grow and shrink with a step that opens (app.js, glide); the first
+   and last rows carry its corners, and a pressed row fills from edge to edge. */
+.rows { gap: 0; position: relative; isolation: isolate; }
+.rows::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-l); background: var(--card); box-shadow: var(--shadow-card); }
+.rows > .card { --from: 16px; min-height: 52px; border-radius: 0; box-shadow: none; }
+.rows > .card.spot { --from: 36px; }
+.rows > .card[data-step] { --from: 54px; }
+.rows > .card:first-child, .rows > .leaving.top { border-top-left-radius: var(--r-l); border-top-right-radius: var(--r-l); }
+.rows > .card:nth-last-child(1 of :not(.leaving)), .rows > .leaving.end { border-bottom-left-radius: var(--r-l); border-bottom-right-radius: var(--r-l); }
+.rows > .card:not(:first-child, .top)::after { content: ''; position: absolute; top: 0; left: var(--from); right: 16px; height: 1px; background: var(--line); }
 
 /* The round tick that marks a step done. */
 .tick {
@@ -414,20 +410,20 @@ a { color: var(--gold-ink); }
     font-size: 13px;
     font-weight: 600;
     min-height: 40px;
-    padding: 8px 12px;
-    border-radius: var(--r-m);
-    border: 1px solid transparent;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 0;
     background: var(--well);
     color: var(--soft);
     cursor: pointer;
     white-space: nowrap;
     touch-action: manipulation;
-    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
+    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.tab.on { color: var(--text); background: color-mix(in srgb, var(--gold) 24%, var(--card)); border-color: color-mix(in srgb, var(--gold) 60%, var(--card)); }
-.switch.phases { gap: 4px; padding: 4px; margin-bottom: 8px; border-radius: var(--r-m); background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card); }
-.phases .tab { flex: 1 1 0; min-height: 36px; border-radius: var(--r-s); background: none; }
-.phases .tab.on { background: color-mix(in srgb, var(--gold) 24%, var(--card)); }
+.tab.on { color: var(--text); background: color-mix(in srgb, var(--gold) 34%, var(--card)); }
+.switch.phases { gap: 4px; padding: 4px; margin-bottom: 8px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow-card); }
+.phases .tab { flex: 1 1 0; min-height: 36px; background: none; }
+.phases .tab.on { background: color-mix(in srgb, var(--gold) 34%, var(--card)); }
 .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ── The sections: a floating bar at the foot of the screen, in reach of the thumb, a level above the cards. Centred and no
@@ -440,7 +436,6 @@ a { color: var(--gold-ink); }
     display: grid; grid-template-columns: repeat(4, auto); gap: 2px; padding: 4px; width: max-content;
     border-radius: 999px;
     background: var(--raised);
-    border: 1px solid var(--raised-edge);
     box-shadow: var(--shadow-raised);
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
@@ -469,9 +464,9 @@ a { color: var(--gold-ink); }
     display: grid;
     justify-items: center;
     gap: 2px;
-    padding: 4px 0 5px;
-    border: 1px solid transparent;
-    border-radius: var(--r-m);
+    padding: 5px 0;
+    border: 0;
+    border-radius: 999px;
     background: none;
     color: var(--soft);
     font: inherit;
@@ -487,12 +482,12 @@ a { color: var(--gold-ink); }
 .day .ring span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
 .day.full .ring span { background: color-mix(in srgb, var(--gold) 24%, transparent); }
 .day.today .dn { color: var(--gold-ink); font-weight: 700; }
-.day.on { border-color: var(--frame); background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
+.day.on { background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
 /* Days still to come: a softer number on an empty ring, rather than see-through (45% opacity read at 2.8:1). */
 .day.later .ring { color: var(--soft); font-weight: 500; }
 .day.later .ring::before { background: rgba(var(--lift), .09); }
 .day:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.nav { width: 30px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--r-m); background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; padding: 0; }
+.nav { width: 30px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; padding: 0; }
 .nav:disabled { opacity: .25; cursor: default; }
 
 /* ── Today at a glance: what is left as a ring, the next step, and one big Done. ── */
@@ -500,7 +495,7 @@ a { color: var(--gold-ink); }
     position: relative; isolation: isolate; overflow: hidden;
     display: grid; grid-template-columns: 76px minmax(0, 1fr) 60px; align-items: center; gap: 16px;
     margin: 18px 0 0; padding: 16px; border-radius: var(--r-l);
-    background: var(--card); border: 1px solid var(--frame); box-shadow: var(--shadow-card);
+    background: var(--card); box-shadow: var(--shadow-card);
 }
 .bigring { position: relative; width: 76px; height: 76px; display: grid; place-content: center; text-align: center; }
 .bigring::before {
@@ -545,19 +540,21 @@ a { color: var(--gold-ink); }
 .dayhead .count.all { color: var(--gold-ink); font-weight: 600; }
 
 /* ── Week table ── */
-.plan { display: grid; gap: 10px; }
-/* Today's weekday: Care's frame around it. */
-.plan .card.now { border-color: color-mix(in srgb, var(--gold) 65%, var(--card)); }
+/* Today's weekday: its row in Care's tint, its name in Care's colour. */
+.plan .card { padding-block: 14px; }
+.plan .card.now { background: color-mix(in srgb, var(--gold) 13%, var(--card)); }
+.plan .card.now .dname { color: var(--gold-ink); }
 .plan .dname { font-weight: 600; font-size: 16px; line-height: 1.35; }
 .plan .items { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 /* A day's steps, each a button that opens it: its body part's dot and its name in a well. */
 .plan .chip {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px 6px 10px;
-    border: 0; border-radius: var(--r-s); background: var(--well); color: var(--text);
+    display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px 6px 12px;
+    border: 0; border-radius: 999px; background: var(--well); color: var(--text);
     font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation;
     transition: background var(--quick) var(--ease);
 }
 .plan .chip::after { content: ''; order: -1; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
+.plan :where(.card.now) .chip { background: color-mix(in srgb, var(--gold) 9%, var(--well)); }
 .switch { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 /* The last day of a step: a calendar and the date. */
 .endchip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -573,19 +570,19 @@ a { color: var(--gold-ink); }
 /* 16px, or iOS zooms the page when it is tapped. */
 .ein {
     font: inherit; font-size: 16px; font-weight: 500; line-height: 1.45; color: var(--text);
-    background: var(--well); border: 1px solid var(--raised-edge); border-radius: var(--r-m);
-    padding: 8px 12px; width: 100%; box-sizing: border-box; resize: vertical; color-scheme: inherit;
+    background: var(--well); border: 0; border-radius: var(--r-m);
+    padding: 10px 14px; min-height: 44px; width: 100%; box-sizing: border-box; resize: vertical; color-scheme: inherit;
 }
-.ein:focus { outline: none; border-color: var(--gold-ink); }
+.ein:focus { outline: 2px solid var(--gold-ink); outline-offset: 0; }
 .dpicks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 0; }
 .dpick {
-    font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 8px 0; border-radius: var(--r-s); cursor: pointer;
-    color: var(--soft); background: var(--well); border: 1px solid transparent; touch-action: manipulation;
-    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
+    font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 8px 0; border-radius: 999px; cursor: pointer;
+    color: var(--soft); background: var(--well); border: 0; touch-action: manipulation;
+    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.dpick.on { color: var(--text); background: color-mix(in srgb, var(--mark) 26%, var(--card)); border-color: color-mix(in srgb, var(--mark) 70%, var(--card)); }
+.dpick.on { color: var(--text); background: color-mix(in srgb, var(--mark) 34%, var(--card)); }
 .editor .askbtns { margin-top: 8px; }
-.card .btn.save { background: var(--primary); border-color: transparent; color: var(--on-primary); }
+.card .btn.save { background: var(--primary); color: var(--on-primary); }
 .ehint, .esub { color: var(--soft); font-size: 13px; }
 .erow { display: flex; align-items: center; gap: 8px; }
 .erow .ein { flex: 1; min-width: 0; }
@@ -595,32 +592,33 @@ select.ein { appearance: none; -webkit-appearance: none; }
 /* On or off: a track with a knob; on, the knob is right and the track filled; off, flat and grey. */
 .toggle {
     position: relative; width: 48px; height: 28px; padding: 0; border-radius: 999px; cursor: pointer;
-    background: var(--well); border: 1px solid var(--raised-edge); touch-action: manipulation;
-    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease);
+    background: rgba(var(--lift), .18); border: 0; touch-action: manipulation;
+    transition: background var(--quick) var(--ease);
 }
-.toggle .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: transform var(--quick) var(--ease), background var(--quick) var(--ease); }
-.toggle.on { background: var(--primary); border-color: transparent; }
+.toggle .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform var(--quick) var(--ease), background var(--quick) var(--ease); }
+.toggle.on { background: var(--primary); }
 .toggle.on .knob { transform: translateX(20px); background: var(--on-primary); }
 .edates { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .edates .ein { flex: 1 1 160px; }
 .datechip {
-    font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 6px 12px; border-radius: var(--r-s); cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
     color: var(--text); background: var(--well); border: 0; touch-action: manipulation;
     transition: background var(--quick) var(--ease);
 }
 /* A body part's own buttons in its colour, and a colour choice as a plain dot of it. */
-.switch .tab[class*="c-"].on { background: color-mix(in srgb, var(--mark) 26%, var(--card)); border-color: color-mix(in srgb, var(--mark) 70%, var(--card)); }
+.switch .tab[class*="c-"].on { background: color-mix(in srgb, var(--mark) 34%, var(--card)); }
 .switch .tab.swatch { flex: none; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid transparent; }
 .switch .tab.swatch.on { background: var(--c); border-color: var(--card); box-shadow: 0 0 0 2px var(--text); }
-.card .btn.gone { margin-left: auto; background: none; border-color: transparent; color: var(--soft); }
+.card .btn.gone { margin-left: auto; background: color-mix(in srgb, var(--ember) 15%, transparent); color: var(--bad-ink); }
 .card .btn.gone.sure { background: var(--danger); color: #fff; }
-.btn.newbtn { margin-top: 14px; background: var(--card); border-color: var(--frame); }
+.btn.newbtn { margin-top: 14px; background: var(--tint); color: var(--tint-ink); }
 .phaseabout { display: flex; align-items: center; gap: 12px; }
 .phaseabout .empty { flex: 1; margin: 0; }
-.phaseabout .btn { flex: none; background: var(--card); border-color: var(--frame); }
-.setup .card { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.phaseabout .btn { flex: none; }
+.setup .card { display: flex; align-items: center; gap: 12px; }
 .card.opens { cursor: pointer; }
 .card.opens:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.rows > .card.opens:focus-visible { outline-offset: -2px; }
 .countchip { flex: none; color: var(--soft); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .pwhat[role="button"] { cursor: pointer; }
 
@@ -636,10 +634,10 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .cartbtn {
     flex: none; display: inline-flex; align-items: center; gap: 6px;
     font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
-    min-height: 36px; padding: 6px 12px 6px 10px; border-radius: var(--r-m);
-    color: var(--gold-ink);
-    background: none;
-    border: 1px solid color-mix(in srgb, var(--gold-ink) 45%, var(--card));
+    min-height: 36px; padding: 6px 14px 6px 12px; border-radius: 999px;
+    color: var(--tint-ink);
+    background: var(--tint);
+    border: 0;
     cursor: pointer; touch-action: manipulation;
     transition: background var(--quick) var(--ease), transform var(--quick) var(--ease);
 }
@@ -647,10 +645,10 @@ select.ein { appearance: none; -webkit-appearance: none; }
 .cartbtn svg circle { fill: currentColor; stroke: none; }
 .cartbtn:disabled { opacity: .6; cursor: default; }
 /* Running low, in the Products list: the trolley with a plus alone, a round button in Care's colour. */
-.cartbtn.quiet { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; border-color: transparent; background: var(--well); }
+.cartbtn.quiet { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; }
 .cartbtn.quiet svg { width: 19px; height: 19px; }
 .cartbtn.quiet span:empty { display: none; }
-.cartbtn.done { cursor: default; border-color: transparent; padding-inline: 0; }
+.cartbtn.done { cursor: default; background: none; padding-inline: 0; }
 .btn:disabled { opacity: .55; cursor: default; }
 
 /* The small bell that puts an item's reminder back in the notifications panel. */
@@ -671,33 +669,35 @@ select.ein { appearance: none; -webkit-appearance: none; }
 /* The words and the time on one centre line. */
 .reminders > span { display: flex; align-items: center; flex-wrap: wrap; }
 /* 16px, or iOS zooms the page when it is tapped. */
-/* 44pt tall to tap, with its underline drawn just under the time rather than at the foot of that height. */
-.timein { font: inherit; font-size: 16px; color: var(--text); border: 0; padding: 10px 0; margin: -8px 0 -8px 4px; min-height: 44px;
-    background: linear-gradient(rgba(var(--lift), .25), rgba(var(--lift), .25)) no-repeat left calc(100% - 9px) / 100% 1px; }
+/* 44pt tall to tap: the capsule is drawn 36 tall inside a clear edge. */
+.timein { font: inherit; font-size: 16px; color: var(--text); border: solid transparent; border-width: 4px 0; padding: 4px 12px; margin: -8px 0 -8px 8px; min-height: 44px;
+    border-radius: 999px; background: var(--well) padding-box; }
+.timein:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
 
-/* ── Check-in: four answers in a row, the chosen one lit in the problem's colour ── */
-.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+/* ── Check-in: one switch of four answers, the chosen one lit in the problem's colour ── */
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 10px 0 2px; padding: 4px; border-radius: 999px; background: var(--well); }
+.spot > .seg { margin-left: -20px; }
 .segbtn {
     font: inherit;
     font-size: 13px;
     font-weight: 600;
-    min-height: 40px;
+    min-height: 36px;
     padding: 8px 4px;
-    border-radius: var(--r-m);
-    border: 1px solid transparent;
-    background: var(--well);
+    border-radius: 999px;
+    border: 0;
+    background: none;
     color: var(--soft);
     cursor: pointer;
     touch-action: manipulation;
-    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
+    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.segbtn.on { color: var(--text); background: color-mix(in srgb, var(--mark) 26%, var(--card)); border-color: color-mix(in srgb, var(--mark) 70%, var(--card)); }
+.segbtn.on { color: var(--text); background: color-mix(in srgb, var(--mark) 34%, var(--card)); }
 .segbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ── Finger-sized: every control the thumb uses takes a tap anywhere in at least 44x44pt (Apple's minimum),
    through an invisible layer centred on it, so the controls keep their size and nothing on the page moves. ── */
-.tick, .bellbtn, .tab, .nav, .btn.small, .cartbtn, .segbtn, .plan .chip, .toggle, .dpick, .datechip { position: relative; }
-.tick::before, .bellbtn::before, .tab::before, .nav::before, .btn.small::before, .cartbtn::before, .segbtn::before,
+.day, .tick, .bellbtn, .tab, .nav, .btn.small, .cartbtn, .segbtn, .plan .chip, .toggle, .dpick, .datechip { position: relative; }
+.day::before, .tick::before, .bellbtn::before, .tab::before, .nav::before, .btn.small::before, .cartbtn::before, .segbtn::before,
 .plan .chip::before, .toggle::before, .dpick::before, .datechip::before {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
@@ -724,13 +724,13 @@ select.ein { appearance: none; -webkit-appearance: none; }
     background: var(--mark); }
 .kn { justify-self: end; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
 .kn b { color: var(--text); font-weight: 600; }
-/* Better or Worse as a chip with its arrow; nothing when it is the same. */
+/* Better or Worse with its arrow, in its colour; nothing when it is the same. */
 .tsay { justify-self: end; }
-.tsay.up, .tsay.down { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border-radius: 999px;
+.tsay.up, .tsay.down { display: inline-flex; align-items: center; gap: 4px;
     font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 .tsay svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tsay.up { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 32%, transparent); }
-.tsay.down { color: var(--bad-ink); background: color-mix(in srgb, var(--ember) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent); }
+.tsay.up { color: var(--amber); }
+.tsay.down { color: var(--bad-ink); }
 @media (prefers-color-scheme: light) {
     .tsay.up { color: #1C7A4C; }
 }
@@ -738,31 +738,34 @@ select.ein { appearance: none; -webkit-appearance: none; }
 /* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
    elsewhere, so there the same look comes from :active instead: only while the finger is down. */
 @media (hover: hover) and (pointer: fine) {
-    .btn:not(:disabled):hover { border-color: color-mix(in srgb, var(--text) 45%, var(--card)); }
+    .btn:not(:disabled, .save, .gone, .newbtn):hover { background: var(--quiet-down); }
+    .btn.newbtn:hover { background: var(--tint-down); }
+    .card .btn.gone:not(.sure):hover { background: color-mix(in srgb, var(--ember) 24%, transparent); }
     .card:has(.grow, .pwhat[role]):not(.done, .skipped):hover { background: color-mix(in srgb, var(--text) 4%, var(--card)); }
     .tick:not(:disabled):hover { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 22%, transparent); }
-    .tab:not(.on):hover, .segbtn:not(.on):hover, .dpick:not(.on):hover { color: var(--text); border-color: var(--raised-edge); }
+    .tab:not(.on):hover, .segbtn:not(.on):hover, .dpick:not(.on):hover { color: var(--text); background: color-mix(in srgb, var(--text) 10%, var(--well)); }
     .dt:not(.on):hover { color: var(--text); background: rgba(var(--lift), .06); }
     .day:not(.on):hover { background: rgba(var(--lift), .06); }
     .nav:not(:disabled):hover { color: var(--text); background: rgba(var(--lift), .06); }
     .bellbtn:hover { color: var(--text); background: rgba(var(--lift), .08); }
     .plan .chip:hover, .datechip:hover { background: color-mix(in srgb, var(--text) 10%, var(--well)); }
-    .toggle:hover { border-color: rgba(var(--lift), .4); }
-    .cartbtn:not(:disabled):not(.done):hover { background: color-mix(in srgb, var(--gold) 18%, var(--card)); }
+    .toggle:not(.on):hover { background: rgba(var(--lift), .26); }
+    .cartbtn:not(:disabled):not(.done):hover { background: var(--tint-down); }
 }
 /* A press shows the moment the finger lands. */
 .btn:active, .cartbtn:active, .tab:active, .segbtn:active, .dpick:active, .plan .chip:active, .datechip:active, .toggle:active, .tick:active, .day:active { transition-duration: var(--press); }
-.cartbtn:not(:disabled):not(.done):active { background: color-mix(in srgb, var(--gold) 26%, var(--card)); transform: scale(.97); }
-.btn:not(.save, .gone):active { border-color: color-mix(in srgb, var(--text) 45%, var(--card)); }
+.cartbtn:not(:disabled):not(.done):active { background: var(--tint-down); transform: scale(.97); }
+.btn:not(.save, .gone, .newbtn):active { background: var(--quiet-down); }
+.btn.newbtn:active { background: var(--tint-down); }
 .card .btn.save:active, .card .btn.gone:active { opacity: .82; }
 .card:has(.grow:active, .pwhat[role]:active), .card.opens:active { background: color-mix(in srgb, var(--text) 7%, var(--card)); }
 .plan .chip:active, .datechip:active { background: color-mix(in srgb, var(--text) 14%, var(--well)); }
-.toggle:active { border-color: rgba(var(--lift), .4); }
+.toggle:not(.on):active { background: rgba(var(--lift), .32); }
 .tick:not(:disabled):active { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 30%, transparent); transform: scale(.92); }
-.tab:active, .segbtn:active, .dpick:active { color: var(--text); border-color: var(--raised-edge); }
+.tab:not(.on, .swatch):active, .segbtn:not(.on):active, .dpick:not(.on):active { color: var(--text); background: color-mix(in srgb, var(--text) 14%, var(--well)); }
 .day:active { background: rgba(var(--lift), .08); }
 /* The chosen day already stands on a card, so a tap on it lifts it further: a press always shows. */
-.day.on:active { background: var(--raised); border-color: var(--raised-edge); }
+.day.on:active { background: color-mix(in srgb, var(--text) 10%, var(--card)); }
 .nav:not(:disabled):active { color: var(--text); background: rgba(var(--lift), .08); }
 
 /* The rings' fill as a number the browser can animate (app.js tweens it from the old value to the new). */
@@ -792,7 +795,7 @@ select.ein { appearance: none; -webkit-appearance: none; }
 /* ── Faint shapes where the content will appear, until the first answer, with a soft shine sweeping across ──
    The same block as every other osmosis app; the shapes sit in the page's real classes, so nothing moves when the content arrives. */
 .ghost { display: contents; pointer-events: none; }
-i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: var(--r-s);
+i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: 999px;
     background: color-mix(in srgb, currentColor 9%, transparent); }
 /* The shine is a sheet three bars wide slid across by a transform, so it runs on the graphics chip
    and keeps gliding while the page is busy loading. */
@@ -812,7 +815,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); column-gap: 24px; align-items: start; margin-top: 18px; }
     .cols > .col > :first-child, .cols > .col > section:first-child > h2:first-child { margin-top: 0; }
     .solo { max-width: 640px; }
-    #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+    #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
     /* The loading shapes stand where the first column will be. */
     #page > .ghost > * { width: calc((100% - 24px) / 2); }
 }
@@ -828,7 +831,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .dt { grid-auto-flow: column; align-items: center; gap: 7px; min-width: 0; height: 46px; padding: 0 14px; font-size: 13px; }
     .dt svg { width: 20px; height: 20px; }
     .dt.due::after { top: 9px; left: 26px; }
-    #page { padding-bottom: calc(64px + env(safe-area-inset-bottom)); --shade: linear-gradient(to bottom, transparent, #000 14px); }
+    #page { padding-bottom: calc(64px + env(safe-area-inset-bottom)); --shade: linear-gradient(to bottom, transparent, #000 16px); }
     /* A form runs down two columns instead of one long one beside an empty half. */
     .solo { max-width: 1400px; }
     .editor { display: block; columns: 2; column-gap: 32px; padding: 18px 20px; }
@@ -837,6 +840,10 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     #page.tiles .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #page > .ghost > * { width: calc((100% - 48px) / 3); }
 }
+
+/* Side by side in rows across, each item is a card of its own again: a line between two of them would mean nothing. */
+#page.tiles .rows::before, #page.tiles .rows > .card::after { display: none; }
+#page.tiles .rows > .card { border-radius: var(--r-l); box-shadow: var(--shadow-card); }
 
 /* The page zoom below scales everything except vw and vh, which keep measuring the real screen: anything sized by
    them is divided by the zoom, or the page would run off the bottom and the sides. */
@@ -880,18 +887,18 @@ html { --z: 1; }
     .cols > .col > :first-child:not(.hero, section), .cols > .col > section:first-child > h2:first-child, .cols > .col > .hero + section > h2 { margin-top: 2px; }
     .dayhead { margin: 0 0 12px; justify-content: flex-start; gap: 14px; }
     .list { gap: 8px; }
-    #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); align-items: start; }
+    #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px var(--gap); }
     .solo { max-width: none; }
 
     .card .tick, .addcard .plus { order: 1; }
+    .rows > .card[data-step] { --from: 16px; }
     .detail { margin-left: 0; }
     .cols > .col > .hero { margin-top: auto; }
     .hero { order: 1; position: sticky; bottom: 0; z-index: 2; padding: 10px 14px 10px 10px; gap: 10px;
         grid-template-columns: 64px minmax(0, 1fr) 64px;
         /* It floats over the steps here, so it stands a level above them. */
-        background: var(--raised); border-color: var(--raised-edge); box-shadow: var(--shadow-raised); }
+        background: var(--raised); box-shadow: var(--shadow-raised); }
     .hero .sub { margin-top: 4px; }
-    .hero .btn { background: var(--card); }
     .hero .bigring { scale: .84; margin: -6px; }
     .herodone { width: 64px; height: 64px; }
     .hero ~ section:last-child { margin-bottom: 12px; }
@@ -904,8 +911,8 @@ html { --z: 1; }
     .editor { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; align-items: start; overflow: clip; }
     .editor .efield:is(:first-child, :has(textarea, .dpicks, .switch, .edates)) { grid-column: 1 / -1; }
     .editor .askbtns { grid-column: 1 / -1; position: sticky; bottom: calc(-1 * var(--foot)); z-index: 2; flex-direction: row-reverse; margin: 4px -16px -16px;
-        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-        background: var(--card); border-top: 1px solid var(--frame); }
+        padding: 20px 16px calc(10px + env(safe-area-inset-bottom));
+        background: linear-gradient(to bottom, transparent, var(--card) 16px); }
     .editor .askbtns .btn { min-height: 44px; min-width: 88px; }
     .card .btn.gone { margin: 0 auto 0 0; }
 }

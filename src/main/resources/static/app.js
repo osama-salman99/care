@@ -426,6 +426,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       document.querySelectorAll('#page section[data-group] > h2').forEach(function (h) { out['h:' + h.parentNode.dataset.group] = h; });
       var add = document.querySelector('#page .addcard');
       if (add) { out.add = add; }
+      // The card a group's rows lie on: first, so its rows are measured before anything moves.
+      document.querySelectorAll('#page section[data-group] > .rows').forEach(function (l) { out['l:' + l.parentNode.dataset.group] = l; });
       return out;
     };
     var from = {};
@@ -433,8 +435,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     Object.keys(was).forEach(function (k) { var r = was[k].getBoundingClientRect(); from[k] = { top: r.top, left: r.left, h: r.height, el: was[k], cls: was[k].className }; });
     update();
     var now = keyed();
+    var at = {};
+    Object.keys(now).forEach(function (k) { at[k] = now[k].getBoundingClientRect(); });
+    // A group's rows glide by themselves; the card behind them stretches from its old size and place to the new one.
+    var sheet = function (x, r, f) {
+      var way = { duration: f && !still ? MOVE : QUICK, easing: EASE, pseudoElement: '::before' };
+      if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], way); return; }
+      var top = f.top - r.top, bottom = r.bottom - f.top - f.h, dx = f.left - r.left;
+      if (still || (Math.abs(top) < 1 && Math.abs(bottom) < 1 && Math.abs(dx) < 1)) { return; }
+      moved = true;
+      x.animate([{ top: top + 'px', bottom: bottom + 'px', transform: 'translateX(' + dx + 'px)' }, { top: 0, bottom: 0, transform: 'none' }], way);
+    };
     Object.keys(now).forEach(function (k) {
-      var x = now[k], r = x.getBoundingClientRect(), f = from[k];
+      var x = now[k], r = at[k], f = from[k];
+      if (x.classList.contains('rows')) { sheet(x, r, f); return; }
       if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK, easing: EASE }); return; }
       var dy = f.top - r.top, dh = r.height - f.h, frames = [{}, {}];
       // On a wide screen a group can move into the next column, so it glides sideways as well.
@@ -442,7 +456,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (still) { dx = dy = 0; }
       if (dx) { frames[0].transform = 'translate(' + dx + 'px, ' + dy + 'px)'; frames[1].transform = 'none'; }
       else if (Math.abs(dy) >= 1) { frames[0].transform = 'translateY(' + dy + 'px)'; frames[1].transform = 'none'; }
-      var round = getComputedStyle(x).borderTopLeftRadius;
+      var cs = getComputedStyle(x);
+      var round = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].join(' ');
       if (dh >= 1 && !still) {
         frames[0].clipPath = 'inset(0 0 ' + dh + 'px 0 round ' + round + ')';
         frames[1].clipPath = 'inset(0 0 0 0 round ' + round + ')';
@@ -453,6 +468,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var old = f.el;
       ['step', 'question'].forEach(function (d) { delete old.dataset[d]; });
       old.classList.add('leaving');
+      // Its place in the group, for the corners and the line above it.
+      old.classList.toggle('top', !x.previousElementSibling);
+      old.classList.toggle('end', !x.nextElementSibling);
       old.setAttribute('aria-hidden', 'true');
       old.style.cssText = 'left:' + x.offsetLeft + 'px;top:' + x.offsetTop + 'px;width:' + x.offsetWidth + 'px;height:' + f.h + 'px';
       x.parentNode.insertBefore(old, x.nextSibling);
@@ -838,7 +856,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (m.id === now && !named[m.id]) { h.appendChild(el('span', 'aside', 'Now')); }
       named[m.id] = true;
       section.appendChild(h);
-      var list = el('div', 'list');
+      var list = el('div', 'list rows');
       g.ids.forEach(function (id) { list.appendChild(stepCard(data.steps[id], m.name)); });
       section.appendChild(list);
       page.appendChild(section);
@@ -1246,7 +1264,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
 
     // Only the days with something on top of the everyday steps.
-    var list = el('div', 'plan');
+    var list = el('div', 'list rows plan');
     var isNow = today && today.phase === planPhase;
     byDay.forEach(function (steps, i) {
       var real = steps.filter(function (s) { return !s.optional; });
@@ -1581,7 +1599,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     head.appendChild(button('nav', '‹', 'Back', function () { swap(-1, function () { listing = null; render(); }); }));
     head.appendChild(el('h2', null, kind.name));
     page.appendChild(head);
-    var list = el('div', 'list');
+    var list = el('div', 'list rows');
     itemsOf(kind).forEach(function (x) {
       var cls = x.colour ? 'c-' + x.colour : x.area ? areaClass(x.area) : '';
       list.appendChild(openCard(cls, nameOf(kind, x), sublineOf(kind, x), function () { edit(kind.id, x); }));
@@ -1639,7 +1657,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       ['Not in routine', mine.filter(function (p) { return !used[p.id]; })]].forEach(function (group) {
       if (!group[1].length) { return; }
       page.appendChild(el('h2', null, group[0]));
-      var list = el('div', 'list');
+      var list = el('div', 'list rows');
       group[1].forEach(function (p) {
         var card = el('div', 'card pcard spot ' + areaClass(p.area));
         var what = el('div', 'pwhat');
