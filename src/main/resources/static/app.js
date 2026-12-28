@@ -655,6 +655,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     pill.style.width = w + 'px';
     pill.style.height = h + 'px';
     pill.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+    pill.dataset.end = x < 14 ? 'first' : x + w > dock.clientWidth - 14 ? 'last' : '';   // there it takes the bar's own curve (app.css)
     return { transform: pill.style.transform, width: w + 'px' };
   }
   function pillGo(spring) {

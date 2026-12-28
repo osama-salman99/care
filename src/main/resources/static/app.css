@@ -18,6 +18,7 @@
     --pill: color-mix(in srgb, var(--brand) 17%, transparent);   /* the open tab's highlight */
     --shadow-card: none;      /* on the night a card stands off by its fill alone */
     --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 6px rgba(0, 0, 0, .35), 0 14px 34px -4px rgba(0, 0, 0, .65);
+    --shadow-bar: inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .4), 0 6px 14px rgba(0, 0, 0, .34), 0 16px 36px rgba(0, 0, 0, .3);
     --lift: 255, 255, 255;    /* faint lines and pressed fills: white light on the night, ink on the morning */
     --line: rgba(var(--lift), .10);
     --field-opacity: .2;
@@ -56,6 +57,7 @@
         --pill: color-mix(in srgb, var(--brand) 26%, transparent);
         --shadow-card: 0 1px 2px rgba(50, 70, 20, .05), 0 8px 24px rgba(50, 70, 20, .07);
         --shadow-raised: 0 2px 6px rgba(50, 70, 20, .16), 0 14px 34px -8px rgba(50, 70, 20, .42);
+        --shadow-bar: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(50, 70, 20, .14), 0 6px 14px rgba(50, 70, 20, .13), 0 16px 36px rgba(50, 70, 20, .13);
         --lift: 35, 55, 20;
         --field-opacity: .14;
         --text: #1A2112;
@@ -132,6 +134,13 @@ body {
     .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
     html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
 }
+/* The bar at the foot stands where every app's does (Cart's is the model). --bar-low is the gap under it, --bar-in the gap at
+   its sides: in a browser, just past the version tag. On an iPhone's home screen the tag is a band round the screen's
+   corner, turning about a point 62px in from both edges; the bar is 26px in with lower corners of 36px, so they turn about
+   that same point and the gap to the tag is even all along the curve. */
+:root { --bar-low: max(12px, calc(env(safe-area-inset-bottom) - 13px)); --bar-in: 40px; --bar-round: 999px; }
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 719px) { :root { --bar-low: 26px; --bar-in: 26px; --bar-round: 22px 22px 36px 36px; } }
+@media (orientation: portrait) and (max-width: 719px) { html.ios-app { --bar-low: 26px; --bar-in: 26px; --bar-round: 22px 22px 36px 36px; } }
 #page {
     position: relative;
     flex: 1;
@@ -143,8 +152,8 @@ body {
     /* Full window width, so the scroll bar runs along the screen's edge rather than the column's. */
     margin: 0 calc(50% - 50vw);
     /* The top padding is as tall as the fade below, so nothing sits half-faded before you scroll. */
-    padding: 16px calc(50vw - 50%) calc(104px + env(safe-area-inset-bottom));
-    --dock-room: calc(max(env(safe-area-inset-bottom) - 6px, 12px) + 62px);
+    padding: 16px calc(50vw - 50%) calc(var(--bar-low) + 92px);
+    --dock-room: calc(var(--bar-low) + 58px);
     /* Steps fade out under the bar at the top, and again just before the floating one at the foot (as Health's do),
        so half a card never shows through beside it; scrolled to its end, the last card stands clear. */
     --shade: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - var(--dock-room) - 22px), transparent calc(100% - var(--dock-room) + 14px));
@@ -431,19 +440,19 @@ a { color: var(--gold-ink); }
    its label plus 12px a side, so the highlight never hugs the longer words. The highlight is one piece behind the tabs:
    it springs to the tab you open and can be dragged there (app.js). ── */
 .dock {
-    position: absolute; z-index: 30; left: 50%; bottom: max(calc(env(safe-area-inset-bottom) - 6px), 12px);
+    position: absolute; z-index: 30; left: 50%; bottom: var(--bar-low);
     transform: translateX(-50%);
-    display: grid; grid-template-columns: repeat(4, auto); gap: 2px; padding: 4px; width: max-content;
+    display: grid; grid-template-columns: repeat(4, auto); gap: 2px; padding: 6px; width: max-content;
     border-radius: 999px;
     background: var(--raised);
-    box-shadow: var(--shadow-raised);
+    box-shadow: var(--shadow-bar);
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .dpill { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--pill); pointer-events: none; will-change: transform; }
 .dt {
-    position: relative; display: grid; justify-items: center; align-content: center; gap: 3px;
-    min-width: 66px; height: 52px; padding: 0 12px; border: 0; border-radius: 999px;
-    font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; color: var(--soft);
+    position: relative; display: grid; justify-items: center; align-content: center; gap: 2px;
+    min-width: 66px; height: 46px; padding: 0 12px; border: 0; border-radius: 999px;
+    font: inherit; font-size: 11px; line-height: 12px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; color: var(--soft);
     background: transparent; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
     transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
 }
@@ -453,10 +462,24 @@ a { color: var(--gold-ink); }
 .dock.dragging .dt.on { color: var(--soft); }
 .dock.dragging .dt.over { color: var(--gold-ink); }
 /* Check-in still to do: a dot on the icon's shoulder. */
-.dt.due::after { content: ''; position: absolute; top: 7px; left: calc(50% + 8px); width: 7px; height: 7px; border-radius: 50%;
+.dt.due::after { content: ''; position: absolute; top: 5px; left: calc(50% + 8px); width: 7px; height: 7px; border-radius: 50%;
     background: var(--gold-ink); box-shadow: 0 0 0 2px var(--raised); }
 .dt:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .dt:active { color: var(--text); transition-duration: var(--press); }
+/* On a phone it runs from side to side, each tab as wide as its name plus an equal share of the rest. */
+@media (orientation: portrait) and (max-width: 719px) {
+    .dock { left: var(--bar-in); right: var(--bar-in); width: auto; transform: none; border-radius: var(--bar-round); }
+    .dt { min-width: 44px; padding: 0 4px; }
+}
+/* A tap on the bar is the bar's: the version tag's tap area, the whole corner, stops short of it (osmosis-badge.js). */
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 719px) { #osmosis-ver { --tag-area: var(--tag-ring); } }
+/* The highlight keeps the bar's own curve: round in the middle, and at an end of the bar its outer corners are the bar's,
+   less the padding. */
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 719px) {
+    .dpill[data-end] { transition: border-radius var(--quick) var(--ease); }
+    .dpill[data-end="first"] { border-radius: 16px 23px 23px 30px; }
+    .dpill[data-end="last"] { border-radius: 23px 16px 30px 23px; }
+}
 
 /* ── The week strip: seven days, each with a ring that fills as its steps are ticked ── */
 .week { display: grid; grid-template-columns: auto repeat(7, 1fr) auto; align-items: center; gap: 2px; margin-top: 12px; }
