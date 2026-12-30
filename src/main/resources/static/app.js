@@ -56,7 +56,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var SMOOTH = window.CSS && CSS.supports('-webkit-touch-callout', 'none');
   function paintMove(x, frames, opts, corner) {
     if (!x.animate) { return null; }
-    if (x._paint) { x._paint.cancel(); }
+    if (x._paint) { x._paint.over(); }   // with its styles, which the next one may not need
     var has = function (k) { return frames.some(function (f) { return k in f; }); };
     var slides = has('x') || has('y'), fades = has('show'), cuts = has('cutY'), used = {};
     var cut = function (v) { return 'inset(0 0 ' + v + ' 0 round ' + corner + ')'; };
@@ -82,6 +82,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       x._paint = null;
       Object.keys(used).forEach(function (k) { x.style[k] = ''; });
     };
+    a.over = function () { clear(); a.cancel(); };
     a.oncancel = clear;
     if (opts.fill !== 'forwards') { a.onfinish = clear; }
     return a;

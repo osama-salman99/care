@@ -69,6 +69,13 @@ class PageLayersTest {
         assertTrue(read("app.js").contains("if (!SMOOTH || !document.startViewTransition) {"));
     }
 
+    /** Cut off by a move of another kind, it left its own styles on the part for good. */
+    @Test
+    void aMoveCutOffByAnotherTakesItsStylesAway() {
+        String script = read("app.js");
+        assertTrue(script.contains("if (x._paint) { x._paint.over(); }") && script.contains("a.over = function () { clear(); a.cancel(); };"));
+    }
+
     private static String read(String file) {
         try (var in = PageLayersTest.class.getResourceAsStream("/static/" + file)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("(?s)/\\*.*?\\*/", "");
