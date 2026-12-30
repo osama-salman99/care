@@ -48,6 +48,45 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var EASE = 'cubic-bezier(.2,.8,.2,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
   function stillPlease() { return !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
+  // Moves, fades or uncovers one element without lifting it out of the page: the numbers registered in app.css (which says
+  // why) change, and the element is painted by them. Frames hold x and y (px), show (0 to 1) and cutY, how much of the foot
+  // is hidden, with `corner` as its rounding. An element has one move at a time: a new one ends the last. The styles it
+  // needs go when it ends. An iPhone moves it by the real thing instead: it never blinked there, and runs smoothly beside a
+  // busy page, which a number does not.
+  var SMOOTH = window.CSS && CSS.supports('-webkit-touch-callout', 'none');
+  function paintMove(x, frames, opts, corner) {
+    if (!x.animate) { return null; }
+    if (x._paint) { x._paint.cancel(); }
+    var has = function (k) { return frames.some(function (f) { return k in f; }); };
+    var slides = has('x') || has('y'), fades = has('show'), cuts = has('cutY'), used = {};
+    var cut = function (v) { return 'inset(0 0 ' + v + ' 0 round ' + corner + ')'; };
+    if (!SMOOTH) {
+      if (slides) { used.translate = 'var(--slide-x) var(--slide-y)'; }
+      if (fades) { used.opacity = 'var(--show)'; }
+      if (cuts) { used.clipPath = cut('var(--cut-y)'); }
+    }
+    Object.keys(used).forEach(function (k) { x.style[k] = used[k]; });
+    var a = x.animate(frames.map(function (f) {
+      var out = {};
+      if (slides) {
+        if (SMOOTH) { out.translate = (f.x || 0) + 'px ' + (f.y || 0) + 'px'; }
+        else { out['--slide-x'] = (f.x || 0) + 'px'; out['--slide-y'] = (f.y || 0) + 'px'; }
+      }
+      if (fades) { out[SMOOTH ? 'opacity' : '--show'] = f.show; }
+      if (cuts) { out[SMOOTH ? 'clipPath' : '--cut-y'] = SMOOTH ? cut((f.cutY || 0) + 'px') : (f.cutY || 0) + 'px'; }
+      return out;
+    }), opts);
+    x._paint = a;
+    var clear = function () {
+      if (x._paint !== a) { return; }
+      x._paint = null;
+      Object.keys(used).forEach(function (k) { x.style[k] = ''; });
+    };
+    a.oncancel = clear;
+    if (opts.fill !== 'forwards') { a.onfinish = clear; }
+    return a;
+  }
+
   // ── talking to the server ──
 
   // Signed out (the login expired): the wall answers every call with a redirect to the sign-in page, which a
@@ -440,29 +479,27 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     // A group's rows glide by themselves; the card behind them stretches from its old size and place to the new one.
     var sheet = function (x, r, f) {
       var way = { duration: f && !still ? MOVE : QUICK, easing: EASE, pseudoElement: '::before' };
-      if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], way); return; }
+      if (!f) { x.animate([{ '--show': 0 }, { '--show': 1 }], way); return; }
       var top = f.top - r.top, bottom = r.bottom - f.top - f.h, dx = f.left - r.left;
       if (still || (Math.abs(top) < 1 && Math.abs(bottom) < 1 && Math.abs(dx) < 1)) { return; }
       moved = true;
-      x.animate([{ top: top + 'px', bottom: bottom + 'px', transform: 'translateX(' + dx + 'px)' }, { top: 0, bottom: 0, transform: 'none' }], way);
+      x.animate([{ top: top + 'px', bottom: bottom + 'px', '--slide-x': dx + 'px' }, { top: 0, bottom: 0, '--slide-x': '0px' }], way);
     };
     Object.keys(now).forEach(function (k) {
       var x = now[k], r = at[k], f = from[k];
       if (x.classList.contains('rows')) { sheet(x, r, f); return; }
-      if (!f) { x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK, easing: EASE }); return; }
+      if (!f) { paintMove(x, [{ show: 0 }, { show: 1 }], { duration: QUICK, easing: EASE }); return; }
       var dy = f.top - r.top, dh = r.height - f.h, frames = [{}, {}];
       // On a wide screen a group can move into the next column, so it glides sideways as well.
       var dx = Math.abs(f.left - r.left) < 1 ? 0 : f.left - r.left;
       if (still) { dx = dy = 0; }
-      if (dx) { frames[0].transform = 'translate(' + dx + 'px, ' + dy + 'px)'; frames[1].transform = 'none'; }
-      else if (Math.abs(dy) >= 1) { frames[0].transform = 'translateY(' + dy + 'px)'; frames[1].transform = 'none'; }
+      var slides = dx || Math.abs(dy) >= 1;
+      if (slides) { frames[0].x = dx; frames[0].y = dy; }
       var cs = getComputedStyle(x);
       var round = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].join(' ');
-      if (dh >= 1 && !still) {
-        frames[0].clipPath = 'inset(0 0 ' + dh + 'px 0 round ' + round + ')';
-        frames[1].clipPath = 'inset(0 0 0 0 round ' + round + ')';
-      }
-      if (frames[0].transform || frames[0].clipPath) { moved = true; x.animate(frames, { duration: MOVE, easing: EASE }); }
+      var grows = dh >= 1 && !still;
+      if (grows) { frames[0].cutY = dh; }
+      if (slides || grows) { moved = true; paintMove(x, frames, { duration: MOVE, easing: EASE }, round); }
       if (f.el === x || !x.classList.contains('card') || dh >= 1 || (dh > -1 && f.cls === x.className)) { return; }
       moved = true;
       var old = f.el;
@@ -474,13 +511,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       old.setAttribute('aria-hidden', 'true');
       old.style.cssText = 'left:' + x.offsetLeft + 'px;top:' + x.offsetTop + 'px;width:' + x.offsetWidth + 'px;height:' + f.h + 'px';
       x.parentNode.insertBefore(old, x.nextSibling);
-      var gone = [{ opacity: 1 }, { opacity: 0 }];
-      if (frames[0].transform) { gone[0].transform = frames[0].transform; gone[1].transform = 'none'; }
-      if (dh < 0 && !still) {
-        gone[0].clipPath = 'inset(0 0 0 0 round ' + round + ')';
-        gone[1].clipPath = 'inset(0 0 ' + -dh + 'px 0 round ' + round + ')';
-      }
-      var fade = old.animate(gone, { duration: MOVE, easing: EASE, fill: 'forwards' });
+      var gone = [{ show: 1 }, { show: 0 }];
+      if (slides) { gone[0].x = dx; gone[0].y = dy; }
+      if (dh < 0 && !still) { gone[1].cutY = -dh; }
+      var fade = paintMove(old, gone, { duration: MOVE, easing: EASE, fill: 'forwards' }, round);
       fade.onfinish = fade.oncancel = function () { old.remove(); };
     });
     if (moved) { glideEnd = performance.now() + MOVE; }
@@ -490,7 +524,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     renderWeek();
     renderTabs();
     showBadge();
-    var page = $('page');
+    var page = $('screen');
     page.textContent = '';
     if (editing) { renderEditor(page); }
     else if (listing) { renderList(page); }
@@ -648,15 +682,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var pill = dock.insertBefore(el('span', 'dpill'), dts[0]);
   function openTab() { return dts.filter(function (b) { return b.dataset.tab === tab; })[0]; }
   function pillNow() {
-    var cs = getComputedStyle(pill), m = new DOMMatrix(cs.transform);
-    return { transform: 'translate(' + m.e + 'px, ' + m.f + 'px)', width: cs.width };
+    var cs = getComputedStyle(pill);
+    return { '--slide-x': cs.getPropertyValue('--slide-x') || '0px', '--slide-y': cs.getPropertyValue('--slide-y') || '0px', width: cs.width };
   }
   function pillAt(x, y, w, h) {
     pill.style.width = w + 'px';
     pill.style.height = h + 'px';
-    pill.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+    pill.style.setProperty('--slide-x', x + 'px');
+    pill.style.setProperty('--slide-y', y + 'px');
     pill.dataset.end = x < 14 ? 'first' : x + w > dock.clientWidth - 14 ? 'last' : '';   // there it takes the bar's own curve (app.css)
-    return { transform: pill.style.transform, width: w + 'px' };
+    return { '--slide-x': x + 'px', '--slide-y': y + 'px', width: w + 'px' };
   }
   function pillGo(spring) {
     if (drag && dragged) { return; }
@@ -726,6 +761,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   renderTabs();
 
   // ── Moving between screens ──
+  // On an iPhone (elsewhere the new screen only slides in, see swap):
   // The old screen's picture slides 24px away from where you are going and fades out while the new one
   // slides in from its own side. Only the pictures move, never the live page; the top bar, the dock and
   // the version badge sit on layers of their own (app.css) and stay still. Less motion: a plain fade.
@@ -764,12 +800,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }, true);
   function swap(dir, update) {
     if (moving) { moving.draw(); }
-    if (!dir || !document.startViewTransition) { update(); return; }
+    if (!dir) { update(); return; }
+    if (!SMOOTH || !document.startViewTransition) {
+      // Taking and dropping the pictures blanked the whole page for a frame on a tablet, so there the new screen is drawn
+      // at once into the page that is there and slides the last bit into place, never starting from nothing.
+      update();
+      paintMove($('page'), stillPlease() ? [{ show: .4 }, { show: 1 }] : [{ show: .4, x: 16 * dir }, { show: 1, x: 0 }], { duration: QUICK, easing: EASE });
+      return;
+    }
     if (moving) {
       // A second switch does not wait for new pictures (that can take a second or more): it shows at once, fading in.
       moving.stop();
       update();
-      $('page').animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK, easing: EASE });
+      paintMove($('page'), [{ show: 0 }, { show: 1 }], { duration: QUICK, easing: EASE });
       return;
     }
     var dx = stillPlease() ? 0 : 24 * dir;
@@ -981,8 +1024,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var shown = s ? s.id : 'all';
     if (lastHero !== null && lastHero !== shown) {
       box.enter = function () {
-        if (!Element.prototype.animate) { return; }
-        what.animate(stillPlease() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+        paintMove(what, stillPlease() ? [{ show: 0 }, { show: 1 }] : [{ show: 0, y: 8 }, { show: 1, y: 0 }],
           { duration: MOVE, easing: EASE });
       };
     }
@@ -1038,7 +1080,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       glide(function () { picking = !picking; render(); });
       // The plus turns into a cross, and back.
       var plus = document.querySelector('#page .addcard:not(.leaving) .plus');
-      if (plus && !stillPlease()) { plus.animate([{ transform: picking ? 'none' : 'rotate(45deg)' }, { transform: picking ? 'rotate(45deg)' : 'none' }], { duration: MOVE, easing: EASE }); }
+      if (plus && !stillPlease()) { plus.animate([{ '--turn': picking ? '0deg' : '45deg' }, { '--turn': picking ? '45deg' : '0deg' }], { duration: MOVE, easing: EASE }); }
     });
     card.appendChild(row);
     if (picking) {
@@ -1105,7 +1147,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         function (c) { return score(mon, c.dataset.question) !== null; });
       var settle = function () { glide(function () { heldQs = null; render(); }); };
       if (still || !going.length) { settle(); return; }
-      going.forEach(function (c) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE, easing: EASE_OUT, fill: 'forwards' }); });
+      going.forEach(function (c) { paintMove(c, [{ show: 1 }, { show: 0 }], { duration: LEAVE, easing: EASE_OUT, fill: 'forwards' }); });
       setTimeout(settle, LEAVE);
     }, 1200);
   }
@@ -2113,7 +2155,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var holdPlace = new ResizeObserver(function () {
       if (keptPlace && tab === keptPlace.tab && chosen === keptPlace.day) { $('page').scrollTop = keptPlace.top; }
     });
-    Array.prototype.forEach.call($('page').children, function (c) { holdPlace.observe(c); });
+    Array.prototype.forEach.call($('screen').children, function (c) { holdPlace.observe(c); });
     var letGo = function () { keptPlace = null; holdPlace.disconnect(); };
     $('page').addEventListener('touchstart', letGo, { passive: true, once: true });
     $('page').addEventListener('wheel', letGo, { passive: true, once: true });

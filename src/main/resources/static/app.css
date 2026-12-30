@@ -167,6 +167,13 @@ body {
     mask-image: var(--shade);
 }
 #page::-webkit-scrollbar { display: none; }
+/* A page that grows past the screen becomes one that scrolls, and a tablet then drew everything on it anew, and blinked. The
+   page and the sheet it lies on keep a drawing of their own for good, so only what they show changes. Not on an iPhone, which
+   never blinked and draws text less well on such a sheet. */
+@supports not (-webkit-touch-callout: none) {
+    #page { will-change: opacity; }
+    #screen { will-change: transform; }
+}
 
 h1 { font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin: 0; }
 /* Care's logo sits before the name at the height of its capitals: just the leaf, no tile, in Care's
@@ -209,7 +216,7 @@ h2 {
     color: var(--text);
     margin: 30px 0 10px;
 }
-#page > h2:first-child { margin-top: 14px; }
+#screen > h2:first-child { margin-top: 14px; }
 section[data-group$=":done"] > h2 { color: var(--soft); font-weight: 600; }
 /* A count beside a heading is a plain figure. */
 h2 .hcount { color: var(--soft); font-size: 13px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -243,9 +250,10 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
     text-decoration: none;
     display: inline-block;
     touch-action: manipulation;
-    transition: background var(--quick) var(--ease), transform var(--quick) var(--ease);
+    scale: var(--scale);
+    transition: background var(--quick) var(--ease), --scale var(--quick) var(--ease);
 }
-.btn:active { transform: scale(.97); transition-duration: var(--press); }
+.btn:active { --scale: .97; transition-duration: var(--press); }
 .btn.small { padding: 8px 14px; font-size: 13px; line-height: 20px; }
 .btn[hidden] { display: none; }
 .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -324,12 +332,12 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
 .addcard .title { color: var(--text); }
 .plus {
     flex: none; width: 26px; height: 26px; border-radius: 50%; position: relative;
-    background: var(--well);
+    background: var(--well); rotate: var(--turn);
 }
 .plus::before, .plus::after { content: ''; position: absolute; left: 50%; top: 50%; background: var(--gold-ink); transform: translate(-50%, -50%); }
 .plus::before { width: 12px; height: 2px; }
 .plus::after { width: 2px; height: 12px; }
-.addcard.open .plus { transform: rotate(45deg); }
+.addcard.open .plus { --turn: 45deg; }
 .picks { gap: 0; }
 .pick {
     display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 4px; text-align: left;
@@ -356,7 +364,8 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
    card itself is a sheet behind the rows, so it can grow and shrink with a step that opens (app.js, glide); the first
    and last rows carry its corners, and a pressed row fills from edge to edge. */
 .rows { gap: 0; position: relative; isolation: isolate; }
-.rows::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-l); background: var(--card); box-shadow: var(--shadow-card); }
+.rows::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-l); background: var(--card); box-shadow: var(--shadow-card);
+    opacity: var(--show); translate: var(--slide-x); }
 .rows > .card { --from: 16px; min-height: 52px; border-radius: 0; box-shadow: none; }
 .rows > .card.spot { --from: 36px; }
 .rows > .card[data-step] { --from: 54px; }
@@ -377,7 +386,8 @@ h2 .aside::before { content: ''; width: 6px; height: 6px; border-radius: 50%; ba
     place-items: center;
     padding: 0;
     touch-action: manipulation;
-    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), transform var(--quick) var(--ease);
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), --scale var(--quick) var(--ease);
+    scale: var(--scale);
 }
 .tick:disabled { cursor: default; opacity: .55; }
 .tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -454,7 +464,7 @@ a { color: var(--gold-ink); }
     box-shadow: var(--shadow-bar);
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
-.dpill { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--pill); pointer-events: none; will-change: transform; }
+.dpill { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--pill); pointer-events: none; translate: var(--slide-x) var(--slide-y); }
 .dt {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 2px;
     min-width: 66px; height: 46px; padding: 0 12px; border: 0; border-radius: 999px;
@@ -547,10 +557,11 @@ a { color: var(--gold-ink); }
     width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
     display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     background: var(--primary);
-    transition: transform var(--quick) var(--ease);
+    scale: var(--scale);
+    transition: --scale var(--quick) var(--ease);
 }
 .herodone .mark { width: 22px; height: 11px; border-left: 3.5px solid var(--on-primary); border-bottom: 3.5px solid var(--on-primary); transform: translateY(-3px) rotate(-45deg); }
-.herodone:active { transform: scale(.94); transition-duration: var(--press); }
+.herodone:active { --scale: .94; transition-duration: var(--press); }
 .herodone:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 0; }
 .dayhead .when { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
@@ -624,9 +635,9 @@ select.ein { appearance: none; -webkit-appearance: none; }
     background: rgba(var(--lift), .18); border: 0; touch-action: manipulation;
     transition: background var(--quick) var(--ease);
 }
-.toggle .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform var(--quick) var(--ease), background var(--quick) var(--ease); }
+.toggle .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); translate: var(--slide-x); transition: --slide-x var(--quick) var(--ease), background var(--quick) var(--ease); }
 .toggle.on { background: var(--primary); }
-.toggle.on .knob { transform: translateX(20px); background: var(--on-primary); }
+.toggle.on .knob { --slide-x: 20px; background: var(--on-primary); }
 .edates { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .edates .ein { flex: 1 1 160px; }
 .datechip {
@@ -668,7 +679,8 @@ select.ein { appearance: none; -webkit-appearance: none; }
     background: var(--tint);
     border: 0;
     cursor: pointer; touch-action: manipulation;
-    transition: background var(--quick) var(--ease), transform var(--quick) var(--ease);
+    scale: var(--scale);
+    transition: background var(--quick) var(--ease), --scale var(--quick) var(--ease);
 }
 .cartbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .cartbtn svg circle { fill: currentColor; stroke: none; }
@@ -783,19 +795,30 @@ select.ein { appearance: none; -webkit-appearance: none; }
 }
 /* A press shows the moment the finger lands. */
 .btn:active, .cartbtn:active, .tab:active, .segbtn:active, .dpick:active, .plan .chip:active, .datechip:active, .toggle:active, .tick:active, .day:active { transition-duration: var(--press); }
-.cartbtn:not(:disabled):not(.done):active { background: var(--tint-down); transform: scale(.97); }
+.cartbtn:not(:disabled):not(.done):active { background: var(--tint-down); --scale: .97; }
 .btn:not(.save, .gone, .newbtn):active { background: var(--quiet-down); }
 .btn.newbtn:active { background: var(--tint-down); }
 .card .btn.save:active, .card .btn.gone:active { opacity: .82; }
 .card:has(.grow:active, .pwhat[role]:active), .card.opens:active { background: color-mix(in srgb, var(--text) 7%, var(--card)); }
 .plan .chip:active, .datechip:active { background: color-mix(in srgb, var(--text) 14%, var(--well)); }
 .toggle:not(.on):active { background: rgba(var(--lift), .32); }
-.tick:not(:disabled):active { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 30%, transparent); transform: scale(.92); }
+.tick:not(:disabled):active { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 30%, transparent); --scale: .92; }
 .tab:not(.on, .swatch):active, .segbtn:not(.on):active, .dpick:not(.on):active { color: var(--text); background: color-mix(in srgb, var(--text) 14%, var(--well)); }
 .day:active { background: rgba(var(--lift), .08); }
 /* The chosen day already stands on a card, so a tap on it lifts it further: a press always shows. */
 .day.on:active { background: color-mix(in srgb, var(--text) 10%, var(--card)); }
 .nav:not(:disabled):active { color: var(--text); background: rgba(var(--lift), .08); }
+
+/* ── What moves ── A part never moves or fades by `transform` or `opacity` itself, but by one of these numbers. For as long as a
+   transform or a fade runs, the browser lifts the part out of the page onto a drawing of its own, with whatever lies over it,
+   and puts it back at the end; on a tablet a drawing made anew is missing for a frame or two, and whole cards vanished as a
+   step opened. A number that changes only paints. Scripts move things with paintMove (app.js). */
+@property --scale { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --show { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --slide-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --slide-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --cut-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 /* The rings' fill as a number the browser can animate (app.js tweens it from the old value to the new). */
 @property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -817,7 +840,7 @@ select.ein { appearance: none; -webkit-appearance: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
-    .btn, .btn:active, .cartbtn:active, .herodone:active, .tick:not(:disabled):active { transition: none; transform: none; }
+    .btn, .btn:active, .cartbtn:active, .herodone:active, .tick:not(:disabled):active { transition: none; --scale: 1; }
 }
 
 
@@ -844,9 +867,9 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); column-gap: 24px; align-items: start; margin-top: 18px; }
     .cols > .col > :first-child, .cols > .col > section:first-child > h2:first-child { margin-top: 0; }
     .solo { max-width: 640px; }
-    #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+    #screen.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
     /* The loading shapes stand where the first column will be. */
-    #page > .ghost > * { width: calc((100% - 24px) / 2); }
+    #screen > .ghost > * { width: calc((100% - 24px) / 2); }
 }
 @media (min-width: 1120px) {
     /* From here the page runs to the screen's edges; the columns stretch. Everything fixed is in one row at the top:
@@ -866,13 +889,13 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .editor { display: block; columns: 2; column-gap: 32px; padding: 18px 20px; }
     .editor .efield { break-inside: avoid; margin-bottom: 12px; }
     .editor .askbtns { column-span: all; justify-content: flex-end; }
-    #page.tiles .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    #page > .ghost > * { width: calc((100% - 48px) / 3); }
+    #screen.tiles .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #screen > .ghost > * { width: calc((100% - 48px) / 3); }
 }
 
 /* Side by side in rows across, each item is a card of its own again: a line between two of them would mean nothing. */
-#page.tiles .rows::before, #page.tiles .rows > .card::after { display: none; }
-#page.tiles .rows > .card { border-radius: var(--r-l); box-shadow: var(--shadow-card); }
+#screen.tiles .rows::before, #screen.tiles .rows > .card::after { display: none; }
+#screen.tiles .rows > .card { border-radius: var(--r-l); box-shadow: var(--shadow-card); }
 
 /* The page zoom below scales everything except vw and vh, which keep measuring the real screen: anything sized by
    them is divided by the zoom, or the page would run off the bottom and the sides. */
@@ -905,7 +928,7 @@ html { --z: 1; }
     #page { container-type: size; margin: 0 -6px; --foot: calc(8px + env(safe-area-inset-bottom)); padding: 12px 6px var(--foot);
         -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12px); mask-image: linear-gradient(to bottom, transparent, #000 12px); }
     /* The Next card stands at the foot of the right column; nothing shows through below it. */
-    #page:has(> .cols > .col > .hero) {
+    #page:has(> #screen > .cols > .col > .hero) {
         --fade: linear-gradient(to bottom, transparent, #000 12px);
         -webkit-mask: var(--fade) left top / 50% 100% no-repeat, var(--fade) right top / 50% calc(100% - var(--foot)) no-repeat;
         mask: var(--fade) left top / 50% 100% no-repeat, var(--fade) right top / 50% calc(100% - var(--foot)) no-repeat; }
@@ -916,7 +939,7 @@ html { --z: 1; }
     .cols > .col > :first-child:not(.hero, section), .cols > .col > section:first-child > h2:first-child, .cols > .col > .hero + section > h2 { margin-top: 2px; }
     .dayhead { margin: 0 0 12px; justify-content: flex-start; gap: 14px; }
     .list { gap: 8px; }
-    #page.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px var(--gap); }
+    #screen.tiles .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px var(--gap); }
     .solo { max-width: none; }
 
     .card .tick, .addcard .plus { order: 1; }
