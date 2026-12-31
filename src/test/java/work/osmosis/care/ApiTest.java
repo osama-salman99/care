@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
@@ -301,11 +302,13 @@ class ApiTest {
         // Night cream is on Wednesdays; with a reminder at 21:00 it is sent then, under its own name.
         mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"nightcream\",\"remind\":\"21:00\"}")).andExpect(status().isOk());
         reminders.runAt(MONDAY.plusDays(2).withHour(21).withMinute(1));
-        verify(ntfy).send(eq("Night cream"), eq("At bedtime"), anyString());
+        verify(push).send(eq("Night cream"), eq("At bedtime"), anyString(), eq("nightcream"));
+        // No phone has signed up here, so it goes to the ntfy topic, which anyone can read: not a word about the step.
+        verify(ntfy).send(eq("Care reminder"), eq("Open the app to see it."), argThat(link -> !link.contains("#")));
         // Taking the time away stops it.
         mvc.perform(json(put("/api/routine/steps"), "{\"id\":\"multivitamin\",\"remind\":null}")).andExpect(status().isOk());
         reminders.runAt(MONDAY.plusDays(2).withHour(7).withMinute(1));
-        verify(ntfy, never()).send(eq("Multivitamin"), anyString(), anyString());
+        verify(push, never()).send(eq("Multivitamin"), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -478,12 +481,12 @@ class ApiTest {
             }
         }
         verify(ntfy, times(11)).send(anyString(), anyString(), anyString());
-        verify(ntfy, times(2)).send(eq("Multivitamin"), eq("Morning"), anyString());
-        verify(ntfy, times(2)).send(eq("Omega-3"), eq("Morning"), anyString());
-        verify(ntfy, times(2)).send(eq("Vitamin"), eq("Morning"), anyString());
-        verify(ntfy, times(2)).send(eq("Lip balm"), eq("Morning"), anyString());
-        verify(ntfy, times(2)).send(eq("Lip balm"), eq("Before bed"), anyString());
-        verify(ntfy).send(eq("Care: how was this week?"), anyString(), anyString());
+        verify(push, times(2)).send(eq("Multivitamin"), eq("Morning"), anyString(), anyString());
+        verify(push, times(2)).send(eq("Omega-3"), eq("Morning"), anyString(), anyString());
+        verify(push, times(2)).send(eq("Vitamin"), eq("Morning"), anyString(), anyString());
+        verify(push, times(2)).send(eq("Lip balm"), eq("Morning"), anyString(), anyString());
+        verify(push, times(2)).send(eq("Lip balm"), eq("Before bed"), anyString(), anyString());
+        verify(push).send(eq("Care: how was this week?"), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -496,7 +499,7 @@ class ApiTest {
         // Monday's 23:00 reminder, missed while the service was down, still goes out at half past midnight, and only once.
         reminders.runAt(MONDAY.plusDays(1).withHour(0).withMinute(30));
         reminders.runAt(MONDAY.plusDays(1).withHour(0).withMinute(45));
-        verify(ntfy, times(1)).send(eq("Lip balm"), eq("Before bed"), anyString());
+        verify(push, times(1)).send(eq("Lip balm"), eq("Before bed"), anyString(), anyString());
         // Nothing of Monday's goes out after six, and Tuesday's morning ones wait for seven.
         clearInvocations(ntfy);
         reminders.runAt(MONDAY.plusDays(1).withHour(6).withMinute(30));
@@ -515,10 +518,10 @@ class ApiTest {
                 .andExpect(status().isOk());
         assertThat(reminders.step(monday, "Omega-3", "Morning", "omega3")).isNull();
         reminders.runAt(MONDAY.withHour(7).withMinute(1));
-        verify(ntfy).send(eq("Multivitamin"), eq("Morning"), anyString());
-        verify(ntfy).send(eq("Lip balm"), eq("Morning"), anyString());
-        verify(ntfy, never()).send(eq("Omega-3"), eq("Morning"), anyString());
-        verify(ntfy, never()).send(eq("Vitamin"), eq("Morning"), anyString());
+        verify(push).send(eq("Multivitamin"), eq("Morning"), anyString(), anyString());
+        verify(push).send(eq("Lip balm"), eq("Morning"), anyString(), anyString());
+        verify(push, never()).send(eq("Omega-3"), eq("Morning"), anyString(), anyString());
+        verify(push, never()).send(eq("Vitamin"), eq("Morning"), anyString(), anyString());
     }
 
     static final String PHONE = "{\"endpoint\":\"https://web.push.apple.com/QGuQyavXutnMsQGRwDnaCo\","
@@ -567,7 +570,7 @@ class ApiTest {
         mvc.perform(json(put("/api/ratings"), "{\"week\":\"2026-09-14\",\"question\":\"shine\",\"score\":1}"))
                 .andExpect(status().isOk());
         reminders.runAt(MONDAY.plusDays(6).withHour(19).withMinute(0));
-        verify(ntfy, never()).send(org.mockito.ArgumentMatchers.contains("week"), anyString(), anyString());
+        verify(push, never()).send(org.mockito.ArgumentMatchers.contains("week"), anyString(), anyString(), anyString());
     }
 
     @Test

@@ -171,10 +171,10 @@ public class Reminders {
 
     /**
      * Straight to the home-screen app when the phone has signed up there; through ntfy only until it has, so no
-     * reminder is lost in between.
+     * reminder is lost in between. Anyone who knows an ntfy topic can read it, so there it never says which step.
      */
     private boolean notify(String which, String[] m) {
-        return push.send(m[0], m[1], m[2], which) || ntfy.send(m[0], m[1], m[2]);
+        return push.send(m[0], m[1], m[2], which) || ntfy.send("Care reminder", "Open the app to see it.", site);
     }
 
     /**
